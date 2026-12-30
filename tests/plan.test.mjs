@@ -281,3 +281,154 @@ test("plan_hold_expiry_recalculates", async (t) => {
   assert.equal(Math.floor(plan.reach), 9);
   assert.equal(plan.message, "Short of the target by 6 days");
 });
+
+test("plan_derives_target_from_restock_and_margin", async (t) => {
+  const planApiModule = await planApi(t);
+  if (!planApiModule) return;
+  const { scenarios, catalogs } = await loadSampleData();
+  const scenario = scenarioFromPreset(scenarios.presets.M);
+  scenario.restockDay = 8;
+  const plan = planApiModule.buildSupplyPlan({
+    request: requestFromPreset(scenarios.presets.M),
+    scenario,
+    items: itemsForSize(catalogs, "M"),
+  });
+  assert.equal(lineCases(plan, "A-101"), 5);
+  assert.equal(lineCases(plan, "C-101"), 1);
+  assert.equal(plan.totalCents, 65000);
+  assert.equal(Math.floor(plan.reach), 11);
+});
+
+test("plan_rejects_missing_restock_or_margin", async (t) => {
+  const planApiModule = await planApi(t);
+  if (!planApiModule) return;
+  const { scenarios, catalogs } = await loadSampleData();
+  const request = requestFromPreset(scenarios.presets.M);
+  const items = itemsForSize(catalogs, "M");
+  const missingRestock = scenarioFromPreset(scenarios.presets.M);
+  delete missingRestock.restockDay;
+  const missingMargin = scenarioFromPreset(scenarios.presets.M);
+  delete missingMargin.safetyMarginDays;
+  assert.throws(() => planApiModule.buildSupplyPlan({
+    request,
+    scenario: missingRestock,
+    items,
+  }));
+  assert.throws(() => planApiModule.buildSupplyPlan({
+    request,
+    scenario: missingMargin,
+    items,
+  }));
+  assert.throws(() => planApiModule.rankCatalogItems({
+    request,
+    scenario: missingRestock,
+    items,
+  }));
+});
+
+test("plan_on_hand_already_meets_target", async (t) => {
+  const planApiModule = await planApi(t);
+  if (!planApiModule) return;
+  const { scenarios, catalogs } = await loadSampleData();
+  const scenario = scenarioFromPreset(scenarios.presets.M);
+  scenario.onHandEaches = 15000;
+  const plan = planApiModule.buildSupplyPlan({
+    request: requestFromPreset(scenarios.presets.M),
+    scenario,
+    items: itemsForSize(catalogs, "M"),
+  });
+  assert.equal(planLines(plan).length, 0);
+  assert.equal(plan.totalCents, 0);
+  assert.equal(plan.message, null);
+  assert.equal(Math.floor(plan.reach), 15);
+});
+
+test("plan_rejects_bad_price", async (t) => {
+  const planApiModule = await planApi(t);
+  if (!planApiModule) return;
+  const { scenarios, catalogs } = await loadSampleData();
+  const items = itemsForSize(catalogs, "M").map((item) => {
+    if (item.itemId !== "C-101") return item;
+    const next = { ...item };
+    delete next.priceCentsPerCase;
+    return next;
+  });
+  assert.throws(() => planApiModule.buildSupplyPlan({
+    request: requestFromPreset(scenarios.presets.M),
+    scenario: scenarioFromPreset(scenarios.presets.M),
+    items,
+  }));
+});
+
+test("plan_zero_stock_not_ranked_in_time", async (t) => {
+  const planApiModule = await planApi(t);
+  if (!planApiModule) return;
+  const { scenarios, catalogs } = await loadSampleData();
+  const items = itemsForSize(catalogs, "M").map((item) => {
+    if (item.itemId !== "A-101") return item;
+    return { ...item, casesAvailable: 0 };
+  });
+  const result = planApiModule.rankCatalogItems({
+    request: requestFromPreset(scenarios.presets.M),
+    scenario: scenarioFromPreset(scenarios.presets.M),
+    items,
+  });
+  const ranked = rankedIds(result);
+  assert.equal(ranked[0], "C-101");
+  assert.equal(ranked.includes("A-101") && ranked[0] === "A-101", false);
+});
+
+test("plan_one_supplier_does_not_combine_two_items", async (t) => {
+  const planApiModule = await planApi(t);
+  if (!planApiModule) return;
+  const { scenarios, catalogs } = await loadSampleData();
+  const secondFromA = clone(itemById(catalogs, "A-101"));
+  secondFromA.itemId = "A-103";
+  secondFromA.casesAvailable = 6;
+  const items = [
+    clone(itemById(catalogs, "A-101")),
+    secondFromA,
+  ];
+  const plan = planApiModule.buildSupplyPlan({
+    request: requestFromPreset(scenarios.presets.M),
+    scenario: scenarioFromPreset(scenarios.presets.M),
+    items,
+  });
+  const ids = planLines(plan).map((line) => line.itemId);
+  assert.equal(ids.includes("A-101") && ids.includes("A-103"), false);
+});
+
+test("plan_duplicate_item_ids_across_suppliers", async (t) => {
+  const planApiModule = await planApi(t);
+  if (!planApiModule) return;
+  const { scenarios, catalogs } = await loadSampleData();
+  const items = itemsForSize(catalogs, "M").map((item) => {
+    if (item.itemId !== "C-101") return item;
+    return { ...item, itemId: "A-101" };
+  });
+  const plan = planApiModule.buildSupplyPlan({
+    request: requestFromPreset(scenarios.presets.M),
+    scenario: scenarioFromPreset(scenarios.presets.M),
+    items,
+  });
+  const fromA = planLines(plan).find((line) => line.supplierId === "a");
+  const fromC = planLines(plan).find((line) => line.supplierId === "c");
+  assert.equal(fromA && fromA.cases, 5);
+  assert.equal(fromC && fromC.cases, 3);
+  assert.equal(plan.totalCents, 103000);
+});
+
+test("plan_rejects_string_cases_available", async (t) => {
+  const planApiModule = await planApi(t);
+  if (!planApiModule) return;
+  const { scenarios, catalogs } = await loadSampleData();
+  const items = itemsForSize(catalogs, "M").map((item) => {
+    if (item.itemId !== "A-101") return item;
+    return { ...item, casesAvailable: "5" };
+  });
+  assert.throws(() => planApiModule.buildSupplyPlan({
+    request: requestFromPreset(scenarios.presets.M),
+    scenario: scenarioFromPreset(scenarios.presets.M),
+    items,
+  }));
+});

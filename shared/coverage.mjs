@@ -1,6 +1,8 @@
 // Coverage arithmetic. Pure module: no page or network access.
 // A delivery can be used from the morning after it arrives.
 
+import { requireWholeCount } from "./units.mjs";
+
 /**
  * Compute reach and gap for on-hand stock plus deliveries.
  *
@@ -14,19 +16,22 @@ export function coverSupply({ onHandEaches, dailyUseEaches, deliveries }) {
     throw new Error("Daily use must be more than 0");
   }
 
-  let reach = onHandEaches / dailyUseEaches;
+  const onHand = requireWholeCount(onHandEaches);
+  let reach = onHand / dailyUseEaches;
   let gap = 0;
   const ordered = [...(deliveries || [])].sort(
-    (left, right) => left.arrivalDays - right.arrivalDays,
+    (left, right) => requireWholeCount(left.arrivalDays) - requireWholeCount(right.arrivalDays),
   );
 
   for (const delivery of ordered) {
-    const usable = delivery.arrivalDays + 1;
+    const arrivalDays = requireWholeCount(delivery.arrivalDays);
+    const eaches = requireWholeCount(delivery.eaches);
+    const usable = arrivalDays + 1;
     if (usable > reach) {
       gap += usable - reach;
       reach = usable;
     }
-    reach += delivery.eaches / dailyUseEaches;
+    reach += eaches / dailyUseEaches;
   }
 
   return { reach, gap };
