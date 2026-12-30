@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "supply_desk",
+      "front_man": "supply_desk_assistant",
+      "aliases": [
+        "supply_desk",
+        "supply_desk_assistant"
+      ],
+      "url": "supply_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

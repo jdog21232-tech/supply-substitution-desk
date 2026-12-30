@@ -1,0 +1,13 @@
+{
+  "name": "supply-substitution-desk",
+  "private": true,
+  "type": "module",
+  "description": "Hospital Supply Substitution Desk: buyer desk and three sample supplier sites.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\"",
+    "assemble": "node tools/assemble.mjs",
+    "set-origins": "node tools/set-origins.mjs",
+    "serve-four": "node tools/serve-four.mjs"
+  }
+}

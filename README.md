@@ -1,2 +1,36 @@
 # supply-substitution-desk
-Hospital Supply Substitution Desk: Open Agentic Web Challenge entry by JustGreen Technology (sample data only)
+
+Hospital Supply Substitution Desk: Open Agentic Web Challenge entry by JustGreen Technology (sample data only).
+
+This repository holds four static sites: a buyer desk and three fictional sample suppliers. Sample data only. No patient data. This tool compares listed specifications. It does not decide clinical equivalence.
+
+## Foundation (Dec 30)
+
+Licence: Apache-2.0. See `LICENSE` and `NOTICE`. The browser runtime is copied from [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web) at the commit in `config/upstream.json`.
+
+Public URLs live only in `config/origins.json`. If Render assigns a different name, change that file and run `npm run set-origins`.
+
+```shell
+npm test
+npm run assemble
+npm run serve-four
+```
+
+Local ports:
+
+- Desk: http://127.0.0.1:8081
+- Sample Supplier A: http://localhost:8082
+- Sample Supplier B: http://localhost:8083
+- Sample Supplier C: http://localhost:8084
+
+The desk uses `127.0.0.1` because the runtime copies a saved key into a cookie that every port on the same host can read.
+
+Refresh the vendored runtime from a clone of upstream:
+
+```shell
+node tools/sync-upstream.mjs /path/to/agentic-web
+```
+
+`dist/` is built by `npm run assemble` and committed. Do not edit it by hand.
+
+Agents never handle keys or passwords. Visitors add their own AI provider key in the assistant settings if they use the chat.
