@@ -338,3 +338,54 @@ test("registry_wrapper_replaces_quote_arguments", async () => {
   assert.equal(answer.items.find((item) => item.itemId === "A-101").casesAvailable, 5);
   assert.equal(store.rawQuote("a").items.find((item) => item.itemId === "A-101").casesAvailable, 5);
 });
+
+test("build_supplier_request ignores a stray requestText and returns the code-built text", async () => {
+  const { SiteActions } = await import("../dist/desk/site-actions.js");
+  const { validateData } = await import("../vendor/agentify-website/runtime/actions.js");
+  SiteActions.spec = { ...SIZE_M };
+  const action = SiteActions.buildSupplierRequestAction();
+  const stray = {
+    requestText: "Please quote exam gloves and include a quantity.",
+  };
+  validateData(action.inputSchema, stray);
+  const built = action.execute(stray);
+  assert.equal(built.requestText, DEMO_REQUEST);
+  assert.equal(built.requestText, buildRequestText(SIZE_M));
+  assert.notEqual(built.requestText, stray.requestText);
+  assert.deepEqual(built.spec, SIZE_M);
+});
+
+test("consent mismatch holds back a 93 percent similar requestText object", async () => {
+  const store = new QuoteStore();
+  let contacted = false;
+  const wrapped = JSON.stringify({ requestText: DEMO_REQUEST });
+  const card = quoteCardModel({
+    supplierId: "a",
+    host: "sample-supplier-a.onrender.com",
+    requestText: wrapped,
+    approvedText: DEMO_REQUEST,
+    mode: "ai",
+  });
+  assert.equal(requestTextMatches(wrapped, SIZE_M), false);
+  assert.equal(card.kind, "held-back");
+  assert.deepEqual(card.buttons.map((button) => button.id), ["decline"]);
+  const result = await askSupplier({
+    supplierId: "a",
+    host: "sample-supplier-a.onrender.com",
+    spec: SIZE_M,
+    proposed: wrapped,
+    mode: "ai",
+    store,
+    show: async (shown) => {
+      assert.equal(shown.kind, "held-back");
+      return "allow";
+    },
+    callQuote: async () => {
+      contacted = true;
+      return sampleQuote("a", SIZE_M);
+    },
+  });
+  assert.equal(result.decision, "decline");
+  assert.equal(result.contacted, false);
+  assert.equal(contacted, false);
+});

@@ -75,11 +75,24 @@ class SiteActions {
   static buildSupplierRequestAction() {
     return {
       name: "build_supplier_request",
-      description: "Return the exact supplier request text built from the eight spec fields. Changes nothing.",
+      description: "Build the supplier request in code and return that exact requestText. Takes no required arguments. Ignore requestText, request, or size if passed. The returned text comes only from the desk spec. Changes nothing.",
       effect: "read",
       inputSchema: {
         type: "object",
-        properties: {},
+        properties: {
+          requestText: {
+            type: "string",
+            description: "Ignored. Do not use this field. The request text is built in code.",
+          },
+          request: {
+            type: "string",
+            description: "Ignored. Do not use this field. The request text is built in code.",
+          },
+          size: {
+            type: "string",
+            description: "Ignored. The current desk size is used.",
+          },
+        },
         additionalProperties: false,
       },
       execute: SiteActions.buildSupplierRequest,
