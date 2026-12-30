@@ -459,6 +459,10 @@ How to work:
         "%%PAGE_ORIGIN%%": site.origin,
         "%%DESK_ORIGIN%%": origins.desk,
       });
+      await writeFile(
+        path.join(dest, "catalog.json"),
+        await readFile(path.join(ROOT, "data", "suppliers", site.letter + ".json"), "utf8"),
+      );
       await Assemble.writeSupplierNetwork(dest, site);
       await Assemble.writeManifest(dest, {
         siteName: site.siteName,

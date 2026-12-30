@@ -9,6 +9,28 @@ body {
 
 a { color: #1F4FA3; }
 
+#catalog-root {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  background: #ffffff;
+}
+
+th, td {
+  border: 1px solid #d0d7de;
+  padding: 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: #EEF2F6;
+}
+
 .sample-line {
   color: #4A5768;
 }

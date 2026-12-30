@@ -1,15 +1,6 @@
-// Page actions for a sample supplier. quote_by_spec is a stub until later tasks.
+// Page actions for a sample supplier. quote_by_spec returns listed items.
 
-const SPEC_FIELDS = [
-  "category",
-  "latex",
-  "sterility",
-  "singleUse",
-  "material",
-  "grade",
-  "powder",
-  "size",
-];
+import { quoteBySpec, quoteInputSchema } from "./shared/quote.mjs";
 
 class SiteActions {
   static registerActions(actions) {
@@ -21,38 +12,22 @@ class SiteActions {
       name: "quote_by_spec",
       description: "Return listed sample items for a category and size. The supplier does not judge a match. Call it before answering about listed items.",
       effect: "read",
-      inputSchema: SiteActions.specSchema(),
+      inputSchema: quoteInputSchema(),
       execute: SiteActions.quoteBySpec,
     };
   }
 
-  static specSchema() {
-    const properties = {};
-    for (const field of SPEC_FIELDS) {
-      properties[field] = {
-        type: "string",
-        minLength: 1,
-        maxLength: 40,
-        description: `Spec field ${field}.`,
-      };
+  static async loadCatalog() {
+    const response = await fetch(new URL("./catalog.json", import.meta.url));
+    if (!response.ok) {
+      throw new Error("Could not read this quote");
     }
-    return {
-      type: "object",
-      additionalProperties: false,
-      required: SPEC_FIELDS,
-      properties,
-    };
+    return response.json();
   }
 
-  static quoteBySpec(args) {
-    return {
-      stub: true,
-      supplierId: "b",
-      quotedAt: new Date().toISOString(),
-      spec: args,
-      items: [],
-      note: "Foundation stub. Catalog rows come in later tasks.",
-    };
+  static async quoteBySpec(args) {
+    const catalog = await SiteActions.loadCatalog();
+    return quoteBySpec(args, catalog);
   }
 }
 

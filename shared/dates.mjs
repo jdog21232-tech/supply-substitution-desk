@@ -30,3 +30,17 @@ function utcDayStamp(value) {
 export function dayNumberFromDates(today, arrival) {
   return Math.round((utcDayStamp(arrival) - utcDayStamp(today)) / MS_PER_DAY);
 }
+
+/**
+ * Add whole calendar days to a YYYY-MM-DD date.
+ *
+ * :param today: Day 0 as "YYYY-MM-DD".
+ * :param dayNumber: Whole days to add.
+ * :return: The resulting calendar date as "YYYY-MM-DD".
+ */
+export function dateFromDayNumber(today, dayNumber) {
+  if (!Number.isInteger(dayNumber)) {
+    throw new Error("Day number must be a whole number");
+  }
+  return new Date(utcDayStamp(today) + dayNumber * MS_PER_DAY).toISOString().slice(0, 10);
+}
