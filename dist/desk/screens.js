@@ -4,7 +4,8 @@ import { COPY } from "./shared/copy.mjs";
 import { CLINICAL_FIELDS } from "./shared/spec-fields.mjs";
 import { gateItem } from "./shared/gate.mjs";
 import { coverSupply } from "./shared/coverage.mjs";
-import { casesToEaches, formatCostPerEach } from "./shared/units.mjs";
+import { casesToEaches, formatCostPerEach, formatDollarsFromCents } from "./shared/units.mjs";
+import { quoteBySpec } from "./shared/quote.mjs";
 import { buildRequestText } from "./shared/request.mjs";
 import { quoteCardModel, showConsentCard } from "./consent.js";
 import { askSupplier } from "./registry.js";
@@ -71,9 +72,7 @@ function fill(template, values) {
 }
 
 function moneyFromCents(cents) {
-  const sign = cents < 0 ? "-" : "";
-  const absolute = Math.abs(cents);
-  return sign + "$" + Math.floor(absolute / 100) + "." + String(absolute % 100).padStart(2, "0");
+  return formatDollarsFromCents(cents);
 }
 
 function icon(kind) {
@@ -139,6 +138,7 @@ export class DeskScreens {
     DeskScreens.renderShortage();
     DeskScreens.renderResults();
     DeskScreens.renderPlan();
+    DeskScreens.renderPrivacy();
   }
 
   static renderBlock() {
@@ -167,10 +167,12 @@ export class DeskScreens {
       </div>
     `;
     root.querySelector("#ask-suppliers-button").addEventListener("click", () => {
+      DeskScreens.useSaved = false;
+      DeskScreens.session.savedAnswers = false;
       DeskScreens.askSuppliers();
     });
     root.querySelector("#walkthrough-button").addEventListener("click", () => {
-      document.querySelector("#screen-consent").scrollIntoView({ behavior: "smooth" });
+      DeskScreens.startWalkthrough();
     });
   }
 
@@ -264,18 +266,68 @@ export class DeskScreens {
     }
     DeskScreens.renderResults();
     DeskScreens.renderPlan();
+    DeskScreens.renderPrivacy();
+    DeskScreens.renderSavedOffer();
     document.querySelector("#screen-results").scrollIntoView({ behavior: "smooth" });
   }
 
+  static renderSavedOffer() {
+    const walk = COPY["desk.walkthrough"];
+    const session = DeskScreens.session;
+    const host = document.querySelector("#walkthrough-saved");
+    const unreachable = ["a", "b", "c"].filter((id) => session.store.supplierState(id).status === "unreachable");
+    if (!unreachable.length) {
+      host.replaceChildren();
+      return;
+    }
+    const names = unreachable.map((id) => copyText(COPY["desk.common"]["supplier" + id.toUpperCase()]));
+    host.innerHTML = `
+      <p>${names.map((name) => fill(copyText(walk.unreachable), { supplier: name })).join(" ")}</p>
+      <button type="button" id="use-saved-button">${copyText(walk.useSavedButton)}</button>
+      <p class="quiet">${copyText(walk.savedLabel)}</p>
+    `;
+    host.querySelector("#use-saved-button").addEventListener("click", () => {
+      DeskScreens.loadSavedAnswers();
+    });
+  }
+
+  static async loadSavedAnswers() {
+    const session = DeskScreens.session;
+    session.store.raw.clear();
+    session.store.state.clear();
+    session.store.log = [];
+    DeskScreens.useSaved = true;
+    session.savedAnswers = true;
+    document.querySelector("#consent-root").replaceChildren();
+    await DeskScreens.askSuppliers();
+  }
+
   static async callQuote(supplierId, args) {
+    if (DeskScreens.useSaved) {
+      return DeskScreens.savedQuote(supplierId, args);
+    }
     const origin = supplierOrigin(supplierId);
     const client = new ActionBridgeClient(origin + "/bridge/action-bridge.html", supplierId);
     try {
       await client.connect();
-      return await client.request("execute", { name: "quote_by_spec", args, requestId: "desk-" + supplierId, slyData: {} });
+      return await client.request("execute", {
+        name: "quote_by_spec",
+        args,
+        requestId: "desk-" + supplierId + "-" + Date.now(),
+        slyData: {},
+      });
     } finally {
       client.dispose();
     }
+  }
+
+  static async savedQuote(supplierId, args) {
+    const response = await fetch(new URL("./saved/" + supplierId + ".json", import.meta.url));
+    if (!response.ok) {
+      throw new Error("saved");
+    }
+    const catalog = await response.json();
+    return quoteBySpec(args, catalog);
   }
 
   static itemById(itemId) {
@@ -471,11 +523,113 @@ export class DeskScreens {
         ? fill(copyText(planCopy.costsMore), { amount: moneyFromCents(diff) })
         : fill(copyText(planCopy.costsMore), { amount: moneyFromCents(diff) })}</p>
       ${plan.message ? `<p>${plan.message}</p>` : ""}
+      ${DeskScreens.session.savedAnswers ? `<p class="quiet">${copyText(COPY["desk.walkthrough"].savedLabel)}</p>` : ""}
       <div class="actions">
         <button type="button" id="hold-a">${copyText(planCopy.holdAButton)}</button>
         <button type="button" id="hold-c">${copyText(planCopy.holdCButton)}</button>
       </div>
     `;
+  }
+
+  static renderPrivacy() {
+    const privacy = COPY["desk.privacy"];
+    const session = DeskScreens.session;
+    const root = document.querySelector("#screen-privacy");
+    const rows = session.store.privacyRows();
+    const body = rows.length
+      ? rows.map((row) => `<tr>
+          <td>${row.who}</td>
+          <td>${row.received}${row.text ? ": " + buildRequestText(row.text) : ""}${row.at ? " " + row.at : ""}</td>
+          <td>${copyText(privacy.supplierNotSent)}</td>
+        </tr>`).join("")
+      : "";
+    const aiUsed = DeskScreens.aiUsed();
+    root.innerHTML = `
+      <h2 id="privacy-heading">${copyText(privacy.heading)}</h2>
+      ${rows.length ? `<div class="table-wrap"><table><thead><tr>
+        <th>${copyText(privacy.colWho)}</th>
+        <th>${copyText(privacy.colReceived)}</th>
+        <th>${copyText(privacy.colNotSent)}</th>
+      </tr></thead><tbody>
+        ${body}
+        <tr>
+          <td>${copyText(privacy.aiProvider)}</td>
+          <td>${aiUsed ? copyText(privacy.aiReceived) : copyText(privacy.aiNotUsed)}</td>
+          <td>${aiUsed ? copyText(privacy.aiNotSent) : ""}</td>
+        </tr>
+      </tbody></table></div>` : `<p>${copyText(privacy.empty)}</p>
+        <p>${copyText(privacy.aiProvider)}: ${aiUsed ? copyText(privacy.aiReceived) : copyText(privacy.aiNotUsed)}</p>`}
+      <p class="quiet">${copyText(privacy.fixedLine)}</p>
+    `;
+  }
+
+  static aiUsed() {
+    const engine = typeof window !== "undefined" ? window.__nsweb && window.__nsweb.engine : null;
+    if (!engine) {
+      return false;
+    }
+    return !(!engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo"));
+  }
+
+  static startWalkthrough() {
+    DeskScreens.walkthrough = true;
+    DeskScreens.walkStep = 1;
+    DeskScreens.useSaved = false;
+    DeskScreens.session.savedAnswers = false;
+    DeskScreens.session.store = DeskScreens.session.store;
+    DeskScreens.showWalkthroughStep();
+  }
+
+  static showWalkthroughStep() {
+    const walk = COPY["desk.walkthrough"];
+    const bar = document.querySelector("#walkthrough-bar");
+    bar.hidden = false;
+    const labels = [walk.step1, walk.step2, walk.step3, walk.step4, walk.step5];
+    document.querySelector("#walkthrough-step").textContent = copyText(labels[DeskScreens.walkStep - 1]);
+    document.querySelector("#walkthrough-back").textContent = copyText(walk.backButton);
+    document.querySelector("#walkthrough-next").textContent = copyText(walk.nextButton);
+    document.querySelector("#walkthrough-reset").textContent = copyText(walk.resetButton);
+    document.querySelector("#walkthrough-back").onclick = () => {
+      if (DeskScreens.walkStep > 1) {
+        DeskScreens.walkStep -= 1;
+        DeskScreens.showWalkthroughStep();
+      }
+    };
+    document.querySelector("#walkthrough-next").onclick = () => {
+      if (DeskScreens.walkStep < 5) {
+        DeskScreens.walkStep += 1;
+        DeskScreens.showWalkthroughStep();
+      }
+    };
+    document.querySelector("#walkthrough-reset").onclick = () => {
+      DeskScreens.resetWalkthrough();
+    };
+    const targets = {
+      1: "#screen-block",
+      2: "#screen-shortage",
+      3: "#screen-consent",
+      4: "#screen-results",
+      5: "#screen-plan",
+    };
+    document.querySelector(targets[DeskScreens.walkStep]).scrollIntoView({ behavior: "smooth" });
+    if (DeskScreens.walkStep === 3) {
+      DeskScreens.askSuppliers();
+    }
+  }
+
+  static resetWalkthrough() {
+    const session = DeskScreens.session;
+    session.store.raw.clear();
+    session.store.state.clear();
+    session.store.log = [];
+    DeskScreens.useSaved = false;
+    session.savedAnswers = false;
+    document.querySelector("#consent-root").replaceChildren();
+    document.querySelector("#walkthrough-saved").replaceChildren();
+    DeskScreens.applyPreset(DeskScreens.size);
+    DeskScreens.renderAll();
+    DeskScreens.walkStep = 1;
+    DeskScreens.showWalkthroughStep();
   }
 }
 

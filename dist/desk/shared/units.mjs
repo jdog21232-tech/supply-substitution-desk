@@ -45,6 +45,24 @@ export function formatCostPerEach(priceCentsPerCase, eachesPerCase) {
   return "$" + whole + "." + fraction;
 }
 
+/**
+ * Format whole cents as dollars with thousands separators.
+ *
+ * :param cents: Whole cents. May be negative.
+ * :return: A string such as "$1,030.00".
+ */
+export function formatDollarsFromCents(cents) {
+  if (typeof cents !== "number" || !Number.isInteger(cents)) {
+    throw new Error("Money must be whole cents");
+  }
+  const sign = cents < 0 ? "-" : "";
+  const absolute = Math.abs(cents);
+  const whole = Math.floor(absolute / 100);
+  const fraction = String(absolute % 100).padStart(2, "0");
+  const grouped = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return sign + "$" + grouped + "." + fraction;
+}
+
 function eachesPerCaseOf(side) {
   return requireWholeCount(side.eachesPerBox) * requireWholeCount(side.boxesPerCase);
 }

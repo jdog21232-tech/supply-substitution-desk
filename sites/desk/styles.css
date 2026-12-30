@@ -147,6 +147,16 @@ td {
   margin-right: 6px;
 }
 
+.walkthrough-bar {
+  position: sticky;
+  bottom: 0;
+  margin: 16px 0;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #d0d7de;
+  border-radius: 12px;
+}
+
 .supplier-links {
   display: flex;
   flex-wrap: wrap;
