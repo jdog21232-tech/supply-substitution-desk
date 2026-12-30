@@ -42,6 +42,7 @@ export const COPY = deepFreeze({
     regularItemLabel: e("desk.block", "Regular item"),
     regularItem: e("desk.block", "Blue nitrile, not made with latex, non-sterile, single use, powder-free, medical exam, box of 100, 10 boxes per case"),
     daysLeft: e("desk.block", "4 days left. Restock on day 12."),
+    daysLeftL: e("desk.block", "4 days left. Restock on day 10."),
     walkthroughButton: e("desk.block", "Walk through it (no key)"),
     askSuppliersButton: e("desk.block", "Ask suppliers"),
     savedExample: e("desk.block", "Saved example from sample data. No supplier has been contacted yet."),
