@@ -306,6 +306,8 @@ test("privacy_log_matches_calls", async () => {
   assert.equal(rows.length, 1);
   assert.equal(rows[0].supplierId, "a");
   assert.equal(rows[0].received, copyText(COPY["desk.privacy"].specsOnly));
+  assert.equal(store.supplierState("c").status, "declined");
+  assert.equal(rows.some((row) => row.supplierId === "c"), false);
 });
 
 test("registry_wrapper_replaces_quote_arguments", async () => {

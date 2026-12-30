@@ -18,6 +18,9 @@ test("desk screens 1 to 5 keep the sample line and approved copy", async () => {
   assert.ok(html.includes('id="screen-consent"'));
   assert.ok(html.includes('id="screen-results"'));
   assert.ok(html.includes('id="screen-plan"'));
+  assert.ok(html.includes('id="screen-privacy"'));
+  assert.ok(html.includes('id="walkthrough-bar"'));
+  assert.ok(html.includes("[missing copy: consent screen heading]"));
   assert.ok(screens.includes("desk.block"));
   assert.ok(screens.includes("desk.shortage"));
   assert.ok(screens.includes("desk.results"));

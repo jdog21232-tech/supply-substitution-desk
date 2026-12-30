@@ -44,6 +44,15 @@ test("units_case_to_eaches", async (t) => {
   assert.equal(units.casesToEaches(3, 200, 10), 6000);
 });
 
+test("units_dollars_use_thousands_separators", async (t) => {
+  const units = await loadPlannedModule(t, "shared/units.mjs", ["formatDollarsFromCents"]);
+  if (!units) return;
+  assert.equal(units.formatDollarsFromCents(103000), "$1,030.00");
+  assert.equal(units.formatDollarsFromCents(67200), "$672.00");
+  assert.equal(units.formatDollarsFromCents(35800), "$358.00");
+  assert.equal(units.formatDollarsFromCents(8400), "$84.00");
+});
+
 test("units_cost_per_each_display", async (t) => {
   const units = await unitsApi(t);
   if (!units) return;
