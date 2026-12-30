@@ -15,3 +15,22 @@ jobs:
         with:
           node-version: "22"
       - run: npm test
+  scan-public:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm run scan:public
+  scan-wording:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm run scan:wording
+        env:
+          SCAN_PRIVATE_WORDS: ${{ secrets.SCAN_PRIVATE_WORDS }}
+          SCAN_PRIVATE_WORDS_FILE: ${{ secrets.SCAN_PRIVATE_WORDS_FILE }}

@@ -2,7 +2,7 @@
 
 Hospital Supply Substitution Desk: Open Agentic Web Challenge entry by JustGreen Technology (sample data only).
 
-This repository holds four static sites: a buyer desk and three fictional sample suppliers. Sample data only. No patient data. This tool compares listed specifications. It does not decide clinical equivalence.
+This repository holds four static sites: a buyer desk and three fictional sample suppliers. Sample data. No patient data. This tool compares listed specifications. It does not decide clinical equivalence.
 
 ## Foundation (Dec 30)
 
@@ -12,9 +12,16 @@ Public URLs live only in `config/origins.json`. If Render assigns a different na
 
 ```shell
 npm test
+npm run scan:public
+npm run scan:wording
+npm run check
 npm run assemble
 npm run serve-four
 ```
+
+## Scans
+
+`npm test` runs the files in `tests/`. `npm run scan:public` checks tracked files for content that must not be public. `npm run scan:wording` checks public wording. `npm run check` runs all three. CI runs the tests and both scans on every pull request and on pushes to `main`.
 
 Local ports:
 
