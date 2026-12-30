@@ -168,6 +168,7 @@ export class AssistantMount {
 
 if (typeof window !== "undefined") {
   SiteActions.spec = DeskSession.spec;
+  SiteActions.store = DeskSession.store;
   await AssistantMount.start();
 }
 

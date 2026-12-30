@@ -127,15 +127,19 @@ class Assemble {
       .join(",\n");
     const tools = [
       '"website_get_desk_state"',
+      '"website_build_supplier_request"',
+      '"website_get_comparison"',
+      '"spec_reviewer"',
       ...partners.map((partner) => `"${partner.url}"`),
     ].join(", ");
     const how = partners
       .map(
         (partner) =>
-          `- For quotes from ${partner.label}, ask ${partner.tool} with the spec request from this page. Call each supplier at most once per visitor message.`,
+          `- For quotes from ${partner.label}, call website_build_supplier_request, then ask ${partner.tool} with that request copied word for word. Call each supplier at most once per visitor message.`,
       )
       .join("\n");
     const grounding = GROUNDING_RULES.replaceAll("%%READ_TOOL%%", "website_get_desk_state");
+    const reviewerGrounding = GROUNDING_RULES.replaceAll("%%READ_TOOL%%", "website_get_gate_results");
     const hocon = `# Hospital Supply Substitution Desk assistant. Source of truth for supply_desk.network.json.
 {
     "metadata": {
@@ -161,6 +165,9 @@ ${labels}
             "site_name": "Hospital Supply Substitution Desk",
             "grounding_rules": """
 ${grounding}
+""",
+            "reviewer_grounding_rules": """
+${reviewerGrounding}
 """,
             "partner_rules": """
 ${PARTNER_RULES}
@@ -188,14 +195,44 @@ ${CRUSE_RULES}
             },
             "instructions": """
 You are the assistant on the {site_name} website. You help a buyer read this sample desk and ask the three sample supplier sites.
+Never decide a match. Never state a number that is not in a tool result. Copy the supplier request word for word.
 {grounding_rules}
 How to work:
 - Call website_get_desk_state before answering about this page.
+- Call website_build_supplier_request before asking a supplier. Copy that request word for word.
 ${how}
+- After the suppliers answer, call website_get_comparison and report what the code decided.
+- Call spec_reviewer when the visitor asks why an item passed or was blocked.
 {partner_rules}
 {cruse_rules}
 """,
             "tools": [${tools}]
+        },
+        {
+            "name": "spec_reviewer",
+            "function": {
+                "description": "Explain, field by field, why a sample item passed or was blocked.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "request": {
+                            "type": "string",
+                            "description": "The item and the question to explain."
+                        }
+                    },
+                    "required": ["request"]
+                }
+            },
+            "instructions": """
+You explain gate results for the {site_name}. You do not decide a match.
+Never decide a match. Never state a number that is not in a tool result.
+{reviewer_grounding_rules}
+How to work:
+- Call website_get_gate_results before explaining why an item passed or was blocked.
+- Explain the result field by field from that tool result only.
+{cruse_rules}
+""",
+            "tools": ["website_get_gate_results"]
         }
     ]
 }
@@ -415,7 +452,7 @@ How to work:
       ],
       allowedPeers: [origins.supplierA, origins.supplierB, origins.supplierC],
       peerNote: "Calls only the sample supplier sites in allowed_peers, after the visitor agrees, plus page-local actions.",
-      agentTools: ["get_desk_state"],
+      agentTools: ["get_desk_state", "build_supplier_request", "get_comparison", "get_gate_results"],
     });
     Assemble.buildNetwork(deskDest, "supply_desk");
 

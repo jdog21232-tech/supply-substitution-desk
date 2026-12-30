@@ -1,5 +1,6 @@
 // Page actions for the buyer desk. Later tasks fill in the real desk reads.
 
+import { gateItem } from "./shared/gate.mjs";
 import { buildRequestText } from "./shared/request.mjs";
 
 const SIZE_M = {
@@ -13,12 +14,33 @@ const SIZE_M = {
   size: "M",
 };
 
+const SIZE_M_REQUEST = {
+  spec: { ...SIZE_M },
+  color: "blue",
+  eachesPerBox: 100,
+  boxesPerCase: 10,
+};
+
+const SIZE_M_SCENARIO = {
+  onHandEaches: 4000,
+  dailyUseEaches: 1000,
+  restockDay: 12,
+  safetyMarginDays: 3,
+  targetDay: 15,
+  usualPriceCentsPerCase: 8400,
+};
+
 class SiteActions {
   static spec = { ...SIZE_M };
+  static request = SIZE_M_REQUEST;
+  static scenario = SIZE_M_SCENARIO;
+  static store = null;
 
   static registerActions(actions) {
     actions.register(SiteActions.deskStateAction());
     actions.register(SiteActions.buildSupplierRequestAction());
+    actions.register(SiteActions.comparisonAction());
+    actions.register(SiteActions.gateResultsAction());
   }
 
   static deskStateAction() {
@@ -61,6 +83,77 @@ class SiteActions {
     return {
       requestText: buildRequestText(SiteActions.spec),
       spec: { ...SiteActions.spec },
+    };
+  }
+
+  static comparisonAction() {
+    return {
+      name: "get_comparison",
+      description: "Read the ranked items, blocked items and plan the desk code decided. Changes nothing.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        properties: {},
+        additionalProperties: false,
+      },
+      execute: SiteActions.readComparison,
+    };
+  }
+
+  static gateResultsAction() {
+    return {
+      name: "get_gate_results",
+      description: "Read the field by field gate result for each quoted sample item. Changes nothing.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        properties: {},
+        additionalProperties: false,
+      },
+      execute: SiteActions.readGateResults,
+    };
+  }
+
+  static readComparison() {
+    const store = SiteActions.store;
+    if (!store) {
+      return {
+        sample: true,
+        ranked: [],
+        blocked: [],
+        plan: { lines: [], totalCents: 0, reach: null, gap: null, message: null },
+        suppliers: {},
+      };
+    }
+    const decisions = store.decisions({
+      request: SiteActions.request,
+      scenario: SiteActions.scenario,
+    });
+    return {
+      sample: true,
+      ranked: decisions.ranked.ranked,
+      blocked: decisions.blocked,
+      plan: decisions.plan,
+      suppliers: decisions.suppliers,
+    };
+  }
+
+  static readGateResults() {
+    const store = SiteActions.store;
+    const items = store ? store.usableItems() : [];
+    return {
+      sample: true,
+      items: items.map((item) => {
+        const gate = gateItem(SiteActions.request, item);
+        return {
+          itemId: item.itemId,
+          supplierId: item.supplierId,
+          result: gate.result,
+          reasons: gate.reasons,
+          nonclinical: gate.nonclinical,
+          review: gate.review,
+        };
+      }),
     };
   }
 }
