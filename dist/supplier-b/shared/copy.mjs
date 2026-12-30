@@ -199,6 +199,10 @@ export const COPY = deepFreeze({
     holdAButton: e("desk.plan", "Hold 5 cases at Supplier A"),
     holdCButton: e("desk.plan", "Hold 3 cases at Supplier C"),
     holdButton: e("desk.plan", "Hold {cases} cases at {supplier}"),
+    planSummary: e("desk.plan", "Hold {lines}. Together they reach day {day}. Total cost {total}."),
+    planSummaryLine: e("desk.plan", "{item} x {cases} cases at {supplier}"),
+    planSummaryJoin: e("desk.plan", "{left} and {right}"),
+    planSummaryNoPlan: e("desk.plan", "No plan reaches the target. No item that passed the spec check can cover it."),
   },
 
   // ---------- Screen 6: hold window on the supplier's site ----------
