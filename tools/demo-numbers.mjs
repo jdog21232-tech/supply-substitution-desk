@@ -1,25 +1,22 @@
 // Print the section 2.6 coverage table from the sample catalog and scenarios.
-//
-// Temporary T09 helper. Gate, coverage and plan modules belong to T12 and T13.
-// This file keeps only the arithmetic those later modules will own.
+// Uses the gate, units, coverage, and plan modules.
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { coverSupply, displayReachDay } from "../shared/coverage.mjs";
+import { gateItem } from "../shared/gate.mjs";
 import {
   CLINICAL_FIELDS,
   SAMPLE_LINE,
   supplierValueAllowed,
 } from "../shared/spec-fields.mjs";
+import { casesToEaches } from "../shared/units.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 async function readJson(relative) {
   return JSON.parse(await readFile(path.join(ROOT, relative), "utf8"));
-}
-
-function eachesPerCase(item) {
-  return item.eachesPerBox * item.boxesPerCase;
 }
 
 function itemById(catalogs, itemId) {
@@ -33,6 +30,15 @@ function itemById(catalogs, itemId) {
   throw new Error(`Missing sample item ${itemId}`);
 }
 
+function requestFromPreset(preset) {
+  return {
+    spec: { ...preset.regularItem.spec },
+    color: preset.regularItem.color,
+    eachesPerBox: preset.regularItem.eachesPerBox,
+    boxesPerCase: preset.regularItem.boxesPerCase,
+  };
+}
+
 function assertCatalog(catalog) {
   if (catalog.sampleLine !== SAMPLE_LINE) {
     throw new Error(`${catalog.supplierId}: sample line does not match the fixed sample line.`);
@@ -44,26 +50,6 @@ function assertCatalog(catalog) {
       }
     }
   }
-}
-
-// Temporary coverage math for T09. T13 replaces this with shared/coverage.mjs.
-function coverage(scenario, deliveries) {
-  let reach = scenario.onHandEaches / scenario.dailyUseEaches;
-  let gap = 0;
-  const ordered = [...deliveries].sort((left, right) => left.arrivalDays - right.arrivalDays);
-  for (const delivery of ordered) {
-    const usable = delivery.arrivalDays + 1;
-    if (usable > reach) {
-      gap += usable - reach;
-      reach = usable;
-    }
-    reach += delivery.eaches / scenario.dailyUseEaches;
-  }
-  return { reach, gap };
-}
-
-function displayDay(reach) {
-  return `day ${Math.floor(reach)}`;
 }
 
 function displayGap(gap) {
@@ -88,14 +74,22 @@ function reachesTarget(reach, targetDay) {
 function row(label, startReach, result, targetDay, offered) {
   const gap = label === "No action" ? "" : displayGap(result.gap);
   const target = offered ? reachesTarget(result.reach, targetDay) : "not offered, blocked";
-  return `| ${label} | ${displayAdds(startReach, result.reach)} | ${displayDay(result.reach)} | ${gap} | ${target} |`;
+  return `| ${label} | ${displayAdds(startReach, result.reach)} | ${displayReachDay(result.reach)} | ${gap} | ${target} |`;
 }
 
 function deliveryFrom(item, cases) {
   return {
     arrivalDays: item.arrivalDays,
-    eaches: cases * eachesPerCase(item),
+    eaches: casesToEaches(cases, item.eachesPerBox, item.boxesPerCase),
   };
+}
+
+function coverage(scenario, deliveries) {
+  return coverSupply({
+    onHandEaches: scenario.onHandEaches,
+    dailyUseEaches: scenario.dailyUseEaches,
+    deliveries,
+  });
 }
 
 async function main() {
@@ -113,10 +107,12 @@ async function main() {
   }
 
   const scenario = scenarios.presets.M;
+  const request = requestFromPreset(scenario);
   const startReach = scenario.onHandEaches / scenario.dailyUseEaches;
   const itemA = itemById(catalogs, "A-101");
   const itemB = itemById(catalogs, "B-101");
   const itemC = itemById(catalogs, "C-101");
+  const gateB = gateItem(request, itemB);
 
   const none = coverage(scenario, []);
   const onlyA = coverage(scenario, [deliveryFrom(itemA, 5)]);
@@ -131,7 +127,7 @@ async function main() {
     row("Supplier A alone, 5 cases", startReach, onlyA, scenario.targetDay, true),
     row("Supplier C alone, 3 cases", startReach, onlyC, scenario.targetDay, true),
     row("A and C together", startReach, both, scenario.targetDay, true),
-    row("Supplier B, 20 cases", startReach, onlyB, scenario.targetDay, false),
+    row("Supplier B, 20 cases", startReach, onlyB, scenario.targetDay, gateB.result !== "blocked"),
   ];
   process.stdout.write(`${lines.join("\n")}\n`);
 }
