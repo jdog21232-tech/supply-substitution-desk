@@ -129,3 +129,18 @@ test("demo facts from the plan are present word for word", () => {
     assert.ok(texts.includes(fixed), "missing fixed string: " + fixed);
   }
 });
+
+test("supplier pages have the five assistant status strings", () => {
+  const common = COPY["supplier.common"];
+  for (const key of ["assistantNeedsKey", "assistantConnected", "assistantLoadFailed", "assistantConnecting", "assistantDataNotice"]) {
+    const entry = common[key];
+    assert.ok(entry, "supplier.common." + key + " exists");
+    assert.deepEqual(Object.keys(entry).sort(), ["screen", "text"]);
+    assert.equal(entry.screen, "supplier.common");
+    assert.ok(typeof entry.text === "string" && entry.text.trim().length > 0);
+    assert.ok(Object.isFrozen(entry));
+  }
+  assert.ok(common.assistantNeedsKey.text.includes("AI model settings"));
+  assert.match(common.assistantDataNotice.text, /AI provider/);
+  assert.doesNotMatch(common.assistantDataNotice.text, /LLM/);
+});
