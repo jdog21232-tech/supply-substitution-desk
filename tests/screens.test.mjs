@@ -6,6 +6,12 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { COPY, SAMPLE_LINE } from "../shared/copy.mjs";
+import { QuoteStore } from "../dist/desk/quotes.js";
+import {
+  loadSampleData,
+  requestFromPreset,
+  scenarioFromPreset,
+} from "./core-fixtures.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -42,4 +48,92 @@ test("size L shows Restock on day 10 and size M shows Restock on day 12", async 
   assert.ok(COPY["desk.block"].daysLeftL.text.includes("Restock on day 10"));
   assert.ok(screens.includes('DeskScreens.size === "L" ? block.daysLeftL : block.daysLeft'));
   assert.ok(Object.isFrozen(COPY["desk.block"].daysLeftL));
+});
+
+const SIZE_M = {
+  category: "exam_glove",
+  latex: "not_made_with_latex",
+  sterility: "non_sterile",
+  singleUse: "yes",
+  material: "nitrile",
+  grade: "medical_exam",
+  powder: "powder_free",
+  size: "M",
+};
+
+async function sampleQuote(supplierId, args) {
+  const catalog = JSON.parse(await readFile(path.join(ROOT, "data", "suppliers", supplierId + ".json"), "utf8"));
+  const { quoteBySpec } = await import("../shared/quote.mjs");
+  return quoteBySpec(args, catalog, { today: "2026-12-30", now: new Date("2026-12-30T12:00:00Z") });
+}
+
+function decodeHtml(text) {
+  return String(text)
+    .replaceAll("&quot;", '"')
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
+}
+
+function planHeadlineFromHtml(html) {
+  const match = String(html).match(/id="plan-headline"[^>]*>([^<]*)</);
+  return match ? decodeHtml(match[1]) : "";
+}
+
+function installPlanDocument() {
+  const planRoot = { innerHTML: "" };
+  globalThis.document = {
+    querySelector(selector) {
+      if (selector === "#screen-plan") return planRoot;
+      return null;
+    },
+  };
+  return planRoot;
+}
+
+async function renderPlanHeadline(store) {
+  const { scenarios } = await loadSampleData();
+  const { DeskScreens } = await import("../dist/desk/screens.js");
+  const { SiteActions } = await import("../dist/desk/site-actions.js");
+  const request = requestFromPreset(scenarios.presets.M);
+  const scenario = scenarioFromPreset(scenarios.presets.M);
+  const planRoot = installPlanDocument();
+  DeskScreens.session = {
+    store,
+    request,
+    scenario,
+    savedAnswers: false,
+  };
+  SiteActions.store = store;
+  SiteActions.request = request;
+  SiteActions.scenario = scenario;
+  SiteActions.spec = { ...SIZE_M };
+  DeskScreens.renderPlan();
+  return {
+    headline: planHeadlineFromHtml(planRoot.innerHTML),
+    comparison: SiteActions.readComparison(),
+  };
+}
+
+test("plan screen headline equals get_comparison planSummary for the demo plan", async () => {
+  const store = new QuoteStore();
+  store.keep("a", await sampleQuote("a", SIZE_M), SIZE_M);
+  store.keep("c", await sampleQuote("c", SIZE_M), SIZE_M);
+  const { headline, comparison } = await renderPlanHeadline(store);
+  assert.equal(
+    comparison.planSummary,
+    "Hold A-101 x 5 cases at Supplier A and C-101 x 3 cases at Supplier C. This covers through day 15. Total cost $1,030.00.",
+  );
+  assert.equal(headline, comparison.planSummary);
+});
+
+test("plan screen headline equals get_comparison planSummary when there is no plan", async () => {
+  const store = new QuoteStore();
+  const { headline, comparison } = await renderPlanHeadline(store);
+  assert.equal(comparison.plan.lines.length, 0);
+  assert.equal(
+    comparison.planSummary,
+    "No plan reaches the target. Items that passed the spec check cannot cover the gap.",
+  );
+  assert.equal(headline, comparison.planSummary);
 });

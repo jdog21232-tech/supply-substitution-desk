@@ -113,6 +113,14 @@ td {
   vertical-align: top;
 }
 
+.plan-headline {
+  margin: 0 0 16px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 .timeline {
   display: grid;
   gap: 8px;

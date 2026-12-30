@@ -46,6 +46,10 @@ export class AssistantMount {
     const common = COPY["supplier.common"];
     const note = document.querySelector("#assistant-note");
     const status = document.querySelector("#assistant-status");
+    const optional = document.querySelector("#assistant-optional");
+    if (optional) {
+      optional.textContent = copyText(COPY["desk.assistant"].optionalNote);
+    }
     if (note) {
       note.textContent = copyText(common.assistantDataNotice);
     }
