@@ -157,6 +157,10 @@ td {
   border-radius: 12px;
 }
 
+body.walkthrough-open {
+  padding-bottom: 160px;
+}
+
 .supplier-links {
   display: flex;
   flex-wrap: wrap;
@@ -225,6 +229,12 @@ body > dialog button { margin-right: 8px; }
 .assistant-review .assistant-decline { background: transparent; color: inherit; border: 1px solid currentColor; }
 
 @media (max-width: 760px) {
+  .walkthrough-bar {
+    position: static;
+  }
+  body.walkthrough-open {
+    padding-bottom: 24px;
+  }
   .block-grid,
   .shortage-grid,
   .result-grid,
