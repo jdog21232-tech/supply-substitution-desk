@@ -12,6 +12,14 @@ import { askSupplier } from "./registry.js";
 import { ActionBridgeClient } from "./runtime/action-transport.js";
 import { SiteActions } from "./site-actions.js";
 
+function escapeHtml(text) {
+  return String(text)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
 const PRESETS = {
   M: {
     size: "M",
@@ -498,6 +506,10 @@ export class DeskScreens {
       scenario: session.scenario,
     });
     const plan = decisions.plan;
+    SiteActions.store = session.store;
+    SiteActions.request = session.request;
+    SiteActions.scenario = session.scenario;
+    const headline = SiteActions.readComparison().planSummary;
     const target = session.scenario.targetDay;
     const onHandReach = session.scenario.onHandEaches / session.scenario.dailyUseEaches;
     const usual = plan.lines.reduce((sum, line) => sum + line.cases, 0) * session.scenario.usualPriceCentsPerCase;
@@ -508,6 +520,7 @@ export class DeskScreens {
     })).join(", ");
     root.innerHTML = `
       <h2 id="plan-heading">${copyText(planCopy.heading)}</h2>
+      <p class="plan-headline" id="plan-headline">${escapeHtml(headline)}</p>
       <h3>${copyText(planCopy.timelineHeading)}</h3>
       <div class="timeline">
         ${DeskScreens.timelineBar(copyText(planCopy.timelineOnHand), 0, onHandReach, target)}

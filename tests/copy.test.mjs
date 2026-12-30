@@ -145,6 +145,14 @@ test("supplier pages have the five assistant status strings", () => {
   assert.doesNotMatch(common.assistantDataNotice.text, /LLM/);
 });
 
+test("desk Ask the desk optional note is the approved string", () => {
+  assert.deepEqual(COPY["desk.assistant"].optionalNote, {
+    screen: "desk.assistant",
+    text: "Optional. The desk, walkthrough and plan all work without a key. Add your own AI provider key only if you want to chat with the desk.",
+  });
+  assert.doesNotMatch(COPY["desk.assistant"].optionalNote.text, /missing copy/);
+});
+
 test("desk has the consent screen heading and the size L first-screen heading", () => {
   assert.deepEqual(COPY["desk.consent"].heading, { screen: "desk.consent", text: "Before we contact suppliers" });
   assert.deepEqual(COPY["desk.block"].headingL, { screen: "desk.block", text: "Exam gloves, size L" });
