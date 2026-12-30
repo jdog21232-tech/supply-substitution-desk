@@ -1,7 +1,9 @@
 // Page actions for the buyer desk. Later tasks fill in the real desk reads.
 
+import { COPY } from "./shared/copy.mjs";
 import { gateItem } from "./shared/gate.mjs";
 import { buildRequestText } from "./shared/request.mjs";
+import { formatDollarsFromCents } from "./shared/units.mjs";
 
 const SIZE_M = {
   category: "exam_glove",
@@ -109,7 +111,7 @@ class SiteActions {
   static comparisonAction() {
     return {
       name: "get_comparison",
-      description: "Read the ranked items, blocked items and plan the desk code decided. Changes nothing.",
+      description: "Read the ranked items, blocked items and plan the desk code decided. Includes planSummary built in code from the plan. Changes nothing.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -137,11 +139,13 @@ class SiteActions {
   static readComparison() {
     const store = SiteActions.store;
     if (!store) {
+      const plan = { lines: [], totalCents: 0, reach: null, gap: null, message: null };
       return {
         sample: true,
         ranked: [],
         blocked: [],
-        plan: { lines: [], totalCents: 0, reach: null, gap: null, message: null },
+        plan,
+        planSummary: buildPlanSummary(plan),
         suppliers: {},
       };
     }
@@ -154,6 +158,7 @@ class SiteActions {
       ranked: decisions.ranked.ranked,
       blocked: decisions.blocked,
       plan: decisions.plan,
+      planSummary: buildPlanSummary(decisions.plan),
       suppliers: decisions.suppliers,
     };
   }
@@ -176,6 +181,52 @@ class SiteActions {
       }),
     };
   }
+}
+
+function copyText(entry) {
+  return entry && entry.text ? entry.text : "";
+}
+
+function fill(template, values) {
+  return String(template).replace(/\{([a-zA-Z]+)\}/g, (_, key) => (
+    Object.hasOwn(values, key) ? String(values[key]) : ""
+  ));
+}
+
+function supplierLabel(supplierId) {
+  const common = COPY["desk.common"];
+  if (supplierId === "a") return copyText(common.supplierA);
+  if (supplierId === "b") return copyText(common.supplierB);
+  if (supplierId === "c") return copyText(common.supplierC);
+  return String(supplierId || "");
+}
+
+/**
+ * Build the assistant plan sentence from a plan object.
+ *
+ * :param plan: Plan with lines, reach and totalCents.
+ * :return: Summary text with numbers taken only from the plan.
+ */
+export function buildPlanSummary(plan) {
+  const copy = COPY["desk.plan"];
+  const lines = Array.isArray(plan && plan.lines) ? plan.lines : [];
+  if (lines.length === 0) {
+    return copyText(copy.planSummaryNoPlan);
+  }
+  const parts = lines.map((line) => fill(copyText(copy.planSummaryLine), {
+    item: line.itemId,
+    cases: line.cases,
+    supplier: supplierLabel(line.supplierId),
+  }));
+  let joined = parts[0];
+  for (let i = 1; i < parts.length; i += 1) {
+    joined = fill(copyText(copy.planSummaryJoin), { left: joined, right: parts[i] });
+  }
+  return fill(copyText(copy.planSummary), {
+    lines: joined,
+    day: Math.floor(plan.reach),
+    total: formatDollarsFromCents(plan.totalCents),
+  });
 }
 
 export { SiteActions };

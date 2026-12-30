@@ -99,7 +99,7 @@ How to work:
 - For quotes from Supplier A, call website_build_supplier_request, then ask supplier_a with that request copied word for word. Call each supplier at most once per visitor message.
 - For quotes from Supplier B, call website_build_supplier_request, then ask supplier_b with that request copied word for word. Call each supplier at most once per visitor message.
 - For quotes from Supplier C, call website_build_supplier_request, then ask supplier_c with that request copied word for word. Call each supplier at most once per visitor message.
-- After the suppliers answer, call website_get_comparison and report what the code decided.
+- After website_get_comparison, start the reply with planSummary copied word for word, then explain.
 - Call spec_reviewer when the visitor asks why an item passed or was blocked.
 {partner_rules}
 {cruse_rules}

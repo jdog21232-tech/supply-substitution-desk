@@ -202,7 +202,7 @@ How to work:
 - Call website_build_supplier_request before asking a supplier. It takes no required arguments and builds requestText in code. Do not pass requestText from desk state.
 - Pass that exact requestText to each supplier as plain request text, not wrapped in an object. Copy it word for word.
 ${how}
-- After the suppliers answer, call website_get_comparison and report what the code decided.
+- After website_get_comparison, start the reply with planSummary copied word for word, then explain.
 - Call spec_reviewer when the visitor asks why an item passed or was blocked.
 {partner_rules}
 {cruse_rules}
@@ -281,13 +281,13 @@ ${CRUSE_RULES}
         {
             "name": "${site.frontAgent}",
             "function": {
-                "description": "Answer questions about this sample supplier catalog from quote_by_spec. Pass the exact requestText string from website_build_supplier_request as the request value, not wrapped in another object.",
+                "description": "Answer questions about this sample supplier catalog from quote_by_spec. The argument name is request, not requestText. Pass the exact requestText string from website_build_supplier_request as that plain string.",
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "request": {
                             "type": "string",
-                            "description": "The exact requestText string returned by website_build_supplier_request. Pass that plain string. Do not wrap it in an object."
+                            "description": "The argument name is request, not requestText. Pass the exact requestText from website_build_supplier_request as a plain string."
                         }
                     },
                     "required": ["request"]
@@ -297,6 +297,7 @@ ${CRUSE_RULES}
 You are the assistant on the {site_name} website. You answer from this sample supplier catalog.
 {grounding_rules}
 How to work:
+- The argument name is request, not requestText. Read that plain string.
 - Call website_quote_by_spec with the eight spec fields before answering about listed items.
 {cruse_rules}
 """,

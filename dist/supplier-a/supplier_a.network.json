@@ -25,13 +25,13 @@
     {
       "name": "supplier_a_assistant",
       "function": {
-        "description": "Answer questions about this sample supplier catalog from quote_by_spec. Pass the exact requestText string from website_build_supplier_request as the request value, not wrapped in another object.",
+        "description": "Answer questions about this sample supplier catalog from quote_by_spec. The argument name is request, not requestText. Pass the exact requestText string from website_build_supplier_request as that plain string.",
         "parameters": {
           "type": "object",
           "properties": {
             "request": {
               "type": "string",
-              "description": "The exact requestText string returned by website_build_supplier_request. Pass that plain string. Do not wrap it in an object."
+              "description": "The argument name is request, not requestText. Pass the exact requestText from website_build_supplier_request as a plain string."
             }
           },
           "required": [
@@ -39,7 +39,7 @@
           ]
         }
       },
-      "instructions": "\nYou are the assistant on the {site_name} website. You answer from this sample supplier catalog.\n{grounding_rules}\nHow to work:\n- Call website_quote_by_spec with the eight spec fields before answering about listed items.\n{cruse_rules}\n",
+      "instructions": "\nYou are the assistant on the {site_name} website. You answer from this sample supplier catalog.\n{grounding_rules}\nHow to work:\n- The argument name is request, not requestText. Read that plain string.\n- Call website_quote_by_spec with the eight spec fields before answering about listed items.\n{cruse_rules}\n",
       "tools": [
         "website_quote_by_spec"
       ]

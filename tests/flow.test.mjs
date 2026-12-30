@@ -278,6 +278,93 @@ test("assistant_state_hides_private_numbers", async () => {
   }
 });
 
+async function demoComparison() {
+  const { SiteActions } = await import("../dist/desk/site-actions.js");
+  const store = new QuoteStore();
+  store.keep("a", await sampleQuote("a", SIZE_M), SIZE_M);
+  store.keep("c", await sampleQuote("c", SIZE_M), SIZE_M);
+  SiteActions.store = store;
+  SiteActions.spec = { ...SIZE_M };
+  SiteActions.scenario = {
+    onHandEaches: 4000,
+    dailyUseEaches: 1000,
+    restockDay: 12,
+    safetyMarginDays: 3,
+    targetDay: 15,
+    usualPriceCentsPerCase: 8400,
+  };
+  return SiteActions.readComparison();
+}
+
+test("planSummary matches the section 2.6 demo plan numbers", async () => {
+  const comparison = await demoComparison();
+  assert.equal(
+    comparison.planSummary,
+    "Hold A-101 x 5 cases at Supplier A and C-101 x 3 cases at Supplier C. Together they reach day 15. Total cost $1,030.00.",
+  );
+  assert.equal(comparison.plan.lines[0].itemId, "A-101");
+  assert.equal(comparison.plan.lines[0].cases, 5);
+  assert.equal(comparison.plan.lines[1].itemId, "C-101");
+  assert.equal(comparison.plan.lines[1].cases, 3);
+  assert.equal(comparison.plan.reach, 15);
+  assert.equal(comparison.plan.totalCents, 103000);
+});
+
+test("planSummary is derived from the plan object", async () => {
+  const { buildPlanSummary } = await import("../dist/desk/site-actions.js");
+  const first = buildPlanSummary({
+    lines: [
+      { itemId: "A-101", supplierId: "a", cases: 5 },
+      { itemId: "C-101", supplierId: "c", cases: 3 },
+    ],
+    totalCents: 103000,
+    reach: 15,
+    gap: 0,
+    message: null,
+  });
+  const changed = buildPlanSummary({
+    lines: [{ itemId: "A-101", supplierId: "a", cases: 4 }],
+    totalCents: 36800,
+    reach: 12,
+    gap: 0,
+    message: null,
+  });
+  assert.equal(
+    first,
+    "Hold A-101 x 5 cases at Supplier A and C-101 x 3 cases at Supplier C. Together they reach day 15. Total cost $1,030.00.",
+  );
+  assert.equal(changed, "Hold A-101 x 4 cases at Supplier A. Together they reach day 12. Total cost $368.00.");
+  assert.notEqual(first, changed);
+  assert.equal(
+    buildPlanSummary({ lines: [], totalCents: 0, reach: 4, gap: 11, message: "Short of the target by 11 days" }),
+    "No plan reaches the target. No item that passed the spec check can cover it.",
+  );
+});
+
+test("planSummary contains no private desk numbers", async () => {
+  const comparison = await demoComparison();
+  const text = comparison.planSummary;
+  for (const secret of ["4000", "1000", "8400", "on hand", "On hand", "daily use", "days left", "usual price", "Usual price"]) {
+    assert.equal(text.includes(secret), false, secret);
+  }
+});
+
+test("supplier network asks for request, not requestText", async () => {
+  const network = JSON.parse(await readFile(path.join(ROOT, "dist", "supplier-a", "supplier_a.network.json"), "utf8"));
+  const front = network.tools.find((tool) => tool.name === "supplier_a_assistant");
+  const request = front.function.parameters.properties.request;
+  assert.equal(front.function.parameters.required.includes("request"), true);
+  assert.equal(Object.hasOwn(front.function.parameters.properties, "requestText"), false);
+  assert.match(request.description, /argument name is request, not requestText/);
+  assert.match(request.description, /plain string/);
+  assert.match(front.instructions, /argument name is request, not requestText/);
+  assert.match(front.function.description, /argument name is request, not requestText/);
+  const { argsToText } = await import("../vendor/agentify-website/runtime/runner.js");
+  const plain = "Exam glove: nitrile, no latex, non-sterile, single use, size M, powder-free, medical exam grade. Specs only, no quantity.";
+  assert.equal(argsToText({ request: plain }), plain);
+  assert.notEqual(argsToText({ requestText: plain }), plain);
+});
+
 test("privacy_log_matches_calls", async () => {
   const store = new QuoteStore();
   await askSupplier({
