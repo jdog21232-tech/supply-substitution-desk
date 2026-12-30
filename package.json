@@ -5,7 +5,7 @@
   "description": "Hospital Supply Substitution Desk: buyer desk and three sample supplier sites.",
   "license": "Apache-2.0",
   "scripts": {
-    "test": "node --test \"tests/*.test.mjs\"",
+    "test": "node --test --test-concurrency=1 \"tests/*.test.mjs\"",
     "test:core": "CORE_TESTS_STRICT=1 node --test tests/gate.test.mjs tests/units.test.mjs tests/dates.test.mjs tests/coverage.test.mjs tests/plan.test.mjs",
     "scan:public": "node tools/scan-public.mjs",
     "scan:wording": "node tools/scan-wording.mjs",

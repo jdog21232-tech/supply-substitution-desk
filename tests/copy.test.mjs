@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -143,4 +143,28 @@ test("supplier pages have the five assistant status strings", () => {
   assert.ok(common.assistantNeedsKey.text.includes("AI model settings"));
   assert.match(common.assistantDataNotice.text, /AI provider/);
   assert.doesNotMatch(common.assistantDataNotice.text, /LLM/);
+});
+
+test("desk has the consent screen heading and the size L first-screen heading", () => {
+  assert.deepEqual(COPY["desk.consent"].heading, { screen: "desk.consent", text: "Before we contact suppliers" });
+  assert.deepEqual(COPY["desk.block"].headingL, { screen: "desk.block", text: "Exam gloves, size L" });
+  assert.deepEqual(COPY["desk.block"].heading, { screen: "desk.block", text: "Exam gloves, size M" });
+  assert.ok(Object.isFrozen(COPY["desk.consent"].heading));
+  assert.ok(Object.isFrozen(COPY["desk.block"].headingL));
+
+  // The placeholder key expected by #consent-heading in sites/desk/index.html.
+  const placeholderKeys = { "consent screen heading": ["desk.consent", "heading"] };
+  const html = readFileSync(path.join(ROOT, "sites", "desk", "index.html"), "utf8");
+  const element = html.match(/<h2 id="consent-heading">([^<]*)<\/h2>/);
+  assert.ok(element, "consent heading element exists");
+  const placeholder = element[1].match(/^\[missing copy: (.+)\]$/);
+  const labels = ["consent screen heading"];
+  if (placeholder && !labels.includes(placeholder[1])) labels.push(placeholder[1]);
+  for (const label of labels) {
+    assert.ok(Object.hasOwn(placeholderKeys, label), "no copy key for " + label);
+    const [screen, key] = placeholderKeys[label];
+    const entry = COPY[screen]?.[key];
+    assert.ok(entry && entry.text.trim().length > 0, label + " resolves");
+    assert.doesNotMatch(entry.text, /missing copy/);
+  }
 });

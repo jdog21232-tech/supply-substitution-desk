@@ -134,6 +134,10 @@ export class DeskScreens {
   }
 
   static renderAll() {
+    const consentHeading = document.querySelector("#consent-heading");
+    if (consentHeading) {
+      consentHeading.textContent = copyText(COPY["desk.consent"].heading);
+    }
     DeskScreens.renderBlock();
     DeskScreens.renderShortage();
     DeskScreens.renderResults();
@@ -145,7 +149,7 @@ export class DeskScreens {
     const block = COPY["desk.block"];
     const reasons = COPY["desk.reasons"];
     const root = document.querySelector("#screen-block");
-    const heading = copyText(block.heading);
+    const heading = copyText(DeskScreens.size === "L" ? block.headingL : block.heading);
     root.innerHTML = `
       <h2 id="block-heading">${heading}</h2>
       <div class="block-grid">
@@ -159,7 +163,7 @@ export class DeskScreens {
           <p class="latex-row">${copyText(reasons.fields.latex)}: ${copyText(reasons.values.latex.not_made_with_latex)}</p>
         </article>
       </div>
-      <p>${copyText(block.daysLeft)}</p>
+      <p>${copyText(DeskScreens.size === "L" ? block.daysLeftL : block.daysLeft)}</p>
       <p class="quiet">${copyText(block.savedExample)}</p>
       <div class="actions">
         <button type="button" id="walkthrough-button">${copyText(block.walkthroughButton)}</button>
@@ -531,6 +535,15 @@ export class DeskScreens {
     `;
   }
 
+  static localTime(iso) {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) {
+      return iso;
+    }
+    const label = date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    return `<time datetime="${iso}" title="${iso}">${label}</time>`;
+  }
+
   static renderPrivacy() {
     const privacy = COPY["desk.privacy"];
     const session = DeskScreens.session;
@@ -539,7 +552,7 @@ export class DeskScreens {
     const body = rows.length
       ? rows.map((row) => `<tr>
           <td>${row.who}</td>
-          <td>${row.received}${row.text ? ": " + buildRequestText(row.text) : ""}${row.at ? " " + row.at : ""}</td>
+          <td>${row.received}${row.text ? ": " + buildRequestText(row.text) : ""}${row.at ? " " + DeskScreens.localTime(row.at) : ""}</td>
           <td>${copyText(privacy.supplierNotSent)}</td>
         </tr>`).join("")
       : "";
@@ -584,6 +597,7 @@ export class DeskScreens {
     const walk = COPY["desk.walkthrough"];
     const bar = document.querySelector("#walkthrough-bar");
     bar.hidden = false;
+    document.body.classList.add("walkthrough-open");
     const labels = [walk.step1, walk.step2, walk.step3, walk.step4, walk.step5];
     document.querySelector("#walkthrough-step").textContent = copyText(labels[DeskScreens.walkStep - 1]);
     document.querySelector("#walkthrough-back").textContent = copyText(walk.backButton);

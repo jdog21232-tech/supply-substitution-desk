@@ -35,12 +35,14 @@ export const COPY = deepFreeze({
   // ---------- Screen 1: first screen, the block ----------
   "desk.block": {
     heading: e("desk.block", "Exam gloves, size M"),
+    headingL: e("desk.block", "Exam gloves, size L"),
     blockedCardItem: e("desk.block", "B-101"),
     blockedCardSupplier: e("desk.block", "Supplier B"),
     blockedCard: e("desk.block", "Cheapest. Arrives first. 20 cases ready. Blocked: contains latex."),
     regularItemLabel: e("desk.block", "Regular item"),
     regularItem: e("desk.block", "Blue nitrile, not made with latex, non-sterile, single use, powder-free, medical exam, box of 100, 10 boxes per case"),
     daysLeft: e("desk.block", "4 days left. Restock on day 12."),
+    daysLeftL: e("desk.block", "4 days left. Restock on day 10."),
     walkthroughButton: e("desk.block", "Walk through it (no key)"),
     askSuppliersButton: e("desk.block", "Ask suppliers"),
     savedExample: e("desk.block", "Saved example from sample data. No supplier has been contacted yet."),
@@ -67,6 +69,7 @@ export const COPY = deepFreeze({
 
   // ---------- Screen 3: consent cards ----------
   "desk.consent": {
+    heading: e("desk.consent", "Before we contact suppliers"),
     requestText: e("desk.consent", "Exam glove: nitrile, no latex, non-sterile, single use, size M, powder-free, medical exam grade. Specs only, no quantity."),
     quoteTitle: e("desk.consent", "Contact {supplier} on your behalf?"),
     quoteTitleA: e("desk.consent", "Contact Supplier A on your behalf?"),
