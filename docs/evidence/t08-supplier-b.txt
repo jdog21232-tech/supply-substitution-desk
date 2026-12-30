@@ -1,0 +1,29 @@
+Command: node skills/agentify-website/scripts/check_partner.mjs https://sample-supplier-b.onrender.com/supplier_b --origin https://supply-substitution-desk.onrender.com
+Upstream commit: 7d00d2bb923befe3646601a513a8fcd0c816bb74
+
+Partner network: https://sample-supplier-b.onrender.com/supplier_b
+Caller origin: https://supply-substitution-desk.onrender.com
+Read: https://sample-supplier-b.onrender.com/agent-manifest.json (200)
+Read: https://sample-supplier-b.onrender.com/supplier_b.network.json (200)
+Read: https://sample-supplier-b.onrender.com/links.json (200)
+Read: https://sample-supplier-b.onrender.com/bridge/action-bridge.html (200)
+Read: https://sample-supplier-b.onrender.com/runtime/action-bridge.js (200)
+Read: https://sample-supplier-b.onrender.com/bridge/agent-manifest.json (200)
+Read: https://sample-supplier-b.onrender.com/bridge/bridge-actions.js (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge loads https://sample-supplier-b.onrender.com/bridge/bridge-actions.js. The partner's agents get the reads in it that list this site's origin or "*" in callerOrigins, are in the partner's actions.agentTools, and that each agent lists in its tools. Each runs in a hidden frame on the partner's origin.
+Its front agent's instructions start: "You are the assistant on the Sample Supplier B website. You answer from this sample supplier catalog."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - supplier_b_assistant (front agent): model alibaba/qwen3.8-flash, max_steps 12
+      website action quote_by_spec, if the partner's bridge shares it with this site
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "https://sample-supplier-b.onrender.com"
+  tools of the calling agent: "https://sample-supplier-b.onrender.com/supplier_b"
+  link_labels in the .hocon: "https://sample-supplier-b.onrender.com/supplier_b": "Sample Supplier B Assistant" (suggested; write your own)
+  Tool name the model sees: supplier_b
+
+OK: https://sample-supplier-b.onrender.com/supplier_b can be called from https://supply-substitution-desk.onrender.com.
+exit=0
