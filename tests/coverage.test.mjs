@@ -174,3 +174,21 @@ test("coverage_zero_daily_use_refused", async (t) => {
     },
   );
 });
+
+test("coverage_rejects_bad_on_hand", async (t) => {
+  const coverage = await coverageApi(t);
+  if (!coverage) return;
+  for (const bad of [undefined, null, "4000", -1, 1.5, NaN]) {
+    assert.throws(() => coverage.coverSupply(sizeM({ onHandEaches: bad })));
+  }
+});
+
+test("coverage_rejects_bad_arrival_days", async (t) => {
+  const coverage = await coverageApi(t);
+  if (!coverage) return;
+  for (const bad of [undefined, null, "2", -1, 2.5, NaN]) {
+    assert.throws(() => coverage.coverSupply(sizeM({
+      deliveries: [{ arrivalDays: bad, eaches: 5000 }],
+    })));
+  }
+});
