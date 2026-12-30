@@ -1,0 +1,67 @@
+{
+  "supplierId": "a",
+  "name": "Sample Supplier A",
+  "sampleLine": "Sample data. No patient data. This tool compares listed specifications. It does not decide clinical equivalence.",
+  "items": [
+    {
+      "itemId": "A-101",
+      "name": "Blue nitrile exam glove, size M",
+      "spec": {
+        "category": "exam_glove",
+        "latex": "not_made_with_latex",
+        "sterility": "non_sterile",
+        "singleUse": "yes",
+        "material": "nitrile",
+        "grade": "medical_exam",
+        "powder": "powder_free",
+        "size": "M"
+      },
+      "color": "blue",
+      "eachesPerBox": 100,
+      "boxesPerCase": 10,
+      "casesAvailable": 5,
+      "priceCentsPerCase": 9200,
+      "arrivalDays": 2
+    },
+    {
+      "itemId": "A-102",
+      "name": "Blue nitrile exam glove, size M, latex not stated",
+      "spec": {
+        "category": "exam_glove",
+        "latex": "not_stated",
+        "sterility": "non_sterile",
+        "singleUse": "yes",
+        "material": "nitrile",
+        "grade": "medical_exam",
+        "powder": "powder_free",
+        "size": "M"
+      },
+      "color": "blue",
+      "eachesPerBox": 100,
+      "boxesPerCase": 10,
+      "casesAvailable": 12,
+      "priceCentsPerCase": 6400,
+      "arrivalDays": 2
+    },
+    {
+      "itemId": "A-201",
+      "name": "Blue nitrile exam glove, size L",
+      "spec": {
+        "category": "exam_glove",
+        "latex": "not_made_with_latex",
+        "sterility": "non_sterile",
+        "singleUse": "yes",
+        "material": "nitrile",
+        "grade": "medical_exam",
+        "powder": "powder_free",
+        "size": "L"
+      },
+      "color": "blue",
+      "eachesPerBox": 100,
+      "boxesPerCase": 10,
+      "casesAvailable": 9,
+      "priceCentsPerCase": 8800,
+      "arrivalDays": 6
+    }
+  ]
+}

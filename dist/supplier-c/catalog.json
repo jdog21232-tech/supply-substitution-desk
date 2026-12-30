@@ -1,0 +1,47 @@
+{
+  "supplierId": "c",
+  "name": "Sample Supplier C",
+  "sampleLine": "Sample data. No patient data. This tool compares listed specifications. It does not decide clinical equivalence.",
+  "items": [
+    {
+      "itemId": "C-101",
+      "name": "White nitrile exam glove, size M",
+      "spec": {
+        "category": "exam_glove",
+        "latex": "not_made_with_latex",
+        "sterility": "non_sterile",
+        "singleUse": "yes",
+        "material": "nitrile",
+        "grade": "medical_exam",
+        "powder": "powder_free",
+        "size": "M"
+      },
+      "color": "white",
+      "eachesPerBox": 200,
+      "boxesPerCase": 10,
+      "casesAvailable": 3,
+      "priceCentsPerCase": 19000,
+      "arrivalDays": 3
+    },
+    {
+      "itemId": "C-201",
+      "name": "White nitrile exam glove, size L",
+      "spec": {
+        "category": "exam_glove",
+        "latex": "not_made_with_latex",
+        "sterility": "non_sterile",
+        "singleUse": "yes",
+        "material": "nitrile",
+        "grade": "medical_exam",
+        "powder": "powder_free",
+        "size": "L"
+      },
+      "color": "white",
+      "eachesPerBox": 200,
+      "boxesPerCase": 10,
+      "casesAvailable": 4,
+      "priceCentsPerCase": 19000,
+      "arrivalDays": 2
+    }
+  ]
+}

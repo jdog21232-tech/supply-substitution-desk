@@ -9,15 +9,19 @@
   </head>
   <body>
     <header>
-      <h1>Sample Supplier B</h1>
-      <p class="sample-line">Sample data. No patient data. This tool compares listed specifications. It does not decide clinical equivalence.</p>
+      <h1 id="site-name">Sample Supplier B</h1>
+      <p class="sample-line" id="sample-line">Sample data. No patient data. This tool compares listed specifications. It does not decide clinical equivalence.</p>
     </header>
     <main>
-      <p>Foundation build. Sample catalog rows come in later tasks.</p>
-      <p><a href="https://supply-substitution-desk.onrender.com/">Back to the Hospital Supply Substitution Desk</a></p>
+      <section aria-labelledby="items-heading">
+        <h2 id="items-heading"></h2>
+        <p id="supplier-note"></p>
+        <div id="catalog-root"></div>
+      </section>
+      <p><a id="back-to-desk" href="https://supply-substitution-desk.onrender.com/"></a></p>
       <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-        <h2 id="assistant-heading">Ask Sample Supplier B</h2>
-        <p>The assistant can quote listed sample items by spec. It does not decide a match.</p>
+        <h2 id="assistant-heading"></h2>
+        <p id="assistant-intro"></p>
         <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
         <p id="assistant-status" role="status">Connecting the assistant. If this message stays, the assistant could not load. You can still use the page directly.</p>
         <div id="agent-app">

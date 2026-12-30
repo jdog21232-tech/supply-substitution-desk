@@ -1,7 +1,137 @@
-// Mounts the assistant on a sample supplier page.
+// Supplier home page: sample catalog table, then the assistant.
 
+import { COPY } from "./shared/copy.mjs";
+import { casesToEaches, formatCostPerEach } from "./shared/units.mjs";
+
+const LETTER = "%%SUPPLIER_LETTER%%";
+
+function copyText(entry) {
+  return entry && entry.text ? entry.text : "";
+}
+
+function fill(template, values) {
+  return String(template).replace(/\{([a-zA-Z]+)\}/g, (_, key) => (
+    Object.hasOwn(values, key) ? String(values[key]) : ""
+  ));
+}
+
+function valueLabel(field, value) {
+  const values = COPY["desk.reasons"].values;
+  if (field === "size") {
+    return value;
+  }
+  if (values[field] && values[field][value]) {
+    return copyText(values[field][value]);
+  }
+  if (value === "not_stated") {
+    return copyText(values.not_stated);
+  }
+  return value;
+}
+
+function moneyFromCents(cents) {
+  const whole = Math.floor(cents / 100);
+  const fraction = String(cents % 100).padStart(2, "0");
+  return "$" + whole + "." + fraction;
+}
+
+function cell(text) {
+  const td = document.createElement("td");
+  td.textContent = text;
+  return td;
+}
+
+export class CatalogPage {
+  static async start() {
+    const common = COPY["supplier.common"];
+    const site = COPY["supplier." + LETTER] || {};
+    document.querySelector("#site-name").textContent = copyText(site.siteName) || document.querySelector("#site-name").textContent;
+    document.querySelector("#sample-line").textContent = copyText(site.sampleLine) || copyText(common.sampleLine);
+    document.querySelector("#items-heading").textContent = copyText(common.itemsHeading);
+    document.querySelector("#supplier-note").textContent = copyText(common.supplierDoesNotJudge);
+    document.querySelector("#back-to-desk").textContent = copyText(common.backToDesk);
+    document.querySelector("#assistant-heading").textContent = fill(copyText(common.assistantHeading), {
+      supplier: copyText(site.siteName),
+    });
+    document.querySelector("#assistant-intro").textContent = copyText(common.assistantIntro);
+
+    const root = document.querySelector("#catalog-root");
+    try {
+      const response = await fetch(new URL("./catalog.json", import.meta.url));
+      if (!response.ok) {
+        throw new Error("catalog");
+      }
+      const catalog = await response.json();
+      CatalogPage.render(root, catalog, common);
+    } catch {
+      root.textContent = copyText(common.empty);
+    }
+  }
+
+  static render(root, catalog, common) {
+    const items = catalog.items || [];
+    if (!items.length) {
+      root.textContent = copyText(common.empty);
+      return;
+    }
+    const table = document.createElement("table");
+    const head = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    const columns = [
+      common.colItem,
+      common.colSize,
+      common.colMaterial,
+      common.colLatex,
+      common.colSterility,
+      common.colSingleUse,
+      common.colGrade,
+      common.colPowder,
+      common.colColor,
+      common.colEachesPerBox,
+      common.colBoxesPerCase,
+      common.colCasesAvailable,
+      common.colPricePerCase,
+      common.colCostPerEach,
+      common.colArrives,
+    ];
+    for (const column of columns) {
+      const th = document.createElement("th");
+      th.textContent = copyText(column);
+      headRow.append(th);
+    }
+    head.append(headRow);
+    table.append(head);
+    const body = document.createElement("tbody");
+    for (const item of items) {
+      const row = document.createElement("tr");
+      const eaches = casesToEaches(1, item.eachesPerBox, item.boxesPerCase);
+      row.append(
+        cell(item.itemId),
+        cell(valueLabel("size", item.spec.size)),
+        cell(valueLabel("material", item.spec.material)),
+        cell(valueLabel("latex", item.spec.latex)),
+        cell(valueLabel("sterility", item.spec.sterility)),
+        cell(valueLabel("singleUse", item.spec.singleUse)),
+        cell(valueLabel("grade", item.spec.grade)),
+        cell(valueLabel("powder", item.spec.powder)),
+        cell(item.color),
+        cell(String(item.eachesPerBox)),
+        cell(String(item.boxesPerCase)),
+        cell(String(item.casesAvailable)),
+        cell(moneyFromCents(item.priceCentsPerCase)),
+        cell(formatCostPerEach(item.priceCentsPerCase, eaches)),
+        cell(fill(copyText(common.arrivesDay), { day: item.arrivalDays })),
+      );
+      body.append(row);
+    }
+    table.append(body);
+    root.replaceChildren(table);
+  }
+}
+
+// Mounts the assistant on a sample supplier page.
 export class AssistantMount {
-  static GREETING = "I can quote listed sample items by spec. I do not decide a match.";
+  static GREETING = COPY["supplier.common"].assistantIntro.text;
 
   static DIALOGS = {};
 
@@ -86,5 +216,6 @@ export class AssistantMount {
 }
 
 if (typeof window !== "undefined") {
+  await CatalogPage.start();
   await AssistantMount.start();
 }

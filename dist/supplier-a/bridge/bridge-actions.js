@@ -1,16 +1,7 @@
-// Shared reads for a sample supplier. quote_by_spec is a stub until later tasks.
-// callerOrigins is "*" because the public page will show the same facts.
+// Shared reads for a sample supplier. quote_by_spec returns listed items.
+// callerOrigins is "*" because the public page shows the same facts.
 
-const SPEC_FIELDS = [
-  "category",
-  "latex",
-  "sterility",
-  "singleUse",
-  "material",
-  "grade",
-  "powder",
-  "size",
-];
+import { quoteBySpec, quoteInputSchema } from "../shared/quote.mjs";
 
 class BridgeActions {
   static EVERY_SITE = ["*"];
@@ -26,38 +17,22 @@ class BridgeActions {
       effect: "read",
       availability: "bridge",
       callerOrigins: BridgeActions.EVERY_SITE,
-      inputSchema: BridgeActions.specSchema(),
+      inputSchema: quoteInputSchema(),
       execute: BridgeActions.quoteBySpec,
     };
   }
 
-  static specSchema() {
-    const properties = {};
-    for (const field of SPEC_FIELDS) {
-      properties[field] = {
-        type: "string",
-        minLength: 1,
-        maxLength: 40,
-        description: `Spec field ${field}.`,
-      };
+  static async loadCatalog() {
+    const response = await fetch(new URL("../catalog.json", import.meta.url));
+    if (!response.ok) {
+      throw new Error("Could not read this quote");
     }
-    return {
-      type: "object",
-      additionalProperties: false,
-      required: SPEC_FIELDS,
-      properties,
-    };
+    return response.json();
   }
 
-  static quoteBySpec(args) {
-    return {
-      stub: true,
-      supplierId: "a",
-      quotedAt: new Date().toISOString(),
-      spec: args,
-      items: [],
-      note: "Foundation stub. Catalog rows come in later tasks.",
-    };
+  static async quoteBySpec(args) {
+    const catalog = await BridgeActions.loadCatalog();
+    return quoteBySpec(args, catalog);
   }
 }
 
