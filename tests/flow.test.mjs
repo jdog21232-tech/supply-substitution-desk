@@ -300,7 +300,7 @@ test("planSummary matches the section 2.6 demo plan numbers", async () => {
   const comparison = await demoComparison();
   assert.equal(
     comparison.planSummary,
-    "Hold A-101 x 5 cases at Supplier A and C-101 x 3 cases at Supplier C. Together they reach day 15. Total cost $1,030.00.",
+    "Hold A-101 x 5 cases at Supplier A and C-101 x 3 cases at Supplier C. This covers through day 15. Total cost $1,030.00.",
   );
   assert.equal(comparison.plan.lines[0].itemId, "A-101");
   assert.equal(comparison.plan.lines[0].cases, 5);
@@ -331,13 +331,13 @@ test("planSummary is derived from the plan object", async () => {
   });
   assert.equal(
     first,
-    "Hold A-101 x 5 cases at Supplier A and C-101 x 3 cases at Supplier C. Together they reach day 15. Total cost $1,030.00.",
+    "Hold A-101 x 5 cases at Supplier A and C-101 x 3 cases at Supplier C. This covers through day 15. Total cost $1,030.00.",
   );
-  assert.equal(changed, "Hold A-101 x 4 cases at Supplier A. Together they reach day 12. Total cost $368.00.");
+  assert.equal(changed, "Hold A-101 x 4 cases at Supplier A. This covers through day 12. Total cost $368.00.");
   assert.notEqual(first, changed);
   assert.equal(
     buildPlanSummary({ lines: [], totalCents: 0, reach: 4, gap: 11, message: "Short of the target by 11 days" }),
-    "No plan reaches the target. No item that passed the spec check can cover it.",
+    "No plan reaches the target. Items that passed the spec check cannot cover the gap.",
   );
 });
 
