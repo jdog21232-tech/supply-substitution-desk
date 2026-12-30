@@ -6,6 +6,9 @@
   "license": "Apache-2.0",
   "scripts": {
     "test": "node --test \"tests/*.test.mjs\"",
+    "scan:public": "node tools/scan-public.mjs",
+    "scan:wording": "node tools/scan-wording.mjs",
+    "check": "npm test && npm run scan:public && npm run scan:wording",
     "assemble": "node tools/assemble.mjs",
     "set-origins": "node tools/set-origins.mjs",
     "serve-four": "node tools/serve-four.mjs"
