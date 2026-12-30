@@ -1,6 +1,6 @@
 # supply-substitution-desk
 
-Hospital Supply Substitution Desk: Open Agentic Web Challenge entry by JustGreen Technology (sample data only).
+Hospital Supply Substitution Desk—Open Agentic Web Challenge entry by JustGreen Technology (sample data only).
 
 This repository holds four static sites: a buyer desk and three fictional sample suppliers. Sample data. No patient data. This tool compares listed specifications. It does not decide clinical equivalence.
 
