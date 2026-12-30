@@ -72,7 +72,10 @@
     "module": "./site-actions.js",
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
-      "get_desk_state"
+      "get_desk_state",
+      "build_supplier_request",
+      "get_comparison",
+      "get_gate_results"
     ]
   }
 }
