@@ -7,6 +7,7 @@ import { askQuoteConsent, quoteCardModel } from "./consent.js";
 import { QuoteStore } from "./quotes.js";
 import { wrapRegistry } from "./registry.js";
 import { SiteActions } from "./site-actions.js";
+import { DeskScreens } from "./screens.js";
 
 function copyText(entry) {
   return entry && entry.text ? entry.text : "";
@@ -169,6 +170,7 @@ export class AssistantMount {
 if (typeof window !== "undefined") {
   SiteActions.spec = DeskSession.spec;
   SiteActions.store = DeskSession.store;
+  DeskScreens.start(DeskSession);
   await AssistantMount.start();
 }
 

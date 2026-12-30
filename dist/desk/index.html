@@ -9,20 +9,26 @@
   </head>
   <body>
     <header>
-      <h1>Hospital Supply Substitution Desk</h1>
-      <p class="sample-line">Sample data. No patient data. This tool compares listed specifications. It does not decide clinical equivalence.</p>
+      <h1 id="site-title">Hospital Supply Substitution Desk</h1>
+      <p class="sample-line" id="sample-line">Sample data. No patient data. This tool compares listed specifications. It does not decide clinical equivalence.</p>
     </header>
     <main>
-      <p>Foundation build. Business screens and sample catalog come in later tasks.</p>
-      <p>This page is the buyer desk. Sample suppliers:</p>
-      <ul>
-        <li><a href="https://sample-supplier-a.onrender.com/">Sample Supplier A</a></li>
-        <li><a href="https://sample-supplier-b.onrender.com/">Sample Supplier B</a></li>
-        <li><a href="https://sample-supplier-c.onrender.com/">Sample Supplier C</a></li>
-      </ul>
+      <section id="screen-block" class="screen" aria-labelledby="block-heading"></section>
+      <section id="screen-shortage" class="screen" aria-labelledby="shortage-heading"></section>
+      <section id="screen-consent" class="screen" aria-labelledby="consent-heading">
+        <h2 id="consent-heading">[missing copy: consent screen heading]</h2>
+        <div id="consent-root"></div>
+      </section>
+      <section id="screen-results" class="screen" aria-labelledby="results-heading"></section>
+      <section id="screen-plan" class="screen" aria-labelledby="plan-heading"></section>
+      <p class="supplier-links">
+        <a id="link-a" href="https://sample-supplier-a.onrender.com/">Sample Supplier A</a>
+        <a id="link-b" href="https://sample-supplier-b.onrender.com/">Sample Supplier B</a>
+        <a id="link-c" href="https://sample-supplier-c.onrender.com/">Sample Supplier C</a>
+      </p>
       <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
         <h2 id="assistant-heading">Ask the desk</h2>
-        <p>The assistant can read this page and ask the three sample supplier sites after you agree on a card.</p>
+        <p id="assistant-intro">The assistant can read this page and ask the three sample supplier sites after you agree on a card.</p>
         <p class="assistant-note" id="assistant-note">Your messages and this page's data go to the AI provider you choose in the settings below. You confirm anything that cannot be undone beforehand.</p>
         <p id="assistant-status" role="status">Connecting the assistant. If this message stays, loading failed. You can still use the page directly.</p>
         <div id="agent-app">

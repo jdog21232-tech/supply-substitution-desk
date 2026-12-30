@@ -58,10 +58,17 @@ class SiteActions {
   }
 
   static readDeskState() {
+    const store = SiteActions.store;
+    const comparison = SiteActions.readComparison();
     return {
       sample: true,
-      ready: true,
-      note: "Foundation build. Catalog and coverage screens come later.",
+      size: SiteActions.spec.size,
+      requestText: buildRequestText(SiteActions.spec),
+      suppliers: comparison.suppliers,
+      ranked: comparison.ranked,
+      blocked: comparison.blocked,
+      plan: comparison.plan,
+      quoted: store ? store.usableItems().map((item) => item.itemId) : [],
     };
   }
 

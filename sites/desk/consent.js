@@ -112,7 +112,9 @@ function escapeHtml(value) {
  * :return: The chosen button id.
  */
 export function showConsentCard(card, root) {
-  const host = root || (typeof document !== "undefined" ? document.querySelector("#ns-msgs") : null);
+  const host = root
+    || (typeof document !== "undefined" ? document.querySelector("#consent-root") : null)
+    || (typeof document !== "undefined" ? document.querySelector("#ns-msgs") : null);
   if (!host) {
     return Promise.resolve(card.kind === "held-back" ? "decline" : "decline");
   }

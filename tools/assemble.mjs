@@ -432,6 +432,7 @@ How to work:
     const deskDest = path.join(dist, "desk");
     await cp(path.join(ROOT, "sites", "desk"), deskDest, { recursive: true });
     await Assemble.copyRuntimeAndShared(deskDest);
+    await Assemble.copyIfPresent(path.join(ROOT, "data", "scenarios.json"), path.join(deskDest, "scenarios.json"));
     await Assemble.fillTokens(deskDest, {
       "%%SAMPLE_LINE%%": SAMPLE_LINE,
       "%%DESK_ORIGIN%%": origins.desk,
