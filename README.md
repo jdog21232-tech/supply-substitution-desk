@@ -41,3 +41,5 @@ node tools/sync-upstream.mjs /path/to/agentic-web
 `dist/` is built by `npm run assemble` and committed. Do not edit it by hand.
 
 Agents never handle keys or passwords. Visitors add their own AI provider key in the assistant settings if they use the chat.
+
+Planted equivalent for CI.
