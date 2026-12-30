@@ -293,7 +293,7 @@ export const COPY = deepFreeze({
     intro: e("desk.assistant", "The assistant can read this page and ask the three sample supplier sites after you agree on a card."),
     sampleQuestion1: e("desk.assistant", "Ask the sample suppliers for exam glove quotes."),
     loading: e("desk.assistant", "Connecting the assistant. If this message stays, the assistant could not load. You can still use the page directly."),
-    optionalNote: e("desk.assistant", "[missing copy: Ask the desk is optional; the desk works fully without a key]"),
+    optionalNote: e("desk.assistant", "Optional. The desk, walkthrough and plan all work without a key. Add your own AI provider key only if you want to chat with the desk."),
   },
 
   // ---------- No-key walkthrough ----------

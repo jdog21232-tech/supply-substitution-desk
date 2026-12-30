@@ -38,6 +38,12 @@ test("desk screens 1 to 5 keep the sample line and approved copy", async () => {
   assert.ok(screens.includes("desk.plan"));
   assert.equal(COPY["desk.block"].blockedCard.text, "Cheapest. Arrives first. 20 cases ready. Blocked: contains latex.");
   assert.equal(COPY["desk.plan"].aloneSummary.text, "A alone: day 9. C alone: day 10. Together: day 15.");
+  assert.equal(
+    COPY["desk.assistant"].optionalNote.text,
+    "Optional. The desk, walkthrough and plan all work without a key. Add your own AI provider key only if you want to chat with the desk.",
+  );
+  assert.ok(html.includes(COPY["desk.assistant"].optionalNote.text));
+  assert.equal(html.includes("missing copy"), false);
 });
 
 test("size L shows Restock on day 10 and size M shows Restock on day 12", async () => {
