@@ -195,14 +195,14 @@ export const COPY = deepFreeze({
     blockedItemPrice: e("desk.plan", "Price of the blocked item"),
     shortByOne: e("desk.plan", "Short of the target by 1 day"),
     shortByDays: e("desk.plan", "Short of the target by {n} days"),
-    noPlan: e("desk.plan", "No plan reaches the target. No item that passed the spec check can cover it."),
+    noPlan: e("desk.plan", "No plan reaches the target. Items that passed the spec check cannot cover the gap."),
     holdAButton: e("desk.plan", "Hold 5 cases at Supplier A"),
     holdCButton: e("desk.plan", "Hold 3 cases at Supplier C"),
     holdButton: e("desk.plan", "Hold {cases} cases at {supplier}"),
-    planSummary: e("desk.plan", "Hold {lines}. Together they reach day {day}. Total cost {total}."),
+    planSummary: e("desk.plan", "Hold {lines}. This covers through day {day}. Total cost {total}."),
     planSummaryLine: e("desk.plan", "{item} x {cases} cases at {supplier}"),
     planSummaryJoin: e("desk.plan", "{left} and {right}"),
-    planSummaryNoPlan: e("desk.plan", "No plan reaches the target. No item that passed the spec check can cover it."),
+    planSummaryNoPlan: e("desk.plan", "No plan reaches the target. Items that passed the spec check cannot cover the gap."),
   },
 
   // ---------- Screen 6: hold window on the supplier's site ----------
