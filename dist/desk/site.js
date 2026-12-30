@@ -2,10 +2,31 @@
 //   <script type="module" src="site.js"></script>
 
 import { COPY } from "./shared/copy.mjs";
+import { buildRequestText } from "./shared/request.mjs";
+import { askQuoteConsent, quoteCardModel } from "./consent.js";
+import { QuoteStore } from "./quotes.js";
+import { wrapRegistry } from "./registry.js";
+import { SiteActions } from "./site-actions.js";
 
 function copyText(entry) {
   return entry && entry.text ? entry.text : "";
 }
+
+const SIZE_M = {
+  category: "exam_glove",
+  latex: "not_made_with_latex",
+  sterility: "non_sterile",
+  singleUse: "yes",
+  material: "nitrile",
+  grade: "medical_exam",
+  powder: "powder_free",
+  size: "M",
+};
+
+export const DeskSession = {
+  spec: { ...SIZE_M },
+  store: new QuoteStore(),
+};
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -40,8 +61,13 @@ export class AssistantMount {
       AssistantMount.engine = booted.engine;
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = AssistantMount.review;
-      AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
+      if (booted.engine.actions) {
+        wrapRegistry(booted.engine.actions, {
+          getSpec: () => DeskSession.spec,
+          store: DeskSession.store,
+        });
+      }
       const needsKey = AssistantMount.needsKey(booted.engine);
       status.textContent = needsKey
         ? copyText(common.assistantNeedsKey)
@@ -76,12 +102,44 @@ export class AssistantMount {
     return confirmed;
   }
 
+  static supplierIdForHost(host) {
+    const links = document.querySelectorAll("a[href]");
+    for (const link of links) {
+      try {
+        if (new URL(link.href).host === host) {
+          if (host.includes("supplier-a")) return "a";
+          if (host.includes("supplier-b")) return "b";
+          if (host.includes("supplier-c")) return "c";
+        }
+      } catch {
+        // Ignore links that are not absolute URLs.
+      }
+    }
+    if (String(host).includes("supplier-a")) return "a";
+    if (String(host).includes("supplier-b")) return "b";
+    if (String(host).includes("supplier-c")) return "c";
+    return "";
+  }
+
   static async consent(info) {
-    const answer = AssistantMount.defaultConsent(info);
+    const approvedText = buildRequestText(DeskSession.spec);
+    const supplierId = AssistantMount.supplierIdForHost(info.peerOrigin);
+    const decision = await askQuoteConsent({
+      supplierId,
+      host: info.peerOrigin,
+      requestText: info.requestText,
+      approvedText,
+      mode: "ai",
+    });
     AssistantMount.focusConsentCard();
-    const decision = await answer;
     AssistantMount.keepFocusInChat();
-    return decision;
+    if (decision !== "allow") {
+      if (supplierId) {
+        DeskSession.store.decline(supplierId);
+      }
+      return "decline";
+    }
+    return "allow";
   }
 
   static focusConsentCard() {
@@ -109,5 +167,8 @@ export class AssistantMount {
 }
 
 if (typeof window !== "undefined") {
+  SiteActions.spec = DeskSession.spec;
   await AssistantMount.start();
 }
+
+export { quoteCardModel };

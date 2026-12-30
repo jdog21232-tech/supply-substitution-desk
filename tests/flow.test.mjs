@@ -1,0 +1,324 @@
+// Request, consent and raw-quote checks for T18.
+
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { COPY } from "../shared/copy.mjs";
+import { requireQuoteArgs } from "../shared/quote.mjs";
+import {
+  allRequestSpecs,
+  buildQuoteArgs,
+  buildRequestText,
+  requestTextMatches,
+} from "../shared/request.mjs";
+import { quoteCardModel } from "../dist/desk/consent.js";
+import { askSupplier, codeBuiltArgs, wrapRegistry } from "../dist/desk/registry.js";
+import { QuoteStore, quoteShapeOk } from "../dist/desk/quotes.js";
+import {
+  loadSampleData,
+  requestFromPreset,
+  scenarioFromPreset,
+} from "./core-fixtures.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+const SIZE_M = {
+  category: "exam_glove",
+  latex: "not_made_with_latex",
+  sterility: "non_sterile",
+  singleUse: "yes",
+  material: "nitrile",
+  grade: "medical_exam",
+  powder: "powder_free",
+  size: "M",
+};
+
+const DEMO_REQUEST =
+  "Exam glove: nitrile, no latex, non-sterile, single use, size M, powder-free, medical exam grade. Specs only, no quantity.";
+
+function copyText(entry) {
+  return entry.text;
+}
+
+async function sampleQuote(supplierId, args) {
+  const catalog = JSON.parse(await readFile(path.join(ROOT, "data", "suppliers", supplierId + ".json"), "utf8"));
+  const { quoteBySpec } = await import("../shared/quote.mjs");
+  return quoteBySpec(args, catalog, { today: "2026-12-30", now: new Date("2026-12-30T12:00:00Z") });
+}
+
+test("request_text_exact", () => {
+  const text = buildRequestText(SIZE_M);
+  assert.equal(text, DEMO_REQUEST);
+  assert.equal(text.length, 121);
+  assert.equal(copyText(COPY["desk.consent"].requestText), DEMO_REQUEST);
+});
+
+test("request_text_under_140", () => {
+  const specs = allRequestSpecs();
+  assert.equal(specs.length, 640);
+  let longest = 0;
+  for (const spec of specs) {
+    const text = buildRequestText(spec);
+    longest = Math.max(longest, text.length);
+    assert.ok(text.length <= 140, text);
+  }
+  assert.equal(longest, 135);
+});
+
+test("request_has_no_private_numbers", () => {
+  const text = buildRequestText(SIZE_M);
+  const args = buildQuoteArgs(SIZE_M);
+  const blob = text + JSON.stringify(args);
+  for (const secret of ["4321", "987", "76.54", "4000", "1000", "8400"]) {
+    assert.equal(blob.includes(secret), false, secret);
+  }
+  assert.deepEqual(Object.keys(args).sort(), Object.keys(SIZE_M).sort());
+});
+
+test("bridge_rejects_extra_field", () => {
+  assert.throws(
+    () => requireQuoteArgs({ ...SIZE_M, usage: 1000 }),
+    /Unexpected arguments\.usage/,
+  );
+});
+
+test("bridge_arguments_come_from_code", async () => {
+  const store = new QuoteStore();
+  let received = null;
+  const result = await askSupplier({
+    supplierId: "a",
+    host: "sample-supplier-a.onrender.com",
+    spec: SIZE_M,
+    proposed: { request: DEMO_REQUEST, size: "L" },
+    mode: "ai",
+    store,
+    show: async (card) => {
+      assert.equal(card.requestText, DEMO_REQUEST);
+      return "allow";
+    },
+    callQuote: async (_id, args) => {
+      received = args;
+      return sampleQuote("a", args);
+    },
+  });
+  assert.equal(result.contacted, true);
+  assert.deepEqual(received, SIZE_M);
+  assert.equal(received.size, "M");
+  assert.equal(codeBuiltArgs(SIZE_M).size, "M");
+});
+
+test("raw_quote_kept_not_retold", async () => {
+  const { scenarios } = await loadSampleData();
+  const store = new QuoteStore();
+  const raw = await sampleQuote("a", SIZE_M);
+  store.keep("a", raw, SIZE_M);
+  const aiRetelling = { casesAvailable: 50, text: "Supplier A has 50 cases" };
+  const decisions = store.decisions({
+    request: requestFromPreset(scenarios.presets.M),
+    scenario: scenarioFromPreset(scenarios.presets.M),
+  });
+  const kept = store.rawQuote("a").items.find((item) => item.itemId === "A-101");
+  assert.equal(kept.casesAvailable, 5);
+  assert.notEqual(kept.casesAvailable, aiRetelling.casesAvailable);
+  const ranked = decisions.ranked.ranked.find((item) => item.itemId === "A-101");
+  assert.ok(ranked);
+  assert.equal(store.rawQuote("a").items.find((item) => item.itemId === "A-101").casesAvailable, 5);
+});
+
+test("consent_mismatch_never_contacts", async () => {
+  const store = new QuoteStore();
+  let contacted = false;
+  const changed = DEMO_REQUEST.replace("size M", "size L");
+  const card = quoteCardModel({
+    supplierId: "a",
+    host: "sample-supplier-a.onrender.com",
+    requestText: changed,
+    approvedText: DEMO_REQUEST,
+    mode: "ai",
+  });
+  assert.equal(card.kind, "held-back");
+  assert.equal(card.title, copyText(COPY["desk.consent"].heldBackTitle));
+  assert.deepEqual(card.buttons.map((button) => button.id), ["decline"]);
+  const result = await askSupplier({
+    supplierId: "a",
+    host: "sample-supplier-a.onrender.com",
+    spec: SIZE_M,
+    proposed: changed,
+    mode: "ai",
+    store,
+    show: async (shown) => {
+      assert.deepEqual(shown.buttons.map((button) => button.id), ["decline"]);
+      return "allow";
+    },
+    callQuote: async () => {
+      contacted = true;
+      return sampleQuote("a", SIZE_M);
+    },
+  });
+  assert.equal(result.decision, "decline");
+  assert.equal(result.contacted, false);
+  assert.equal(contacted, false);
+  assert.equal(requestTextMatches(changed, SIZE_M), false);
+});
+
+test("consent_asked_every_time", async () => {
+  const cards = [];
+  const show = async (card) => {
+    cards.push(card);
+    assert.equal(card.buttons.some((button) => /always/i.test(button.label) || button.id === "always"), false);
+    return "allow";
+  };
+  const store = new QuoteStore();
+  for (let i = 0; i < 2; i += 1) {
+    await askSupplier({
+      supplierId: "a",
+      host: "sample-supplier-a.onrender.com",
+      spec: SIZE_M,
+      proposed: DEMO_REQUEST,
+      mode: "ai",
+      store,
+      show,
+      callQuote: async (_id, args) => sampleQuote("a", args),
+    });
+  }
+  assert.equal(cards.length, 2);
+  assert.equal(cards[0].buttons.some((button) => button.id === "always"), false);
+});
+
+test("consent_same_card_both_modes", () => {
+  const ai = quoteCardModel({
+    supplierId: "a",
+    host: "sample-supplier-a.onrender.com",
+    requestText: DEMO_REQUEST,
+    approvedText: DEMO_REQUEST,
+    mode: "ai",
+  });
+  const nokey = quoteCardModel({
+    supplierId: "a",
+    host: "sample-supplier-a.onrender.com",
+    requestText: DEMO_REQUEST,
+    approvedText: DEMO_REQUEST,
+    mode: "nokey",
+  });
+  assert.equal(ai.title, nokey.title);
+  assert.equal(ai.host, nokey.host);
+  assert.equal(ai.requestText, nokey.requestText);
+  assert.deepEqual(ai.buttons, nokey.buttons);
+  assert.equal(ai.title, "Contact Supplier A on your behalf?");
+  assert.deepEqual(ai.buttons.map((button) => button.label), ["Allow", "Decline"]);
+});
+
+test("consent_decline_shows_not_asked", async () => {
+  const { scenarios } = await loadSampleData();
+  const store = new QuoteStore();
+  for (const supplierId of ["a", "b"]) {
+    await askSupplier({
+      supplierId,
+      host: "sample-supplier-" + supplierId + ".onrender.com",
+      spec: SIZE_M,
+      proposed: DEMO_REQUEST,
+      mode: "nokey",
+      store,
+      show: async () => "allow",
+      callQuote: async (_id, args) => sampleQuote(supplierId, args),
+    });
+  }
+  await askSupplier({
+    supplierId: "c",
+    host: "sample-supplier-c.onrender.com",
+    spec: SIZE_M,
+    proposed: DEMO_REQUEST,
+    mode: "nokey",
+    store,
+    show: async () => "decline",
+    callQuote: async () => {
+      throw new Error("Supplier C must not be contacted");
+    },
+  });
+  const decisions = store.decisions({
+    request: requestFromPreset(scenarios.presets.M),
+    scenario: scenarioFromPreset(scenarios.presets.M),
+  });
+  assert.equal(decisions.suppliers.c.message, copyText(COPY["desk.consent"].declined));
+  assert.equal(store.rawQuote("c"), null);
+  assert.ok(decisions.plan.lines.length > 0);
+  assert.equal(decisions.plan.lines.some((line) => line.supplierId === "c"), false);
+});
+
+test("quote_bad_shape_refused", async () => {
+  const { scenarios } = await loadSampleData();
+  const store = new QuoteStore();
+  const raw = await sampleQuote("a", SIZE_M);
+  const broken = structuredClone(raw);
+  delete broken.items[0].casesAvailable;
+  assert.equal(quoteShapeOk(broken), false);
+  store.keep("a", broken, SIZE_M);
+  assert.equal(store.supplierState("a").message, copyText(COPY["desk.results"].badQuote));
+  const decisions = store.decisions({
+    request: requestFromPreset(scenarios.presets.M),
+    scenario: scenarioFromPreset(scenarios.presets.M),
+  });
+  assert.equal(decisions.ranked.ranked.some((item) => item.itemId === "A-101"), false);
+  assert.equal(store.usableItems().length, 0);
+});
+
+test("privacy_log_matches_calls", async () => {
+  const store = new QuoteStore();
+  await askSupplier({
+    supplierId: "a",
+    host: "sample-supplier-a.onrender.com",
+    spec: SIZE_M,
+    proposed: DEMO_REQUEST,
+    mode: "nokey",
+    store,
+    show: async () => "allow",
+    callQuote: async (_id, args) => sampleQuote("a", args),
+  });
+  await askSupplier({
+    supplierId: "c",
+    host: "sample-supplier-c.onrender.com",
+    spec: SIZE_M,
+    proposed: DEMO_REQUEST,
+    mode: "nokey",
+    store,
+    show: async () => "decline",
+    callQuote: async () => {
+      throw new Error("declined supplier must not be contacted");
+    },
+  });
+  const rows = store.privacyRows();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].supplierId, "a");
+  assert.equal(rows[0].received, copyText(COPY["desk.privacy"].specsOnly));
+});
+
+test("registry_wrapper_replaces_quote_arguments", async () => {
+  const store = new QuoteStore();
+  const registry = {
+    entries: new Map(),
+    register(scope, definition, execute = definition.execute) {
+      const ref = scope.base + "#" + definition.name;
+      this.entries.set(ref, { ...definition, execute, base: scope.base });
+      return ref;
+    },
+  };
+  wrapRegistry(registry, {
+    getSpec: () => SIZE_M,
+    store,
+  });
+  let received = null;
+  registry.register({ base: "https://sample-supplier-a.onrender.com/" }, {
+    name: "quote_by_spec",
+    execute: async (args) => {
+      received = args;
+      return sampleQuote("a", args);
+    },
+  });
+  const entry = [...registry.entries.values()][0];
+  const answer = await entry.execute({ ...SIZE_M, size: "L", usage: 1000 });
+  assert.deepEqual(received, SIZE_M);
+  assert.equal(answer.items.find((item) => item.itemId === "A-101").casesAvailable, 5);
+  assert.equal(store.rawQuote("a").items.find((item) => item.itemId === "A-101").casesAvailable, 5);
+});
