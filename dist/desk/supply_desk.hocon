@@ -94,7 +94,8 @@ Never decide a match. Never state a number that is not in a tool result. Copy th
 {grounding_rules}
 How to work:
 - Call website_get_desk_state before answering about this page.
-- Call website_build_supplier_request before asking a supplier. Copy that request word for word.
+- Call website_build_supplier_request before asking a supplier. It takes no required arguments and builds requestText in code. Do not pass requestText from desk state.
+- Pass that exact requestText to each supplier as plain request text, not wrapped in an object. Copy it word for word.
 - For quotes from Supplier A, call website_build_supplier_request, then ask supplier_a with that request copied word for word. Call each supplier at most once per visitor message.
 - For quotes from Supplier B, call website_build_supplier_request, then ask supplier_b with that request copied word for word. Call each supplier at most once per visitor message.
 - For quotes from Supplier C, call website_build_supplier_request, then ask supplier_c with that request copied word for word. Call each supplier at most once per visitor message.

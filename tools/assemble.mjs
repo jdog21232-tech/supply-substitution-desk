@@ -199,7 +199,8 @@ Never decide a match. Never state a number that is not in a tool result. Copy th
 {grounding_rules}
 How to work:
 - Call website_get_desk_state before answering about this page.
-- Call website_build_supplier_request before asking a supplier. Copy that request word for word.
+- Call website_build_supplier_request before asking a supplier. It takes no required arguments and builds requestText in code. Do not pass requestText from desk state.
+- Pass that exact requestText to each supplier as plain request text, not wrapped in an object. Copy it word for word.
 ${how}
 - After the suppliers answer, call website_get_comparison and report what the code decided.
 - Call spec_reviewer when the visitor asks why an item passed or was blocked.
@@ -280,13 +281,13 @@ ${CRUSE_RULES}
         {
             "name": "${site.frontAgent}",
             "function": {
-                "description": "Answer questions about this sample supplier catalog from quote_by_spec.",
+                "description": "Answer questions about this sample supplier catalog from quote_by_spec. Pass the exact requestText string from website_build_supplier_request as the request value, not wrapped in another object.",
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "request": {
                             "type": "string",
-                            "description": "The request in plain language."
+                            "description": "The exact requestText string returned by website_build_supplier_request. Pass that plain string. Do not wrap it in an object."
                         }
                     },
                     "required": ["request"]
