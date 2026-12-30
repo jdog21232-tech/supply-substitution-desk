@@ -264,6 +264,20 @@ test("quote_bad_shape_refused", async () => {
   assert.equal(store.usableItems().length, 0);
 });
 
+test("assistant_state_hides_private_numbers", async () => {
+  const { SiteActions } = await import("../dist/desk/site-actions.js");
+  const store = new QuoteStore();
+  store.keep("a", await sampleQuote("a", SIZE_M), SIZE_M);
+  SiteActions.store = store;
+  SiteActions.spec = { ...SIZE_M };
+  const state = SiteActions.readDeskState();
+  const comparison = SiteActions.readComparison();
+  const blob = JSON.stringify(state) + JSON.stringify(comparison);
+  for (const secret of ["4000", "1000", "8400", "onHand", "dailyUse", "daysLeft", "usualPrice", "4 days"]) {
+    assert.equal(blob.includes(secret), false, secret);
+  }
+});
+
 test("privacy_log_matches_calls", async () => {
   const store = new QuoteStore();
   await askSupplier({
