@@ -1,0 +1,14 @@
+Hospital Supply Substitution Desk
+Copyright 2026 JustGreen Technology
+
+This product includes software from cognizant-ai-labs/agentic-web
+(https://github.com/cognizant-ai-labs/agentic-web), licensed under the
+Apache License, Version 2.0. The browser runtime, build scripts and
+templates in vendor/agentify-website/ are copied from
+skills/agentify-website/ at the commit recorded in config/upstream.json.
+
+The runtime is nsdeploy's browser runtime with the edits listed in
+vendor/agentify-website/runtime/README.md. nsdeploy is also Apache-2.0.
+
+Sample suppliers and sample items in this repository are fictional.
+They are labelled sample data.

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "supplier_b",
+      "front_man": "supplier_b_assistant",
+      "aliases": [
+        "supplier_b",
+        "supplier_b_assistant"
+      ],
+      "url": "supplier_b"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
