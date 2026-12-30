@@ -54,6 +54,8 @@ export class CatalogPage {
       supplier: copyText(site.siteName),
     });
     document.querySelector("#assistant-intro").textContent = copyText(common.assistantIntro);
+    document.querySelector("#assistant-note").textContent = copyText(common.assistantDataNotice);
+    document.querySelector("#assistant-status").textContent = copyText(common.assistantConnecting);
 
     const root = document.querySelector("#catalog-root");
     try {
@@ -150,15 +152,16 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       const needsKey = AssistantMount.needsKey(booted.engine);
+      const common = COPY["supplier.common"];
       status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
-        : "Assistant connected to this page.";
+        ? copyText(common.assistantNeedsKey)
+        : copyText(common.assistantConnected);
       if (!needsKey) {
         AssistantMount.greet();
       }
       return booted.engine;
     } catch (error) {
-      status.textContent = "The assistant could not load. You can still use the page directly.";
+      status.textContent = copyText(COPY["supplier.common"].assistantLoadFailed);
       console.error("Assistant startup failed", error);
       return null;
     }

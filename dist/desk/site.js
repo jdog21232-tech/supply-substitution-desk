@@ -1,6 +1,12 @@
 // Mounts the assistant on the buyer desk. Load with:
 //   <script type="module" src="site.js"></script>
 
+import { COPY } from "./shared/copy.mjs";
+
+function copyText(entry) {
+  return entry && entry.text ? entry.text : "";
+}
+
 /**
  * Boots the browser runtime in the page's assistant section.
  */
@@ -15,7 +21,15 @@ export class AssistantMount {
    * :return: The runtime engine, or null when boot failed.
    */
   static async start() {
+    const common = COPY["supplier.common"];
+    const note = document.querySelector("#assistant-note");
     const status = document.querySelector("#assistant-status");
+    if (note) {
+      note.textContent = copyText(common.assistantDataNotice);
+    }
+    if (status) {
+      status.textContent = copyText(common.assistantConnecting);
+    }
     const siteBase = new URL("./", import.meta.url).href;
     try {
       const { boot } = await import("./runtime/index.js");
@@ -30,14 +44,14 @@ export class AssistantMount {
       booted.engine.onConsent = AssistantMount.consent;
       const needsKey = AssistantMount.needsKey(booted.engine);
       status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
-        : "Assistant connected to this page.";
+        ? copyText(common.assistantNeedsKey)
+        : copyText(common.assistantConnected);
       if (!needsKey) {
         AssistantMount.greet();
       }
       return booted.engine;
     } catch (error) {
-      status.textContent = "The assistant could not load. You can still use the page directly.";
+      status.textContent = copyText(common.assistantLoadFailed);
       console.error("Assistant startup failed", error);
       return null;
     }
