@@ -1,0 +1,59 @@
+{
+  "sampleLine": "Sample data. No patient data. This tool compares listed specifications. It does not decide clinical equivalence.",
+  "presets": {
+    "M": {
+      "size": "M",
+      "regularItem": {
+        "name": "Blue nitrile exam glove, size M",
+        "spec": {
+          "category": "exam_glove",
+          "latex": "not_made_with_latex",
+          "sterility": "non_sterile",
+          "singleUse": "yes",
+          "material": "nitrile",
+          "grade": "medical_exam",
+          "powder": "powder_free",
+          "size": "M"
+        },
+        "color": "blue",
+        "eachesPerBox": 100,
+        "boxesPerCase": 10
+      },
+      "onHandEaches": 4000,
+      "dailyUseEaches": 1000,
+      "daysLeft": 4,
+      "restockDay": 12,
+      "safetyMarginDays": 3,
+      "targetDay": 15,
+      "usualPriceCentsPerCase": 8400,
+      "editable": ["onHandEaches", "dailyUseEaches", "restockDay", "safetyMarginDays"]
+    },
+    "L": {
+      "size": "L",
+      "regularItem": {
+        "name": "Blue nitrile exam glove, size L",
+        "spec": {
+          "category": "exam_glove",
+          "latex": "not_made_with_latex",
+          "sterility": "non_sterile",
+          "singleUse": "yes",
+          "material": "nitrile",
+          "grade": "medical_exam",
+          "powder": "powder_free",
+          "size": "L"
+        },
+        "color": "blue",
+        "eachesPerBox": 100,
+        "boxesPerCase": 10
+      },
+      "onHandEaches": 2000,
+      "dailyUseEaches": 500,
+      "daysLeft": 4,
+      "restockDay": 10,
+      "safetyMarginDays": 3,
+      "targetDay": 13,
+      "usualPriceCentsPerCase": 8400,
+      "editable": ["onHandEaches", "dailyUseEaches", "restockDay", "safetyMarginDays"]
+    }
+  }
+}
