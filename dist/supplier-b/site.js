@@ -45,6 +45,10 @@ export class CatalogPage {
   static async start() {
     const common = COPY["supplier.common"];
     const site = COPY["supplier." + LETTER] || {};
+    const skip = document.querySelector("#skip-link");
+    const theme = document.querySelector("#theme-toggle");
+    if (skip) skip.textContent = copyText(common.skipToContent);
+    if (theme) theme.setAttribute("aria-label", copyText(common.themeToggle));
     document.querySelector("#site-name").textContent = copyText(site.siteName) || document.querySelector("#site-name").textContent;
     document.querySelector("#sample-line").textContent = copyText(site.sampleLine) || copyText(common.sampleLine);
     document.querySelector("#items-heading").textContent = copyText(common.itemsHeading);

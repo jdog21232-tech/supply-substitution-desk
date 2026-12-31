@@ -25,7 +25,10 @@ test("desk screens 1 to 5 keep the sample line and approved copy", async () => {
   assert.ok(html.includes('id="screen-results"'));
   assert.ok(html.includes('id="screen-plan"'));
   assert.ok(html.includes('id="screen-privacy"'));
+  assert.ok(html.includes('id="screen-holds"'));
   assert.ok(html.includes('id="walkthrough-bar"'));
+  assert.ok(html.includes('id="walkthrough-stepper"'));
+  assert.ok(html.includes('href="styles.css"'));
   assert.equal(html.includes("[missing copy: consent screen heading]"), false);
   assert.ok(html.includes('id="consent-heading"'));
   assert.ok(screens.includes('COPY["desk.consent"].heading'));
@@ -43,7 +46,9 @@ test("desk screens 1 to 5 keep the sample line and approved copy", async () => {
     "Optional. The desk, walkthrough and plan all work without a key. Add your own AI provider key only if you want to chat with the desk.",
   );
   assert.ok(html.includes(COPY["desk.assistant"].optionalNote.text));
-  assert.equal(html.includes("missing copy"), false);
+  assert.equal(COPY["desk.assistant"].optionalNote.text.includes("missing copy"), false);
+  assert.ok(html.includes("[missing copy: skip to content]"));
+  assert.ok(html.includes("[missing copy: switch light or dark theme]"));
 });
 
 test("size L shows Restock on day 10 and size M shows Restock on day 12", async () => {

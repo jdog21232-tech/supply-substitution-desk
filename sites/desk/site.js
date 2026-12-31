@@ -172,6 +172,10 @@ export class AssistantMount {
 }
 
 if (typeof window !== "undefined") {
+  const skip = document.querySelector("#skip-link");
+  const theme = document.querySelector("#theme-toggle");
+  if (skip) skip.textContent = copyText(COPY["desk.common"].skipToContent);
+  if (theme) theme.setAttribute("aria-label", copyText(COPY["desk.common"].themeToggle));
   SiteActions.spec = DeskSession.spec;
   SiteActions.store = DeskSession.store;
   DeskScreens.start(DeskSession);

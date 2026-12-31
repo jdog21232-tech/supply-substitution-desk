@@ -4,15 +4,46 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Hospital Supply Substitution Desk</title>
+    <link rel="preload" href="shared/fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="shared/fonts/jetbrains-mono-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="styles.css">
+    <script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+    <script src="shared/theme.js" defer></script>
     <script type="module" src="site.js"></script>
   </head>
   <body>
-    <header>
-      <h1 id="site-title">Hospital Supply Substitution Desk</h1>
+    <a class="skip" href="#main" id="skip-link">[missing copy: skip to content]</a>
+    <header class="site-header">
+      <div>
+        <p class="site-kicker" id="brand-kicker">JustGreen Technology</p>
+        <h1 id="site-title">Hospital Supply Substitution Desk</h1>
+      </div>
       <p class="sample-line" id="sample-line">Sample data. No patient data. This tool compares listed specifications. It does not decide clinical equivalence.</p>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="[missing copy: switch light or dark theme]">◐</button>
     </header>
-    <main>
+    <main id="main">
+      <section class="hero" aria-hidden="true">
+        <div class="hero-visual">
+          <div class="iso-scene">
+            <div class="iso-world">
+              <span class="iso-link iso-link-a"></span>
+              <span class="iso-link iso-link-b"></span>
+              <span class="iso-link iso-link-c"></span>
+              <span class="iso-node iso-a"></span>
+              <span class="iso-node iso-b"></span>
+              <span class="iso-node iso-c"></span>
+              <span class="iso-desk"></span>
+            </div>
+          </div>
+          <svg class="hero-fallback" viewBox="0 0 280 160">
+            <rect x="28" y="28" width="44" height="44" rx="10" fill="#1F6B4A"/>
+            <rect x="208" y="28" width="44" height="44" rx="10" fill="#143D2B"/>
+            <rect x="118" y="96" width="44" height="44" rx="10" fill="#1F6B4A"/>
+            <rect x="108" y="52" width="64" height="64" rx="12" fill="#F2C14E"/>
+            <path d="M72 50 L118 78 M208 50 L172 78 M140 96 L140 116" stroke="#F2C14E" stroke-width="3"/>
+          </svg>
+        </div>
+      </section>
       <section id="screen-block" class="screen" aria-labelledby="block-heading"></section>
       <section id="screen-shortage" class="screen" aria-labelledby="shortage-heading"></section>
       <section id="screen-consent" class="screen" aria-labelledby="consent-heading">
@@ -21,13 +52,16 @@
       </section>
       <section id="screen-results" class="screen" aria-labelledby="results-heading"></section>
       <section id="screen-plan" class="screen" aria-labelledby="plan-heading"></section>
+      <section id="screen-holds" class="screen" aria-labelledby="holds-heading"></section>
       <section id="screen-privacy" class="screen" aria-labelledby="privacy-heading"></section>
       <div id="walkthrough-bar" class="walkthrough-bar" hidden>
+        <p id="walkthrough-progress"></p>
+        <ol id="walkthrough-stepper" class="stepper"></ol>
         <p id="walkthrough-step"></p>
         <div class="actions">
-          <button type="button" id="walkthrough-back"></button>
+          <button type="button" id="walkthrough-back" class="ghost"></button>
           <button type="button" id="walkthrough-next"></button>
-          <button type="button" id="walkthrough-reset" class="ghost"></button>
+          <button type="button" id="walkthrough-reset" class="textish"></button>
         </div>
         <div id="walkthrough-saved"></div>
       </div>

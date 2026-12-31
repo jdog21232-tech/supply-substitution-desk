@@ -30,6 +30,8 @@ export const COPY = deepFreeze({
     supplierLinkA: e("desk.common", "Sample Supplier A"),
     supplierLinkB: e("desk.common", "Sample Supplier B"),
     supplierLinkC: e("desk.common", "Sample Supplier C"),
+    skipToContent: e("desk.common", "[missing copy: skip to content]"),
+    themeToggle: e("desk.common", "[missing copy: switch light or dark theme]"),
   },
 
   // ---------- Screen 1: first screen, the block ----------
@@ -115,6 +117,7 @@ export const COPY = deepFreeze({
     badQuote: e("desk.results", "Could not read this quote"),
     emptyRanked: e("desk.results", "No item passed the spec check."),
     emptyBlocked: e("desk.results", "No blocked items."),
+    seePlan: e("desk.results", "[missing copy: see the plan]"),
   },
 
   // ---------- Reasons (gate), shown on results, plan and receipt ----------
@@ -311,6 +314,7 @@ export const COPY = deepFreeze({
     unreachable: e("desk.walkthrough", "Could not reach {supplier}."),
     useSavedButton: e("desk.walkthrough", "Use saved sample answers"),
     savedLabel: e("desk.walkthrough", "Saved sample answers"),
+    stepOf: e("desk.walkthrough", "[missing copy: Step {n} of 7]"),
   },
 
   // ---------- Screen 12: supplier home pages ----------
@@ -355,6 +359,8 @@ export const COPY = deepFreeze({
     assistantDataNotice: e("supplier.common", "Your messages and this page's data go to the AI provider you choose in the settings below. You confirm anything that cannot be undone beforehand."),
     empty: e("supplier.common", "No sample items listed."),
     brand: e("supplier.common", "JustGreen Technology"),
+    skipToContent: e("supplier.common", "[missing copy: skip to content]"),
+    themeToggle: e("supplier.common", "[missing copy: switch light or dark theme]"),
   },
 });
 

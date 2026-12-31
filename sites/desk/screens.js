@@ -85,12 +85,12 @@ function moneyFromCents(cents) {
 
 function icon(kind) {
   if (kind === "stop") {
-    return '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#A3241C"/><rect x="4" y="7" width="8" height="2" fill="#fff"/></svg>';
+    return '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#143D2B"/><rect x="4" y="7" width="8" height="2" fill="#F2C14E"/></svg>';
   }
   if (kind === "check") {
-    return '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#1D6B45"/><path d="M4.5 8.2 7 10.6 11.6 5.4" fill="none" stroke="#fff" stroke-width="1.8"/></svg>';
+    return '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#1F6B4A"/><path d="M4.5 8.2 7 10.6 11.6 5.4" fill="none" stroke="#fff" stroke-width="1.8"/></svg>';
   }
-  return '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#7A4B00"/><rect x="7.2" y="4" width="1.6" height="5.2" fill="#fff"/><rect x="7.2" y="10.4" width="1.6" height="1.6" fill="#fff"/></svg>';
+  return '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#1F6B4A"/><rect x="7.2" y="4" width="1.6" height="5.2" fill="#F2C14E"/><rect x="7.2" y="10.4" width="1.6" height="1.6" fill="#F2C14E"/></svg>';
 }
 
 function supplierOrigin(id) {
@@ -150,6 +150,7 @@ export class DeskScreens {
     DeskScreens.renderShortage();
     DeskScreens.renderResults();
     DeskScreens.renderPlan();
+    DeskScreens.renderHolds();
     DeskScreens.renderPrivacy();
   }
 
@@ -171,11 +172,13 @@ export class DeskScreens {
           <p class="latex-row">${copyText(reasons.fields.latex)}: ${copyText(reasons.values.latex.not_made_with_latex)}</p>
         </article>
       </div>
-      <p>${copyText(DeskScreens.size === "L" ? block.daysLeftL : block.daysLeft)}</p>
+      <div class="stat-grid">
+        <div class="stat-card"><span class="stat-label">${copyText(COPY["desk.shortage"].daysLeft)}</span><b>${copyText(DeskScreens.size === "L" ? block.daysLeftL : block.daysLeft)}</b></div>
+      </div>
       <p class="quiet">${copyText(block.savedExample)}</p>
       <div class="actions">
         <button type="button" id="walkthrough-button">${copyText(block.walkthroughButton)}</button>
-        <button type="button" id="ask-suppliers-button">${copyText(block.askSuppliersButton)}</button>
+        <button type="button" id="ask-suppliers-button" class="ghost">${copyText(block.askSuppliersButton)}</button>
       </div>
     `;
     root.querySelector("#ask-suppliers-button").addEventListener("click", () => {
@@ -213,13 +216,18 @@ export class DeskScreens {
           <input id="safety-margin" type="number" min="0" step="1" value="${scenario.safetyMarginDays}">
         </div>
         <div>
-          <p>${copyText(shortage.daysLeft)}: ${Math.floor(runOut)}</p>
-          <p>${copyText(shortage.runOutDay)}: ${Math.floor(runOut)}</p>
-          <p>${copyText(shortage.targetDay)}: ${target}</p>
-          <p>${copyText(shortage.usualPrice)}: ${moneyFromCents(scenario.usualPriceCentsPerCase)}</p>
+          <div class="stat-grid">
+            <div class="stat-card"><span class="stat-label">${copyText(shortage.daysLeft)}</span><b>${Math.floor(runOut)}</b></div>
+            <div class="stat-card"><span class="stat-label">${copyText(shortage.runOutDay)}</span><b>${Math.floor(runOut)}</b></div>
+            <div class="stat-card"><span class="stat-label">${copyText(shortage.targetDay)}</span><b>${target}</b></div>
+            <div class="stat-card"><span class="stat-label">${copyText(shortage.usualPrice)}</span><b>${moneyFromCents(scenario.usualPriceCentsPerCase)}</b></div>
+          </div>
           <p class="quiet">${copyText(shortage.staysHere)}</p>
           <p id="daily-use-error" class="card-blocked" hidden>${copyText(shortage.dailyUseError)}</p>
         </div>
+      </div>
+      <div class="actions">
+        <button type="button" id="shortage-ask-button">${copyText(COPY["desk.block"].askSuppliersButton)}</button>
       </div>
     `;
     root.querySelector("#size-m").addEventListener("click", () => {
@@ -231,6 +239,11 @@ export class DeskScreens {
       DeskScreens.size = "L";
       DeskScreens.applyPreset("L");
       DeskScreens.renderAll();
+    });
+    root.querySelector("#shortage-ask-button").addEventListener("click", () => {
+      DeskScreens.useSaved = false;
+      DeskScreens.session.savedAnswers = false;
+      DeskScreens.askSuppliers();
     });
     for (const id of ["on-hand", "daily-use", "restock-day", "safety-margin"]) {
       root.querySelector("#" + id).addEventListener("change", () => DeskScreens.readShortageForm());
@@ -278,6 +291,7 @@ export class DeskScreens {
     }
     DeskScreens.renderResults();
     DeskScreens.renderPlan();
+    DeskScreens.renderHolds();
     DeskScreens.renderPrivacy();
     DeskScreens.renderSavedOffer();
     document.querySelector("#screen-results").scrollIntoView({ behavior: "smooth" });
@@ -488,7 +502,13 @@ export class DeskScreens {
         <th>${copyText(results.colDaysAdded)}</th>
         <th>${copyText(results.colQuotedAt)}</th>
       </tr></thead><tbody>${blockedRows}</tbody></table></div>` : `<p>${copyText(results.emptyBlocked)}</p>`}
+      <div class="actions">
+        <button type="button" id="see-plan-button">${copyText(results.seePlan)}</button>
+      </div>
     `;
+    root.querySelector("#see-plan-button").addEventListener("click", () => {
+      document.querySelector("#screen-plan").scrollIntoView({ behavior: "smooth" });
+    });
   }
 
   static timelineBar(label, start, end, target) {
@@ -534,8 +554,10 @@ export class DeskScreens {
       </div>
       <p>${copyText(planCopy.aloneSummary)}</p>
       <p>${lines || copyText(planCopy.noPlan)}</p>
-      <p>${copyText(planCopy.totalCost)}: ${moneyFromCents(plan.totalCents || 0)}</p>
-      <p>${copyText(planCopy.usualPriceCost)}: ${moneyFromCents(usual)}</p>
+      <div class="stat-grid">
+        <div class="stat-card"><span class="stat-label">${copyText(planCopy.totalCost)}</span><b>${moneyFromCents(plan.totalCents || 0)}</b></div>
+        <div class="stat-card"><span class="stat-label">${copyText(planCopy.usualPriceCost)}</span><b>${moneyFromCents(usual)}</b></div>
+      </div>
       <p>${diff >= 0
         ? fill(copyText(planCopy.costsMore), { amount: moneyFromCents(diff) })
         : fill(copyText(planCopy.costsMore), { amount: moneyFromCents(diff) })}</p>
@@ -543,8 +565,18 @@ export class DeskScreens {
       ${DeskScreens.session.savedAnswers ? `<p class="quiet">${copyText(COPY["desk.walkthrough"].savedLabel)}</p>` : ""}
       <div class="actions">
         <button type="button" id="hold-a">${copyText(planCopy.holdAButton)}</button>
-        <button type="button" id="hold-c">${copyText(planCopy.holdCButton)}</button>
+        <button type="button" id="hold-c" class="ghost">${copyText(planCopy.holdCButton)}</button>
       </div>
+    `;
+  }
+
+  static renderHolds() {
+    const holds = COPY["desk.holds"];
+    const root = document.querySelector("#screen-holds");
+    if (!root) return;
+    root.innerHTML = `
+      <h2 id="holds-heading">${copyText(holds.heading)}</h2>
+      <p>${copyText(holds.empty)}</p>
     `;
   }
 
@@ -611,8 +643,13 @@ export class DeskScreens {
     const bar = document.querySelector("#walkthrough-bar");
     bar.hidden = false;
     document.body.classList.add("walkthrough-open");
-    const labels = [walk.step1, walk.step2, walk.step3, walk.step4, walk.step5];
+    const labels = [walk.step1, walk.step2, walk.step3, walk.step4, walk.step5, walk.step6, walk.step7];
+    document.querySelector("#walkthrough-progress").textContent = fill(copyText(walk.stepOf), { n: DeskScreens.walkStep });
     document.querySelector("#walkthrough-step").textContent = copyText(labels[DeskScreens.walkStep - 1]);
+    document.querySelector("#walkthrough-stepper").innerHTML = labels.map((label, index) => {
+      const current = index + 1 === DeskScreens.walkStep ? ' aria-current="step"' : "";
+      return `<li${current}>${index + 1}. ${copyText(label)}</li>`;
+    }).join("");
     document.querySelector("#walkthrough-back").textContent = copyText(walk.backButton);
     document.querySelector("#walkthrough-next").textContent = copyText(walk.nextButton);
     document.querySelector("#walkthrough-reset").textContent = copyText(walk.resetButton);
@@ -623,7 +660,7 @@ export class DeskScreens {
       }
     };
     document.querySelector("#walkthrough-next").onclick = () => {
-      if (DeskScreens.walkStep < 5) {
+      if (DeskScreens.walkStep < 7) {
         DeskScreens.walkStep += 1;
         DeskScreens.showWalkthroughStep();
       }
@@ -637,6 +674,8 @@ export class DeskScreens {
       3: "#screen-consent",
       4: "#screen-results",
       5: "#screen-plan",
+      6: "#screen-holds",
+      7: "#screen-privacy",
     };
     document.querySelector(targets[DeskScreens.walkStep]).scrollIntoView({ behavior: "smooth" });
     if (DeskScreens.walkStep === 3) {
