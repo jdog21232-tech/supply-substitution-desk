@@ -27,6 +27,7 @@
       "safetyMarginDays": 3,
       "targetDay": 15,
       "usualPriceCentsPerCase": 8400,
+      "usualSupplier": "Sample Supplier A",
       "editable": [
         "onHandEaches",
         "dailyUseEaches",
@@ -98,7 +99,8 @@
       "dailyUseEaches": 1000,
       "restockDay": 12,
       "safetyMarginDays": 3,
-      "usualPriceCentsPerCase": 11000
+      "usualPriceCentsPerCase": 11000,
+      "usualSupplier": "Sample Supplier A"
     },
     {
       "id": "saline",
@@ -124,7 +126,8 @@
       "dailyUseEaches": 1000,
       "restockDay": 20,
       "safetyMarginDays": 3,
-      "usualPriceCentsPerCase": 4000
+      "usualPriceCentsPerCase": 4000,
+      "usualSupplier": "Sample Supplier A"
     },
     {
       "id": "masks",
@@ -150,7 +153,8 @@
       "dailyUseEaches": 500,
       "restockDay": 12,
       "safetyMarginDays": 3,
-      "usualPriceCentsPerCase": 3000
+      "usualPriceCentsPerCase": 3000,
+      "usualSupplier": "Sample Supplier A"
     },
     {
       "id": "wound",
@@ -176,7 +180,8 @@
       "dailyUseEaches": 500,
       "restockDay": 10,
       "safetyMarginDays": 3,
-      "usualPriceCentsPerCase": 7500
+      "usualPriceCentsPerCase": 7500,
+      "usualSupplier": "Sample Supplier A"
     }
   ]
 }

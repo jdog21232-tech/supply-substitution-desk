@@ -207,7 +207,7 @@ test("consent_same_card_both_modes", () => {
   assert.equal(ai.requestText, nokey.requestText);
   assert.deepEqual(ai.buttons, nokey.buttons);
   assert.equal(ai.title, "Contact Supplier A on your behalf?");
-  assert.deepEqual(ai.buttons.map((button) => button.label), ["Allow", "Decline"]);
+  assert.deepEqual(ai.buttons.map((button) => button.label), ["Allow", "Skip"]);
 });
 
 test("consent_decline_shows_not_asked", async () => {

@@ -440,6 +440,29 @@ th, td {
   box-shadow: var(--jg-shadow);
 }
 .why-dialog p { margin-bottom: 6px; }
+.why-label { background: var(--jg-solid-2); border-radius: 8px; padding: 6px 8px; }
+.latex-chip {
+  display: inline-block;
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #9f1239;
+  color: #ffffff;
+  font-weight: 700;
+}
+:root[data-theme="dark"] .latex-chip { background: #fb7185; color: #0a0f0c; }
+.supplier-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.supplier-card { cursor: pointer; }
+.recommendation { margin: 0 0 16px; padding: 16px; border: 1px solid var(--jg-border); border-radius: var(--jg-r); background: var(--jg-solid-2); }
+.day-strip-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.day-cell { min-width: 28px; min-height: 28px; display: grid; place-items: center; border-radius: 6px; font-size: 12px; }
+.day-onhand { background: #1f6b4a; color: #ffffff; }
+.day-inhouse { background: #8cc2a6; color: #0a0f0c; }
+.day-supplier { background: #143d2b; color: #ffffff; }
+.day-gap { background: #9f1239; color: #ffffff; }
+.privacy-fold { margin-top: 8px; }
+#consent-dialog button[data-d="allow"] { background: var(--jg-gold); color: #0a0f0c; }
+.item-drawing { width: 72px; height: 56px; }
 .why-extra h3 { margin: 10px 0 6px; }
 .product-block { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin: 0 0 8px; }
 @media (max-width: 720px) {

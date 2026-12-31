@@ -60,7 +60,7 @@ test("size L shows Restock on day 10 and size M shows Restock on day 12", async 
   assert.equal(COPY["desk.block"].daysLeftL.text, "4 days left. Restock on day 10.");
   assert.ok(COPY["desk.block"].daysLeft.text.includes("Restock on day 12"));
   assert.ok(COPY["desk.block"].daysLeftL.text.includes("Restock on day 10"));
-  assert.ok(screens.includes('DeskScreens.size === "L" ? block.daysLeftL : block.daysLeft'));
+  assert.ok(screens.includes("daysLeftValue"));
   assert.ok(Object.isFrozen(COPY["desk.block"].daysLeftL));
 });
 

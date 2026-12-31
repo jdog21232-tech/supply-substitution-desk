@@ -169,7 +169,10 @@ export class CatalogPage {
       body.append(row);
     }
     table.append(body);
-    root.replaceChildren(table);
+    const drawings = document.createElement("div");
+    drawings.className = "supplier-card-grid";
+    drawings.innerHTML = items.slice(0, 4).map((item) => `<article class="card"><svg class="item-drawing" viewBox="0 0 72 56" aria-hidden="true"><rect x="8" y="10" width="56" height="36" rx="8" fill="none" stroke="#1f6b4a" stroke-width="2"/><path d="M16 28h40" stroke="#143d2b" stroke-width="2"/><circle cx="24" cy="22" r="3" fill="#f2c14e"/></svg><p>${item.itemId}</p></article>`).join("");
+    root.replaceChildren(drawings, table);
   }
 }
 

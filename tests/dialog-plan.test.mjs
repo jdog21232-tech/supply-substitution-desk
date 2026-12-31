@@ -31,10 +31,11 @@ test("default glove Why dialog uses the computed plan on every screen", async (t
 
     await page.locator("#ask-suppliers-button").click();
     for (const name of ["Supplier A", "Supplier B", "Supplier C"]) {
-      await page.locator("#consent-root").getByText("Contact " + name).waitFor({ timeout: 20000 });
-      await page.locator("#consent-root").getByRole("button", { name: "Allow" }).last().click();
+      await page.locator("#consent-dialog").getByText("Contact " + name).waitFor({ timeout: 20000 });
+      await page.locator("#consent-dialog").getByRole("button", { name: "Allow" }).click();
       await page.waitForTimeout(700);
     }
+    await page.locator("#consent-dialog").getByRole("button", { name: "Done" }).click();
     await page.locator("#screen-plan [data-why]").first().waitFor();
     await check("#screen-plan [data-why]");
 

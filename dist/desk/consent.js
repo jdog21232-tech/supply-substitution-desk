@@ -60,7 +60,7 @@ export function quoteCardModel(input) {
     body: approved,
     buttons: [
       { id: "allow", label: copyText(consent.allowButton) },
-      { id: "decline", label: copyText(consent.declineButton) },
+      { id: "decline", label: copyText(consent.skipButton) },
     ],
   };
 }
@@ -112,11 +112,19 @@ function escapeHtml(value) {
  * :return: The chosen button id.
  */
 export function showConsentCard(card, root) {
-  const host = root
+  const dialog = typeof document !== "undefined" ? document.querySelector("#consent-dialog") : null;
+  const host = dialog
+    || root
     || (typeof document !== "undefined" ? document.querySelector("#consent-root") : null)
     || (typeof document !== "undefined" ? document.querySelector("#ns-msgs") : null);
   if (!host) {
     return Promise.resolve(card.kind === "held-back" ? "decline" : "decline");
+  }
+  if (dialog) {
+    const mount = dialog.querySelector("[data-consent-card]") || dialog;
+    mount.replaceChildren();
+    if (typeof dialog.showModal === "function" && !dialog.open) dialog.showModal();
+    else dialog.setAttribute("open", "");
   }
   return new Promise((resolve) => {
     const el = document.createElement("div");
@@ -134,7 +142,8 @@ export function showConsentCard(card, root) {
       + (card.host ? `<div class="ns-consent-sub">${escapeHtml(card.host)}</div>` : "")
       + (card.body ? `<div class="ns-consent-req">${escapeHtml(card.body)}</div>` : "")
       + `<div class="ns-consent-actions">${buttons}</div>`;
-    host.appendChild(el);
+    const mount = dialog ? (dialog.querySelector("[data-consent-card]") || dialog) : host;
+    mount.appendChild(el);
     el.querySelectorAll("button").forEach((button) => {
       button.addEventListener("click", () => {
         const decision = button.dataset.d;

@@ -46,7 +46,7 @@ test("internal sites, transfer confirmation, and critical dialog use sample data
   assert.match(text, /C-101/);
   assert.equal(text.includes("No plan reaches the target"), false);
   assert.match(text, /Hold A-101 x 5 cases at Supplier A and C-101 x 3 cases at Supplier C/);
-  assert.match(text, /Listed alternate \(passed the spec check\)/);
+  assert.match(text, /Listed alternate \(passed\)/);
   assert.match(text, /Suppliers that list it/);
   assert.match(text, /B-101/);
   assert.match(text, /contains latex/);
@@ -56,29 +56,29 @@ test("internal sites, transfer confirmation, and critical dialog use sample data
 
   await page.locator("#ask-suppliers-button").click();
   for (const name of ["Supplier A", "Supplier B", "Supplier C"]) {
-    await page.locator("#consent-root").getByText("Contact " + name).waitFor({ timeout: 20000 });
-    await page.locator("#consent-root").getByRole("button", { name: "Allow" }).last().click();
+    await page.locator("#consent-dialog").getByText("Contact " + name).waitFor({ timeout: 20000 });
+    await page.locator("#consent-dialog").getByRole("button", { name: "Allow" }).click();
     await page.waitForTimeout(700);
   }
+  await page.locator("#consent-dialog").getByRole("button", { name: "Done" }).click();
   await page.locator("#plan-headline").waitFor();
   assert.equal(
     await page.locator("#plan-headline").innerText(),
     "Hold A-101 x 5 cases at Supplier A and C-101 x 3 cases at Supplier C. This covers through day 15. Total cost $1,030.00.",
   );
   const planText = await page.locator("#screen-plan").innerText();
-  assert.match(planText, /In-house first/);
+  assert.match(planText, /Recommendation/);
   assert.match(planText, /The supplier plan below covers the rest/);
-  const inHouse = await page.locator("#inhouse-card").boundingBox();
-  const headline = await page.locator("#plan-headline").boundingBox();
-  assert.ok(inHouse.y < headline.y);
+  assert.equal(await page.locator("#recommendation").count(), 1);
 
   await page.locator("#scenario-picker").selectOption("masks");
   await page.locator("#ask-suppliers-button").click();
   for (const name of ["Supplier A", "Supplier B", "Supplier C"]) {
-    await page.locator("#consent-root").getByText("Contact " + name).waitFor({ timeout: 20000 });
-    await page.locator("#consent-root").getByRole("button", { name: "Allow" }).last().click();
+    await page.locator("#consent-dialog").getByText("Contact " + name).waitFor({ timeout: 20000 });
+    await page.locator("#consent-dialog").getByRole("button", { name: "Allow" }).click();
     await page.waitForTimeout(700);
   }
+  await page.locator("#consent-dialog").getByRole("button", { name: "Done" }).click();
   await page.getByText("The in-house transfer covers through the target day. No supplier order is needed.").waitFor();
   assert.match(await page.locator("#plan-headline").innerText(), /^Hold /);
   } finally {

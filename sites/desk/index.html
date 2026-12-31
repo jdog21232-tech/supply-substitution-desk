@@ -440,6 +440,29 @@ th, td {
   box-shadow: var(--jg-shadow);
 }
 .why-dialog p { margin-bottom: 6px; }
+.why-label { background: var(--jg-solid-2); border-radius: 8px; padding: 6px 8px; }
+.latex-chip {
+  display: inline-block;
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #9f1239;
+  color: #ffffff;
+  font-weight: 700;
+}
+:root[data-theme="dark"] .latex-chip { background: #fb7185; color: #0a0f0c; }
+.supplier-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.supplier-card { cursor: pointer; }
+.recommendation { margin: 0 0 16px; padding: 16px; border: 1px solid var(--jg-border); border-radius: var(--jg-r); background: var(--jg-solid-2); }
+.day-strip-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.day-cell { min-width: 28px; min-height: 28px; display: grid; place-items: center; border-radius: 6px; font-size: 12px; }
+.day-onhand { background: #1f6b4a; color: #ffffff; }
+.day-inhouse { background: #8cc2a6; color: #0a0f0c; }
+.day-supplier { background: #143d2b; color: #ffffff; }
+.day-gap { background: #9f1239; color: #ffffff; }
+.privacy-fold { margin-top: 8px; }
+#consent-dialog button[data-d="allow"] { background: var(--jg-gold); color: #0a0f0c; }
+.item-drawing { width: 72px; height: 56px; }
 .why-extra h3 { margin: 10px 0 6px; }
 .product-block { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin: 0 0 8px; }
 @media (max-width: 720px) {
@@ -659,7 +682,6 @@ body > dialog button { margin-right: 8px; }
     <link rel="modulepreload" href="shared/copy.mjs">
     <link rel="stylesheet" href="styles.css" media="print" onload="this.media='all'">
     <script src="shared/theme.js" defer></script>
-    <script src="shared/hero.js" defer></script>
     <script type="module" src="site.js"></script>
   </head>
   <body>
@@ -684,28 +706,6 @@ body > dialog button { margin-right: 8px; }
         </select>
         <p class="quiet">Sample data. Switching a scenario reruns the desk.</p>
       </div>
-      <section class="hero">
-        <div class="hero-visual">
-          <div class="iso-scene">
-            <div class="iso-world">
-              <span class="iso-link iso-link-a"></span>
-              <span class="iso-link iso-link-b"></span>
-              <span class="iso-link iso-link-c"></span>
-              <span class="iso-node iso-a"></span>
-              <span class="iso-node iso-b"></span>
-              <span class="iso-node iso-c"></span>
-              <span class="iso-desk"></span>
-            </div>
-          </div>
-          <svg class="hero-fallback" viewBox="0 0 280 160">
-            <rect x="28" y="28" width="44" height="44" rx="10" fill="#1F6B4A"/>
-            <rect x="208" y="28" width="44" height="44" rx="10" fill="#143D2B"/>
-            <rect x="118" y="96" width="44" height="44" rx="10" fill="#1F6B4A"/>
-            <rect x="108" y="52" width="64" height="64" rx="12" fill="#F2C14E"/>
-            <path d="M72 50 L118 78 M208 50 L172 78 M140 96 L140 116" stroke="#F2C14E" stroke-width="3"/>
-          </svg>
-        </div>
-      </section>
       <section id="screen-block" class="screen" aria-labelledby="block-heading">
         <h2 id="block-heading">Exam gloves, size M</h2>
         <div class="block-grid">
@@ -784,7 +784,23 @@ body > dialog button { margin-right: 8px; }
     <dialog id="why-dialog" class="why-dialog" aria-labelledby="why-dialog-title" data-title="Why this bar needs attention">
       <h2 id="why-dialog-title" data-why-title>Why this bar needs attention</h2>
       <div data-why-body></div>
-      <button type="button" class="ghost" data-why-close>Close</button>
+      <div class="actions">
+        <button type="button" class="ghost" data-why-ask>Ask the assistant</button>
+        <button type="button" class="ghost" data-why-contact>Contact listed suppliers</button>
+        <button type="button" class="ghost" data-why-close>Close</button>
+      </div>
+    </dialog>
+    <dialog id="consent-dialog" class="why-dialog" aria-labelledby="consent-dialog-title">
+      <h2 id="consent-dialog-title">Before we contact suppliers</h2>
+      <div data-consent-card></div>
+    </dialog>
+    <dialog id="supplier-dialog" class="why-dialog" aria-labelledby="supplier-dialog-title">
+      <h2 id="supplier-dialog-title">Supplier detail</h2>
+      <div data-supplier-detail></div>
+      <div class="actions">
+        <button type="button" class="ghost" data-supplier-ask>Ask the assistant</button>
+        <button type="button" class="ghost" data-supplier-close>Close</button>
+      </div>
     </dialog>
     <dialog id="transfer-dialog" class="why-dialog" aria-labelledby="transfer-dialog-title">
       <h2 id="transfer-dialog-title" data-transfer-title>Sample transfer request</h2>

@@ -28,6 +28,7 @@ export function bindWhyDialog(root, dialog, getNext = () => "", getExtra = () =>
       body.replaceChildren(...lines.map((line) => {
         const p = document.createElement("p");
         p.textContent = line;
+        p.className = "why-label";
         return p;
       }));
       const extra = getExtra();
