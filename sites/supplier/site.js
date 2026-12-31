@@ -7,6 +7,26 @@ import { bindWhyDialog } from "./shared/why-dialog.mjs";
 
 const LETTER = "%%SUPPLIER_LETTER%%";
 
+function itemDrawing(category, itemId) {
+  const wobble = "stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" stroke-width=\"2.2\"";
+  if (category === "surgical_mask") {
+    return `<svg class="item-drawing" viewBox="0 0 88 64" aria-hidden="true"><path d="M14 24c8-10 52-10 60 0v18c-8 10-52 10-60 0z" stroke="#1f6b4a" ${wobble}/><path d="M14 28c-8 2-10 10-4 14M74 28c8 2 10 10 4 14" stroke="#143d2b" ${wobble}/><path d="M22 34h44" stroke="#f2c14e" ${wobble}/></svg>`;
+  }
+  if (category === "saline_flush") {
+    return `<svg class="item-drawing" viewBox="0 0 88 64" aria-hidden="true"><rect x="28" y="8" width="18" height="40" rx="4" stroke="#1f6b4a" ${wobble}/><path d="M37 48v10" stroke="#143d2b" ${wobble}/><path d="M32 16h10M32 24h10M32 32h10" stroke="#f2c14e" ${wobble}/><path d="M46 18h16" stroke="#1f6b4a" ${wobble}/></svg>`;
+  }
+  if (category === "iv_start_kit") {
+    return `<svg class="item-drawing" viewBox="0 0 88 64" aria-hidden="true"><rect x="12" y="12" width="64" height="40" rx="6" stroke="#1f6b4a" ${wobble}/><path d="M22 32h18M50 22v20" stroke="#143d2b" ${wobble}/><circle cx="58" cy="32" r="6" stroke="#f2c14e" ${wobble}/></svg>`;
+  }
+  if (category === "wound_dressing") {
+    return `<svg class="item-drawing" viewBox="0 0 88 64" aria-hidden="true"><rect x="16" y="14" width="56" height="36" rx="10" stroke="#1f6b4a" ${wobble}/><rect x="30" y="24" width="28" height="16" rx="4" stroke="#f2c14e" ${wobble}/><path d="M16 22h8M64 42h8" stroke="#143d2b" ${wobble}/></svg>`;
+  }
+  if (String(itemId).includes("102") || String(itemId).startsWith("C-")) {
+    return `<svg class="item-drawing" viewBox="0 0 88 64" aria-hidden="true"><rect x="18" y="10" width="52" height="44" rx="4" stroke="#1f6b4a" ${wobble}/><path d="M26 22h36M26 32h36M26 42h28" stroke="#143d2b" ${wobble}/><circle cx="62" cy="18" r="4" fill="#f2c14e"/></svg>`;
+  }
+  return `<svg class="item-drawing" viewBox="0 0 88 64" aria-hidden="true"><path d="M30 50c-8-2-12-12-8-22 2-8 8-14 14-16 4 8 2 16-2 22 8-2 14 2 16 10-8 6-14 8-20 6z" stroke="#1f6b4a" ${wobble}/><path d="M40 18c2 6 1 12-2 16" stroke="#f2c14e" ${wobble}/><path d="M28 40c6 2 12 2 18-1" stroke="#143d2b" ${wobble}/></svg>`;
+}
+
 function copyText(entry) {
   return entry && entry.text ? entry.text : "";
 }
@@ -73,6 +93,15 @@ export class CatalogPage {
         throw new Error("catalog");
       }
       const catalog = await response.json();
+      document.body.dataset.supplier = LETTER;
+      const header = document.querySelector(".site-header");
+      if (header && !header.querySelector(".site-logo")) {
+        const mark = document.createElement("span");
+        mark.className = "site-logo";
+        mark.setAttribute("aria-hidden", "true");
+        mark.textContent = LETTER.toUpperCase();
+        header.prepend(mark);
+      }
       CatalogPage.render(root, catalog, common);
       const dialog = document.querySelector("#why-dialog");
       if (dialog) {
@@ -169,10 +198,20 @@ export class CatalogPage {
       body.append(row);
     }
     table.append(body);
-    const drawings = document.createElement("div");
-    drawings.className = "supplier-card-grid";
-    drawings.innerHTML = items.slice(0, 4).map((item) => `<article class="card"><svg class="item-drawing" viewBox="0 0 72 56" aria-hidden="true"><rect x="8" y="10" width="56" height="36" rx="8" fill="none" stroke="#1f6b4a" stroke-width="2"/><path d="M16 28h40" stroke="#143d2b" stroke-width="2"/><circle cx="24" cy="22" r="3" fill="#f2c14e"/></svg><p>${item.itemId}</p></article>`).join("");
-    root.replaceChildren(drawings, table);
+    const cards = document.createElement("div");
+    cards.className = "supplier-card-grid";
+    cards.innerHTML = items.map((item) => {
+      const eaches = casesToEaches(1, item.eachesPerBox, item.boxesPerCase);
+      return `<article class="card item-card">
+        ${itemDrawing(item.spec.category, item.itemId)}
+        <p><b class="item-code">${item.itemId}</b></p>
+        <p>${item.name}</p>
+        <p>${fill(copyText(countEntry(common.casesLeft, common.casesLeftOne, item.casesAvailable)), { n: item.casesAvailable })}</p>
+        <p>${moneyFromCents(item.priceCentsPerCase)} · ${formatCostPerEach(item.priceCentsPerCase, eaches)}</p>
+        <p>${fill(copyText(common.arrivesDay), { day: item.arrivalDays })}</p>
+      </article>`;
+    }).join("");
+    root.replaceChildren(cards);
   }
 }
 

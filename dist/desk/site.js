@@ -209,6 +209,8 @@ if (typeof window !== "undefined") {
       if (link) link.href = href;
     }
   }
+  window.DeskConsentStep = () => ({ n: DeskScreens.consentIndex || 1, total: 3 });
+  window.DeskConsentSpec = () => DeskScreens.session?.request?.spec || null;
   DeskScreens.start(DeskSession);
   await AssistantMount.start();
 }

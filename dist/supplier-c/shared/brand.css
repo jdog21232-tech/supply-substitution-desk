@@ -423,7 +423,9 @@ th, td {
   max-width: 760px;
   width: calc(100% - 32px);
   max-height: 85vh;
-  overflow: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--jg-border);
   border-radius: var(--jg-r);
   padding: 24px;
@@ -443,6 +445,9 @@ th, td {
   font-weight: 700;
 }
 :root[data-theme="dark"] .latex-chip { background: #fb7185; color: #0a0f0c; }
+:root[data-theme="dark"] .chip-blocked, :root[data-theme="dark"] .result-blocked { background: #fb7185; color: #0a0f0c; }
+:root[data-theme="dark"] .chip-diff, :root[data-theme="dark"] .result-note { background: #fb923c; color: #0a0f0c; }
+:root[data-theme="dark"] .chip-passed, :root[data-theme="dark"] .result-pass { background: #8cc2a6; color: #0a0f0c; }
 .supplier-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .supplier-card { cursor: pointer; }
 .recommendation { margin: 0 0 16px; padding: 16px; border: 1px solid var(--jg-border); border-radius: var(--jg-r); background: var(--jg-solid-2); }
@@ -454,7 +459,18 @@ th, td {
 .day-gap { background: #9f1239; color: #ffffff; }
 .privacy-fold { margin-top: 8px; }
 #consent-dialog button[data-d="allow"] { background: var(--jg-gold); color: #0a0f0c; }
-.item-drawing { width: 72px; height: 56px; }
+.item-drawing { width: 88px; height: 64px; }
+.days-card .timeline-row { grid-template-columns: 1fr; gap: 8px; }
+.days-card .timeline-row { grid-template-columns: 1fr; }
+.days-card .timeline-track { display: block; height: 22px; width: 100%; min-width: 160px; background: #d5e4db; box-shadow: inset 0 0 0 1px #8aa898; }
+:root[data-theme="dark"] .days-card .timeline-track { background: #1c3a2c; box-shadow: inset 0 0 0 1px #8cc2a6; }
+.table-wrap td:nth-child(3), .table-wrap td:nth-child(4) { min-width: 140px; }
+.site-list li span:last-child { white-space: nowrap; }
+.price-cell { white-space: nowrap; }
+.why-dialog { max-width: 920px; }
+.dialog-x { min-width: 44px; min-height: 44px; font-size: 1.4rem; line-height: 1; }
+.site-logo { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: #f2c14e; color: #0a0f0c; font-weight: 700; }
+.supply-table td.price-cell { white-space: nowrap; }
 .why-extra h3 { margin: 10px 0 6px; }
 .product-block { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin: 0 0 8px; }
 @media (max-width: 720px) {
@@ -464,7 +480,43 @@ th, td {
 #inhouse-card { margin: 0 0 16px; padding: 16px; }
 #inhouse-card h3 { margin: 0 0 8px; }
 #plan-headline { margin-top: 0; }
-.product-block dt { font-weight: 700; }
+.product-block dt { font-weight: 700; display: inline-block; background: var(--jg-solid-2); border-radius: 999px; padding: 2px 8px; }
+.dialog-head, .dialog-foot { position: sticky; background: var(--jg-solid); z-index: 1; }
+.dialog-head { top: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 8px; }
+.dialog-foot { bottom: 0; padding-top: 8px; }
+.why-dialog [data-why-body] { overflow: auto; }
+.desk-split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr); gap: 16px; align-items: start; }
+.site-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.site-list li { display: flex; justify-content: space-between; gap: 8px; }
+.site-span { grid-column: 1 / -1; }
+.chip { display: inline-block; background: var(--jg-solid-2); border-radius: 8px; padding: 2px 8px; margin: 2px; max-width: 100%; }
+.chip-passed { background: #1f6b4a; color: #ffffff; }
+.chip-blocked, .result-blocked { background: #9f1239; color: #ffffff; }
+.chip-diff, .result-note { background: #9a3412; color: #ffffff; }
+.result-pass { background: #1f6b4a; color: #ffffff; }
+.item-code { white-space: nowrap; }
+.mini-bar { height: 8px; background: var(--jg-bg-2); border-radius: 999px; overflow: hidden; }
+.mini-bar span { display: block; height: 100%; background: #1f6b4a; }
+.supplier-card:focus { outline: 3px solid var(--jg-focus); outline-offset: 2px; }
+.step-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.step-list li { display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: start; }
+.step-badge { width: 36px; height: 36px; border-radius: 999px; display: grid; place-items: center; background: #143d2b; color: #ffffff; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.target-mark { font-size: 12px; font-weight: 700; }
+.consent-progress { font-weight: 700; }
+.consent-dots { display: flex; gap: 6px; margin-bottom: 8px; }
+.consent-dots span { width: 10px; height: 10px; border-radius: 999px; background: var(--jg-border); }
+.consent-dots span.on { background: #1f6b4a; }
+#consent-dialog { width: min(560px, calc(100% - 32px)); }
+#consent-dialog .ns-consent-title { font-size: 1.4rem; }
+#consent-dialog button[data-d="allow"] { min-height: 48px; padding: 12px 22px; }
+body[data-supplier="a"] .site-header { background: #143d2b; }
+body[data-supplier="b"] .site-header { background: #1a4d38; }
+body[data-supplier="c"] .site-header { background: #0f3326; }
+@media (max-width: 720px) {
+  .desk-split { grid-template-columns: 1fr; }
+}
 .product-block dd { margin: 0; }
 .supply-table { width: 100%; border-collapse: collapse; }
 .supply-table th, .supply-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--jg-border); vertical-align: top; }
@@ -483,6 +535,15 @@ th, td {
 }
 .why-dialog::backdrop { background: rgba(10, 15, 12, 0.55); }
 .timeline { display: grid; gap: 10px; }
+.timeline[hidden] { display: none; }
+.source-bar { display: flex; gap: 4px; margin: 8px 0; }
+.source-seg { min-height: 32px; border-radius: 8px; padding: 6px 8px; font-size: 12px; font-weight: 700; overflow: hidden; }
+.quote-time { white-space: nowrap; }
+.table-wrap td .chip { max-width: 100%; white-space: normal; }
+@media (max-width: 720px) {
+  .site-list li { flex-direction: column; align-items: flex-start; }
+  .source-seg { font-size: 11px; }
+}
 .timeline-row {
   display: grid;
   grid-template-columns: 120px minmax(0, 1fr) auto;

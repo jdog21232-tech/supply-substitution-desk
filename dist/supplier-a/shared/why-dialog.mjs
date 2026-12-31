@@ -36,6 +36,8 @@ export function bindWhyDialog(root, dialog, getNext = () => "", getExtra = () =>
     }
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
+    dialog.scrollTop = 0;
+    if (body) body.scrollTop = 0;
     close?.focus();
   });
 

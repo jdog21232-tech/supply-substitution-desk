@@ -62,6 +62,7 @@ export function supplierRows(request, catalogs) {
       priceCentsPerCase: item.priceCentsPerCase,
       blocked,
       blockReason: blocked ? gate.reasons.map((reason) => reason.text).join(", ") : "",
+      reasons: blocked ? gate.reasons.map((reason) => reason.text) : [],
     };
   });
 }

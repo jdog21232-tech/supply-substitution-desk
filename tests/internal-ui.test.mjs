@@ -60,7 +60,7 @@ test("internal sites, transfer confirmation, and critical dialog use sample data
     await page.locator("#consent-dialog").getByRole("button", { name: "Allow" }).click();
     await page.waitForTimeout(700);
   }
-  await page.locator("#consent-dialog").getByRole("button", { name: "Done" }).click();
+  await page.locator("#consent-dialog").getByRole("button", { name: "Continue" }).click();
   await page.locator("#plan-headline").waitFor();
   assert.equal(
     await page.locator("#plan-headline").innerText(),
@@ -78,7 +78,7 @@ test("internal sites, transfer confirmation, and critical dialog use sample data
     await page.locator("#consent-dialog").getByRole("button", { name: "Allow" }).click();
     await page.waitForTimeout(700);
   }
-  await page.locator("#consent-dialog").getByRole("button", { name: "Done" }).click();
+  await page.locator("#consent-dialog").getByRole("button", { name: "Continue" }).click();
   await page.getByText("The in-house transfer covers through the target day. No supplier order is needed.").waitFor();
   assert.match(await page.locator("#plan-headline").innerText(), /^Hold /);
   } finally {

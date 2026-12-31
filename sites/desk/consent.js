@@ -96,6 +96,20 @@ export function holdCardModel(input) {
   };
 }
 
+function consentSentItems(card) {
+  const spec = typeof DeskConsentSpec === "function" ? DeskConsentSpec() : null;
+  const reasons = COPY["desk.reasons"];
+  if (spec && reasons && reasons.fields) {
+    return Object.keys(spec).map((field) => {
+      const label = copyText(reasons.fields[field]) || field;
+      const raw = spec[field];
+      const value = copyText(reasons.values?.[field]?.[raw]) || String(raw);
+      return `<li>${escapeHtml(fill(copyText(COPY["desk.consent"].sentField), { field: label, value }))}</li>`;
+    }).join("");
+  }
+  return `<li>${escapeHtml(card.body)}</li>`;
+}
+
 function escapeHtml(value) {
   return String(value)
     .replace(/&/g, "&amp;")
@@ -138,9 +152,15 @@ export function showConsentCard(card, root) {
       const ghost = index === card.buttons.length - 1 ? ` class="ghost"` : "";
       return `<button data-d="${escapeHtml(button.id)}"${ghost}>${escapeHtml(button.label)}</button>`;
     }).join("");
-    el.innerHTML = titleHtml
-      + (card.host ? `<div class="ns-consent-sub">${escapeHtml(card.host)}</div>` : "")
-      + (card.body ? `<div class="ns-consent-req">${escapeHtml(card.body)}</div>` : "")
+    const step = typeof DeskConsentStep === "function" ? DeskConsentStep() : null;
+    const consentCopy = COPY["desk.consent"];
+    const progress = step
+      ? `<p class="consent-progress">${escapeHtml(fill(copyText(consentCopy.stepLabel), { n: step.n, total: step.total }))}</p><div class="consent-dots">${Array.from({ length: step.total }, (_, index) => `<span class="${index < step.n ? "on" : ""}"></span>`).join("")}</div>`
+      : "";
+    el.innerHTML = progress
+      + titleHtml
+      + (card.body ? `<p class="consent-label">${escapeHtml(copyText(consentCopy.sentHeading))}</p><ul class="consent-sent">${consentSentItems(card)}</ul>` : "")
+      + (card.host ? `<div class="ns-consent-sub">${escapeHtml(copyText(consentCopy.endpointLabel))}: ${escapeHtml(card.host)}</div>` : "")
       + `<div class="ns-consent-actions">${buttons}</div>`;
     const mount = dialog ? (dialog.querySelector("[data-consent-card]") || dialog) : host;
     mount.appendChild(el);
