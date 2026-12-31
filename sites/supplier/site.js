@@ -2,7 +2,8 @@
 
 import { COPY } from "./shared/copy.mjs";
 import { casesToEaches, formatCostPerEach } from "./shared/units.mjs";
-import { barStatus, statusWord, stockMeterMarkup } from "./shared/bars.mjs";
+import { barRule, barStatus, statusWord, stockMeterMarkup } from "./shared/bars.mjs";
+import { bindWhyDialog } from "./shared/why-dialog.mjs";
 
 const LETTER = "%%SUPPLIER_LETTER%%";
 
@@ -70,6 +71,13 @@ export class CatalogPage {
       }
       const catalog = await response.json();
       CatalogPage.render(root, catalog, common);
+      const dialog = document.querySelector("#why-dialog");
+      if (dialog) {
+        dialog.dataset.title = copyText(common.dialogTitle);
+        const close = dialog.querySelector("[data-why-close]");
+        if (close) close.textContent = copyText(common.dialogClose);
+      }
+      bindWhyDialog(document.body, dialog, () => copyText(common.deskPlanNote));
     } catch {
       root.textContent = copyText(common.empty);
     }
@@ -122,6 +130,7 @@ export class CatalogPage {
       const status = barStatus(cases, stockTarget);
       const statusText = statusWord(status, words);
       const valueText = fill(copyText(common.casesLeft), { n: cases });
+      const rule = barRule(cases, stockTarget);
       const stockCell = document.createElement("td");
       stockCell.innerHTML = stockMeterMarkup({
         valueText,
@@ -129,6 +138,13 @@ export class CatalogPage {
         statusText,
         ariaLabel: fill(copyText(common.barAriaLabel), { value: valueText, status: statusText }),
         ratio: stockTarget > 0 ? cases / stockTarget : 0,
+        whyLabel: status === "low" ? copyText(common.whyLow) : copyText(common.whyCritical),
+        detail: {
+          bar: fill(copyText(common.triggeredBy), { bar: item.itemId }),
+          value: fill(copyText(common.valueVsTarget), { value: valueText, target: String(stockTarget) + " left" }),
+          target: "",
+          rule: rule === "coverageLow" ? copyText(common.ruleLow) : copyText(common.ruleCritical),
+        },
       });
       row.append(
         cell(item.itemId),

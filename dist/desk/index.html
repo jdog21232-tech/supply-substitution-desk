@@ -368,6 +368,27 @@ th, td {
   vertical-align: top;
 }
 
+.scenario-picker { margin: 16px 0; min-height: 88px; }
+.scenario-picker label { display: block; font-weight: 700; margin-bottom: 6px; }
+.scenario-picker select { min-height: var(--jg-tap); min-width: min(100%, 280px); }
+.bar-why {
+  background: transparent;
+  color: var(--jg-ink);
+  border: 1px solid var(--jg-border);
+  min-height: var(--jg-tap);
+  padding: 0 12px;
+}
+.why-dialog {
+  max-width: 520px;
+  width: calc(100% - 32px);
+  border: 1px solid var(--jg-border);
+  border-radius: var(--jg-r);
+  padding: 24px;
+  background: var(--jg-solid);
+  color: var(--jg-ink);
+  box-shadow: var(--jg-shadow);
+}
+.why-dialog::backdrop { background: rgba(10, 15, 12, 0.55); }
 .timeline { display: grid; gap: 10px; }
 .timeline-row {
   display: grid;
@@ -574,6 +595,17 @@ body > dialog button { margin-right: 8px; }
       <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch light or dark theme">◐</button>
     </header>
     <main id="main">
+      <div class="scenario-picker">
+        <label for="scenario-picker">Sample scenario</label>
+        <select id="scenario-picker">
+          <option value="gloves">Exam gloves, size M</option>
+          <option value="iv">IV start kits</option>
+          <option value="saline">Saline flush syringes</option>
+          <option value="masks">Surgical masks</option>
+          <option value="wound">Wound dressings</option>
+        </select>
+        <p class="quiet">Sample data. Switching a scenario reruns the desk.</p>
+      </div>
       <section class="hero">
         <div class="hero-visual">
           <div class="iso-scene">
@@ -619,6 +651,7 @@ body > dialog button { margin-right: 8px; }
           </div>
           <span class="bar-value">4 days left</span>
           <span class="bar-status bar-status-critical">Critical</span>
+          <button type="button" class="bar-why" data-why="1" data-bar="This bar: Days left." data-value="4 days left. Target: day 15." data-target="" data-rule="Under 40% of the target is Critical." data-status="critical">Why critical?</button>
         </div></div>
         <p class="quiet">Saved example from sample data. No supplier has been contacted yet.</p>
         <div class="actions">
@@ -667,5 +700,10 @@ body > dialog button { margin-right: 8px; }
         </div>
       </section>
     </main>
+    <dialog id="why-dialog" class="why-dialog" aria-labelledby="why-dialog-title" data-title="Why this bar needs attention">
+      <h2 id="why-dialog-title" data-why-title>Why this bar needs attention</h2>
+      <div data-why-body></div>
+      <button type="button" data-why-close>Close</button>
+    </dialog>
   </body>
 </html>

@@ -11,7 +11,8 @@ import { quoteCardModel, showConsentCard } from "./consent.js";
 import { askSupplier } from "./registry.js";
 import { ActionBridgeClient } from "./runtime/action-transport.js";
 import { SiteActions } from "./site-actions.js";
-import { barStatus, meterMarkup, statusWord } from "./shared/bars.mjs";
+import { barRule, barStatus, meterMarkup, statusWord } from "./shared/bars.mjs";
+import { bindWhyDialog } from "./shared/why-dialog.mjs";
 
 function escapeHtml(text) {
   return String(text)
@@ -93,11 +94,36 @@ function barWords() {
   };
 }
 
-function deskMeter({ label, valueText, value, target, start = 0, end, daysLeft = false }) {
+function ruleText(rule) {
+  const bars = COPY["desk.bars"];
+  if (rule === "daysCritical") return copyText(bars.ruleDays);
+  if (rule === "coverageLow") return copyText(bars.ruleLow);
+  return copyText(bars.ruleCritical);
+}
+
+function deskMeter({ label, valueText, value, target, start = 0, end, daysLeft = false, targetText }) {
   const status = barStatus(value, target, { daysLeft });
   const statusText = statusWord(status, barWords());
   const ariaLabel = fill(copyText(COPY["desk.bars"].ariaLabel), { value: valueText, status: statusText });
-  return meterMarkup({ label, valueText, status, statusText, ariaLabel, start, end, target });
+  const rule = barRule(value, target, { daysLeft });
+  const whyLabel = status === "low" ? copyText(COPY["desk.bars"].whyLow) : copyText(COPY["desk.bars"].whyCritical);
+  return meterMarkup({
+    label,
+    valueText,
+    status,
+    statusText,
+    ariaLabel,
+    start,
+    end,
+    target,
+    whyLabel,
+    detail: {
+      bar: fill(copyText(COPY["desk.bars"].triggeredBy), { bar: label }),
+      value: fill(copyText(COPY["desk.bars"].valueVsTarget), { value: valueText, target: targetText }),
+      target: "",
+      rule: ruleText(rule),
+    },
+  });
 }
 
 function icon(kind) {
@@ -130,6 +156,62 @@ export class DeskScreens {
     DeskScreens.session = session;
     DeskScreens.size = "M";
     DeskScreens.applyPreset("M");
+    DeskScreens.renderAll();
+    DeskScreens.bindScenarioPicker();
+    bindWhyDialog(document.body, document.querySelector("#why-dialog"), () => DeskScreens.nextStepText());
+  }
+
+  static nextStepText() {
+    const summary = SiteActions.readComparison().planSummary;
+    return fill(copyText(COPY["desk.bars"].nextPlan), { plan: summary });
+  }
+
+  static bindScenarioPicker() {
+    const picker = document.querySelector("#scenario-picker");
+    if (!picker || picker.dataset.bound === "1") return;
+    picker.dataset.bound = "1";
+    picker.addEventListener("change", () => {
+      DeskScreens.applyExample(picker.value);
+    });
+  }
+
+  static applyExample(id) {
+    const examples = DeskScreens.examples || [];
+    const example = examples.find((item) => item.id === id) || examples[0];
+    if (!example || example.id === "gloves") {
+      DeskScreens.size = "M";
+      DeskScreens.applyPreset("M");
+    } else {
+      const session = DeskScreens.session;
+      DeskScreens.size = "M";
+      DeskScreens.scenarioId = example.id;
+      session.spec = { ...example.spec };
+      session.request = {
+        spec: { ...example.spec },
+        color: example.color,
+        eachesPerBox: example.eachesPerBox,
+        boxesPerCase: example.boxesPerCase,
+      };
+      session.scenario = {
+        onHandEaches: example.onHandEaches,
+        dailyUseEaches: example.dailyUseEaches,
+        restockDay: example.restockDay,
+        safetyMarginDays: example.safetyMarginDays,
+        targetDay: example.restockDay + example.safetyMarginDays,
+        usualPriceCentsPerCase: example.usualPriceCentsPerCase,
+      };
+      SiteActions.spec = session.spec;
+      SiteActions.request = session.request;
+      SiteActions.scenario = session.scenario;
+    }
+    if (!example || example.id === "gloves") DeskScreens.scenarioId = "gloves";
+    const session = DeskScreens.session;
+    session.store.raw.clear();
+    session.store.state.clear();
+    session.store.log = [];
+    DeskScreens.useSaved = false;
+    session.savedAnswers = false;
+    document.querySelector("#consent-root")?.replaceChildren();
     DeskScreens.renderAll();
   }
 
@@ -175,24 +257,33 @@ export class DeskScreens {
     const block = COPY["desk.block"];
     const reasons = COPY["desk.reasons"];
     const root = document.querySelector("#screen-block");
-    const heading = copyText(DeskScreens.size === "L" ? block.headingL : block.heading);
+    const example = (DeskScreens.examples || []).find((item) => item.id === DeskScreens.scenarioId);
+    const custom = example && example.id !== "gloves";
+    const heading = custom
+      ? copyText(COPY["desk.scenarios"][example.headingKey])
+      : copyText(DeskScreens.size === "L" ? block.headingL : block.heading);
     const existingHeading = root.querySelector("#block-heading");
-    const reuse = existingHeading && existingHeading.textContent === heading && root.querySelector("#walkthrough-button");
+    const reuse = !custom && DeskScreens.scenarioId !== "pending" && existingHeading && existingHeading.textContent === heading && root.querySelector("#walkthrough-button") && root.querySelector("[data-why]");
     if (!reuse) root.innerHTML = `
       <h2 id="block-heading">${heading}</h2>
       <div class="block-grid">
         <article class="card card-blocked">
-          <p>${copyText(COPY["desk.common"].supplierB)} ${copyText(block.blockedCardItem)}</p>
-          <p>${icon("stop")}${copyText(block.blockedCard)}</p>
+          <p>${copyText(COPY["desk.common"].supplierB)} ${custom ? example.blockedItem : copyText(block.blockedCardItem)}</p>
+          <p>${icon("stop")}${custom ? copyText(COPY["desk.scenarios"][example.blockedKey]) : copyText(block.blockedCard)}</p>
         </article>
         <article class="card">
           <p>${copyText(block.regularItemLabel)}</p>
-          <p>${copyText(block.regularItem)}</p>
+          <p>${custom ? copyText(COPY["desk.scenarios"][example.regularKey]) : copyText(block.regularItem)}</p>
           <p class="latex-row">${copyText(reasons.fields.latex)}: ${copyText(reasons.values.latex.not_made_with_latex)}</p>
         </article>
       </div>
       <div class="stat-grid">
-        <div class="stat-card"><span class="stat-label">${copyText(COPY["desk.shortage"].daysLeft)}</span><b>${copyText(DeskScreens.size === "L" ? block.daysLeftL : block.daysLeft)}</b></div>
+        <div class="stat-card"><span class="stat-label">${copyText(COPY["desk.shortage"].daysLeft)}</span><b>${custom
+          ? fill(copyText(COPY["desk.scenarios"].daysLeftLine), {
+            n: Math.floor(DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches),
+            day: DeskScreens.session.scenario.restockDay,
+          })
+          : copyText(DeskScreens.size === "L" ? block.daysLeftL : block.daysLeft)}</b></div>
       </div>
       <div class="timeline">${deskMeter({
         label: copyText(COPY["desk.shortage"].daysLeft),
@@ -201,6 +292,7 @@ export class DeskScreens {
         target: DeskScreens.session.scenario.targetDay,
         end: DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches,
         daysLeft: true,
+        targetText: fill(copyText(COPY["desk.plan"].dayLabel), { day: DeskScreens.session.scenario.targetDay }) ,
       })}</div>
       <p class="quiet">${copyText(block.savedExample)}</p>
       <div class="actions">
@@ -235,10 +327,10 @@ export class DeskScreens {
     const root = document.querySelector("#screen-shortage");
     root.innerHTML = `
       <h2 id="shortage-heading">${copyText(shortage.heading)}</h2>
-      <div class="actions">
+      ${DeskScreens.scenarioId && DeskScreens.scenarioId !== "gloves" ? "" : `<div class="actions">
         <button type="button" id="size-m" class="${DeskScreens.size === "M" ? "" : "ghost"}">${copyText(shortage.sizeM)}</button>
         <button type="button" id="size-l" class="${DeskScreens.size === "L" ? "" : "ghost"}">${copyText(shortage.sizeL)}</button>
-      </div>
+      </div>`}
       <div class="shortage-grid">
         <div>
           <label for="on-hand">${copyText(shortage.onHand)}</label>
@@ -264,6 +356,7 @@ export class DeskScreens {
             target,
             end: runOut,
             daysLeft: true,
+            targetText: fill(copyText(COPY["desk.plan"].dayLabel), { day: target }),
           })}</div>
           <p class="quiet">${copyText(shortage.staysHere)}</p>
           <p id="daily-use-error" class="card-blocked" hidden>${copyText(shortage.dailyUseError)}</p>
@@ -273,13 +366,15 @@ export class DeskScreens {
         <button type="button" id="shortage-ask-button">${copyText(COPY["desk.block"].askSuppliersButton)}</button>
       </div>
     `;
-    root.querySelector("#size-m").addEventListener("click", () => {
+    root.querySelector("#size-m")?.addEventListener("click", () => {
       DeskScreens.size = "M";
+      DeskScreens.scenarioId = "gloves";
       DeskScreens.applyPreset("M");
       DeskScreens.renderAll();
     });
-    root.querySelector("#size-l").addEventListener("click", () => {
+    root.querySelector("#size-l")?.addEventListener("click", () => {
       DeskScreens.size = "L";
+      DeskScreens.scenarioId = "gloves";
       DeskScreens.applyPreset("L");
       DeskScreens.renderAll();
     });
@@ -555,7 +650,15 @@ export class DeskScreens {
   }
 
   static timelineBar(label, start, end, target, valueText, value) {
-    return deskMeter({ label, valueText, value, target, start, end });
+    return deskMeter({
+      label,
+      valueText,
+      value,
+      target,
+      start,
+      end,
+      targetText: fill(copyText(COPY["desk.plan"].dayLabel), { day: target }),
+    });
   }
 
   static renderPlan() {
@@ -622,7 +725,7 @@ export class DeskScreens {
           target,
         )}
       </div>
-      <p>${copyText(planCopy.aloneSummary)}</p>
+      ${DeskScreens.scenarioId && DeskScreens.scenarioId !== "gloves" ? "" : `<p>${copyText(planCopy.aloneSummary)}</p>`}
       <p>${lines || copyText(planCopy.noPlan)}</p>
       <div class="stat-grid">
         <div class="stat-card"><span class="stat-label">${copyText(planCopy.totalCost)}</span><b>${moneyFromCents(plan.totalCents || 0)}</b></div>
@@ -634,8 +737,10 @@ export class DeskScreens {
       ${plan.message ? `<p>${plan.message}</p>` : ""}
       ${DeskScreens.session.savedAnswers ? `<p class="quiet">${copyText(COPY["desk.walkthrough"].savedLabel)}</p>` : ""}
       <div class="actions">
-        <button type="button" id="hold-a">${copyText(planCopy.holdAButton)}</button>
-        <button type="button" id="hold-c" class="ghost">${copyText(planCopy.holdCButton)}</button>
+        ${DeskScreens.scenarioId && DeskScreens.scenarioId !== "gloves"
+          ? plan.lines.map((line, index) => `<button type="button" id="hold-${line.supplierId || index}" class="${index ? "ghost" : ""}">${fill(copyText(planCopy.holdButton), { cases: line.cases, supplier: copyText(COPY["desk.common"]["supplier" + String(line.supplierId || "").toUpperCase()]) })}</button>`).join("")
+          : `<button type="button" id="hold-a">${copyText(planCopy.holdAButton)}</button>
+        <button type="button" id="hold-c" class="ghost">${copyText(planCopy.holdCButton)}</button>`}
       </div>
     `;
   }

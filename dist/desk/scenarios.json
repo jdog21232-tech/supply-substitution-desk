@@ -55,5 +55,116 @@
       "usualPriceCentsPerCase": 8400,
       "editable": ["onHandEaches", "dailyUseEaches", "restockDay", "safetyMarginDays"]
     }
-  }
+  },
+  "examples": [
+    {
+      "id": "gloves",
+      "preset": "M",
+      "labelKey": "gloves"
+    },
+    {
+      "id": "iv",
+      "labelKey": "ivStartKit",
+      "headingKey": "ivHeading",
+      "regularKey": "ivRegular",
+      "blockedKey": "ivBlocked",
+      "blockedItem": "B-301",
+      "spec": {
+        "category": "iv_start_kit",
+        "latex": "not_made_with_latex",
+        "sterility": "sterile",
+        "singleUse": "yes",
+        "material": "plastic",
+        "grade": "medical_exam",
+        "powder": "powder_free",
+        "size": "std"
+      },
+      "color": "clear",
+      "eachesPerBox": 50,
+      "boxesPerCase": 10,
+      "onHandEaches": 14000,
+      "dailyUseEaches": 1000,
+      "restockDay": 12,
+      "safetyMarginDays": 3,
+      "usualPriceCentsPerCase": 11000
+    },
+    {
+      "id": "saline",
+      "labelKey": "salineFlush",
+      "headingKey": "salineHeading",
+      "regularKey": "salineRegular",
+      "blockedKey": "salineBlocked",
+      "blockedItem": "B-401",
+      "spec": {
+        "category": "saline_flush",
+        "latex": "not_made_with_latex",
+        "sterility": "sterile",
+        "singleUse": "yes",
+        "material": "plastic",
+        "grade": "medical_exam",
+        "powder": "powder_free",
+        "size": "10_ml"
+      },
+      "color": "clear",
+      "eachesPerBox": 50,
+      "boxesPerCase": 2,
+      "onHandEaches": 2000,
+      "dailyUseEaches": 1000,
+      "restockDay": 20,
+      "safetyMarginDays": 3,
+      "usualPriceCentsPerCase": 4000
+    },
+    {
+      "id": "masks",
+      "labelKey": "surgicalMask",
+      "headingKey": "maskHeading",
+      "regularKey": "maskRegular",
+      "blockedKey": "maskBlocked",
+      "blockedItem": "B-501",
+      "spec": {
+        "category": "surgical_mask",
+        "latex": "not_made_with_latex",
+        "sterility": "non_sterile",
+        "singleUse": "yes",
+        "material": "plastic",
+        "grade": "medical_exam",
+        "powder": "powder_free",
+        "size": "std"
+      },
+      "color": "blue",
+      "eachesPerBox": 100,
+      "boxesPerCase": 10,
+      "onHandEaches": 4000,
+      "dailyUseEaches": 500,
+      "restockDay": 12,
+      "safetyMarginDays": 3,
+      "usualPriceCentsPerCase": 3000
+    },
+    {
+      "id": "wound",
+      "labelKey": "woundDressing",
+      "headingKey": "woundHeading",
+      "regularKey": "woundRegular",
+      "blockedKey": "woundBlocked",
+      "blockedItem": "B-601",
+      "spec": {
+        "category": "wound_dressing",
+        "latex": "not_made_with_latex",
+        "sterility": "sterile",
+        "singleUse": "yes",
+        "material": "foam",
+        "grade": "medical_exam",
+        "powder": "powder_free",
+        "size": "std"
+      },
+      "color": "white",
+      "eachesPerBox": 50,
+      "boxesPerCase": 10,
+      "onHandEaches": 1500,
+      "dailyUseEaches": 500,
+      "restockDay": 10,
+      "safetyMarginDays": 3,
+      "usualPriceCentsPerCase": 7500
+    }
+  ]
 }

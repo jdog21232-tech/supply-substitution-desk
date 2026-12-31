@@ -360,6 +360,27 @@ th, td {
   vertical-align: top;
 }
 
+.scenario-picker { margin: 16px 0; min-height: 88px; }
+.scenario-picker label { display: block; font-weight: 700; margin-bottom: 6px; }
+.scenario-picker select { min-height: var(--jg-tap); min-width: min(100%, 280px); }
+.bar-why {
+  background: transparent;
+  color: var(--jg-ink);
+  border: 1px solid var(--jg-border);
+  min-height: var(--jg-tap);
+  padding: 0 12px;
+}
+.why-dialog {
+  max-width: 520px;
+  width: calc(100% - 32px);
+  border: 1px solid var(--jg-border);
+  border-radius: var(--jg-r);
+  padding: 24px;
+  background: var(--jg-solid);
+  color: var(--jg-ink);
+  box-shadow: var(--jg-shadow);
+}
+.why-dialog::backdrop { background: rgba(10, 15, 12, 0.55); }
 .timeline { display: grid; gap: 10px; }
 .timeline-row {
   display: grid;

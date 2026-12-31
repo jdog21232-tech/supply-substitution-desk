@@ -4,12 +4,20 @@
 import { ALLOWED_VALUES, CLINICAL_FIELDS, requestValueAllowed } from "./spec-fields.mjs";
 
 const REQUEST_WORDS = {
-  category: { exam_glove: "Exam glove" },
+  category: {
+    exam_glove: "Exam glove",
+    iv_start_kit: "IV kit",
+    saline_flush: "Saline",
+    surgical_mask: "Mask",
+    wound_dressing: "Dressing",
+  },
   material: {
     nitrile: "nitrile",
     vinyl: "vinyl",
     chloroprene: "chloroprene",
     latex: "latex",
+    plastic: "plastic",
+    foam: "foam",
   },
   latex: {
     not_made_with_latex: "no latex",
@@ -61,7 +69,7 @@ export function buildRequestText(spec) {
     + ", " + REQUEST_WORDS.latex[spec.latex]
     + ", " + REQUEST_WORDS.sterility[spec.sterility]
     + ", " + REQUEST_WORDS.singleUse[spec.singleUse]
-    + ", size " + spec.size
+    + ", size " + (spec.size === "10_ml" ? "10 ml" : spec.size)
     + ", " + REQUEST_WORDS.powder[spec.powder]
     + ", " + REQUEST_WORDS.grade[spec.grade]
     + ". Specs only, no quantity.";

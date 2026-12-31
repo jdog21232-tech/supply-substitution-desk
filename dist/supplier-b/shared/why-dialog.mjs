@@ -1,0 +1,47 @@
+// In-page dialog for a Low or Critical bar. Native dialog, focus returns on close.
+
+export function whyLines({ valueText, targetText, ruleText, barText, nextText }) {
+  return [valueText, ruleText, barText, nextText].filter(Boolean);
+}
+
+export function bindWhyDialog(root, dialog, getNext = () => "") {
+  if (!root || !dialog || dialog.dataset.bound === "1") return;
+  dialog.dataset.bound = "1";
+  let opener = null;
+  const title = dialog.querySelector("[data-why-title]");
+  const body = dialog.querySelector("[data-why-body]");
+  const close = dialog.querySelector("[data-why-close]");
+
+  root.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-why]");
+    if (!button || !root.contains(button)) return;
+    opener = button;
+    const lines = whyLines({
+      valueText: button.dataset.value || "",
+      targetText: button.dataset.target || "",
+      ruleText: button.dataset.rule || "",
+      barText: button.dataset.bar || "",
+      nextText: getNext() || button.dataset.next || "",
+    });
+    if (title) title.textContent = dialog.dataset.title || "";
+    if (body) {
+      body.replaceChildren(...lines.map((line) => {
+        const p = document.createElement("p");
+        p.textContent = line;
+        return p;
+      }));
+    }
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open", "");
+    close?.focus();
+  });
+
+  close?.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => {
+    if (opener) opener.focus();
+  });
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    dialog.close();
+  });
+}

@@ -15,11 +15,11 @@ const EN_DASH = String.fromCharCode(0x2013);
 const CLINICAL_FIELDS = ["category", "latex", "sterility", "singleUse", "material", "grade", "powder", "size"];
 const NONCLINICAL_FIELDS = ["color", "eachesPerBox"];
 const ALLOWED_VALUES = {
-  category: ["exam_glove"],
+  category: ["exam_glove", "iv_start_kit", "saline_flush", "surgical_mask", "wound_dressing"],
   latex: ["not_made_with_latex", "contains_latex"],
   sterility: ["sterile", "non_sterile"],
   singleUse: ["yes", "no"],
-  material: ["nitrile", "vinyl", "chloroprene", "latex"],
+  material: ["nitrile", "vinyl", "chloroprene", "latex", "plastic", "foam"],
   grade: ["medical_exam", "general_purpose"],
   powder: ["powder_free", "powdered"],
 };

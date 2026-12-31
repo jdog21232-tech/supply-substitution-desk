@@ -32,7 +32,13 @@ const FIELD_LABELS = {
 };
 
 const VALUE_LABELS = {
-  category: { exam_glove: "exam glove" },
+  category: {
+    exam_glove: "exam glove",
+    iv_start_kit: "IV start kit",
+    saline_flush: "saline flush syringe",
+    surgical_mask: "surgical mask",
+    wound_dressing: "wound dressing",
+  },
   latex: {
     not_made_with_latex: "not made with latex",
     contains_latex: "contains latex",
@@ -44,13 +50,15 @@ const VALUE_LABELS = {
     vinyl: "vinyl",
     chloroprene: "chloroprene",
     latex: "latex",
+    plastic: "plastic",
+    foam: "foam",
   },
   grade: {
     medical_exam: "medical exam grade",
     general_purpose: "general purpose",
   },
   powder: { powder_free: "powder-free", powdered: "powdered" },
-  size: { XS: "XS", S: "S", M: "M", L: "L", XL: "XL" },
+  size: { XS: "XS", S: "S", M: "M", L: "L", XL: "XL", std: "standard", "10_ml": "10 ml" },
 };
 
 function fieldLabel(field) {

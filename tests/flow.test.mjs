@@ -57,14 +57,14 @@ test("request_text_exact", () => {
 
 test("request_text_under_140", () => {
   const specs = allRequestSpecs();
-  assert.equal(specs.length, 640);
+  assert.equal(specs.length, 6720);
   let longest = 0;
   for (const spec of specs) {
     const text = buildRequestText(spec);
     longest = Math.max(longest, text.length);
     assert.ok(text.length <= 140, text);
   }
-  assert.equal(longest, 135);
+  assert.equal(longest, 138);
 });
 
 test("request_has_no_private_numbers", () => {

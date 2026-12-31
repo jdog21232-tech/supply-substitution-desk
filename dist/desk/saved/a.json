@@ -62,6 +62,86 @@
       "casesAvailable": 9,
       "priceCentsPerCase": 8800,
       "arrivalDays": 6
+    },
+    {
+      "itemId": "A-301",
+      "name": "Sample IV start kit, standard",
+      "spec": {
+        "category": "iv_start_kit",
+        "latex": "not_made_with_latex",
+        "sterility": "sterile",
+        "singleUse": "yes",
+        "material": "plastic",
+        "grade": "medical_exam",
+        "powder": "powder_free",
+        "size": "std"
+      },
+      "color": "clear",
+      "eachesPerBox": 50,
+      "boxesPerCase": 10,
+      "casesAvailable": 8,
+      "priceCentsPerCase": 12000,
+      "arrivalDays": 2
+    },
+    {
+      "itemId": "A-401",
+      "name": "Sample saline flush syringe, 10 ml",
+      "spec": {
+        "category": "saline_flush",
+        "latex": "not_made_with_latex",
+        "sterility": "sterile",
+        "singleUse": "yes",
+        "material": "plastic",
+        "grade": "medical_exam",
+        "powder": "powder_free",
+        "size": "10_ml"
+      },
+      "color": "clear",
+      "eachesPerBox": 50,
+      "boxesPerCase": 2,
+      "casesAvailable": 1,
+      "priceCentsPerCase": 4000,
+      "arrivalDays": 4
+    },
+    {
+      "itemId": "A-501",
+      "name": "Sample surgical mask, standard",
+      "spec": {
+        "category": "surgical_mask",
+        "latex": "not_made_with_latex",
+        "sterility": "non_sterile",
+        "singleUse": "yes",
+        "material": "plastic",
+        "grade": "medical_exam",
+        "powder": "powder_free",
+        "size": "std"
+      },
+      "color": "blue",
+      "eachesPerBox": 100,
+      "boxesPerCase": 10,
+      "casesAvailable": 4,
+      "priceCentsPerCase": 3000,
+      "arrivalDays": 2
+    },
+    {
+      "itemId": "A-601",
+      "name": "Sample foam wound dressing, standard",
+      "spec": {
+        "category": "wound_dressing",
+        "latex": "not_made_with_latex",
+        "sterility": "sterile",
+        "singleUse": "yes",
+        "material": "foam",
+        "grade": "medical_exam",
+        "powder": "powder_free",
+        "size": "std"
+      },
+      "color": "white",
+      "eachesPerBox": 50,
+      "boxesPerCase": 10,
+      "casesAvailable": 6,
+      "priceCentsPerCase": 8000,
+      "arrivalDays": 2
     }
   ]
 }

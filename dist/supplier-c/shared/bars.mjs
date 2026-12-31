@@ -29,7 +29,31 @@ export function statusWord(status, words) {
   return words.ok;
 }
 
-export function meterMarkup({ label, valueText, status, statusText, ariaLabel, start = 0, end, target }) {
+export function barRule(value, target, { daysLeft = false } = {}) {
+  const amount = Number(value);
+  const goal = Number(target);
+  if (daysLeft && amount <= BAR_THRESHOLDS.daysCritical) return "daysCritical";
+  if (!(goal > 0) || !(amount > 0)) return "coverageCritical";
+  const ratio = amount / goal;
+  if (ratio < BAR_THRESHOLDS.coverageCritical) return "coverageCritical";
+  if (ratio < BAR_THRESHOLDS.coverageLow) return "coverageLow";
+  return "ok";
+}
+
+function escapeAttr(text) {
+  return String(text ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function whyButton(status, whyLabel, detail) {
+  if (status !== "low" && status !== "critical") return "";
+  return `<button type="button" class="bar-why" data-why="1" data-bar="${escapeAttr(detail.bar)}" data-value="${escapeAttr(detail.value)}" data-target="${escapeAttr(detail.target)}" data-rule="${escapeAttr(detail.rule)}" data-status="${status}">${escapeAttr(whyLabel)}</button>`;
+}
+
+export function meterMarkup({ label, valueText, status, statusText, ariaLabel, start = 0, end, target, whyLabel = "", detail = {} }) {
   const goal = Number(target) > 0 ? Number(target) : 1;
   const left = Math.max(0, (Number(start) / goal) * 100);
   const width = Math.max(2, ((Number(end) - Number(start)) / goal) * 100);
@@ -40,10 +64,11 @@ export function meterMarkup({ label, valueText, status, statusText, ariaLabel, s
     </div>
     <span class="bar-value">${valueText}</span>
     <span class="bar-status bar-status-${status}">${statusText}</span>
+    ${whyButton(status, whyLabel, detail)}
   </div>`;
 }
 
-export function stockMeterMarkup({ valueText, status, statusText, ariaLabel, ratio }) {
+export function stockMeterMarkup({ valueText, status, statusText, ariaLabel, ratio, whyLabel = "", detail = {} }) {
   const width = Math.max(2, Math.min(100, Number(ratio) * 100));
   return `<div class="stock-meter">
     <div class="timeline-track" role="img" aria-label="${ariaLabel}">
@@ -51,5 +76,6 @@ export function stockMeterMarkup({ valueText, status, statusText, ariaLabel, rat
     </div>
     <span class="bar-value">${valueText}</span>
     <span class="bar-status bar-status-${status}">${statusText}</span>
+    ${whyButton(status, whyLabel, detail)}
   </div>`;
 }

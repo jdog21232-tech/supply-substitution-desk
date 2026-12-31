@@ -24,11 +24,15 @@ test("bar markup shows the value, a status word, and an aria-label", () => {
     start: 0,
     end: 4,
     target: 15,
+    whyLabel: "Why critical?",
+    detail: { bar: "This bar: On hand.", value: "4 days left. Target: day 15.", target: "", rule: "Under 40% of the target is Critical." },
   });
   assert.match(html, /4 days left/);
   assert.match(html, />Critical</);
   assert.match(html, /aria-label="4 days left. Critical"/);
   assert.match(html, /bar-critical/);
+  assert.match(html, /Why critical\?/);
+  assert.match(html, /data-why="1"/);
   assert.equal(html.includes("bar-critical") && !html.includes("Critical"), false);
 
   const stock = stockMeterMarkup({

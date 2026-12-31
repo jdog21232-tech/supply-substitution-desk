@@ -20,14 +20,14 @@ export const CLINICAL_FIELDS = [
 export const NONCLINICAL_FIELDS = ["color", "eachesPerBox"];
 
 export const ALLOWED_VALUES = {
-  category: ["exam_glove"],
+  category: ["exam_glove", "iv_start_kit", "saline_flush", "surgical_mask", "wound_dressing"],
   latex: ["not_made_with_latex", "contains_latex"],
   sterility: ["sterile", "non_sterile"],
   singleUse: ["yes", "no"],
-  material: ["nitrile", "vinyl", "chloroprene", "latex"],
+  material: ["nitrile", "vinyl", "chloroprene", "latex", "plastic", "foam"],
   grade: ["medical_exam", "general_purpose"],
   powder: ["powder_free", "powdered"],
-  size: ["XS", "S", "M", "L", "XL"],
+  size: ["XS", "S", "M", "L", "XL", "std", "10_ml"],
 };
 
 export const REQUEST_FORBIDDEN = NOT_STATED;

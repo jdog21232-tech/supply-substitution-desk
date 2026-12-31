@@ -33,7 +33,7 @@ test("spec fields list the eight clinical fields and allowed values", () => {
     "powder",
     "size",
   ]);
-  assert.deepEqual(ALLOWED_VALUES.size, ["XS", "S", "M", "L", "XL"]);
+  assert.deepEqual(ALLOWED_VALUES.size, ["XS", "S", "M", "L", "XL", "std", "10_ml"]);
   assert.equal(supplierValueAllowed("latex", "not_stated"), true);
   assert.equal(supplierValueAllowed("category", "not_stated"), false);
 });

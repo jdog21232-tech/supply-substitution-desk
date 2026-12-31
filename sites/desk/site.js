@@ -178,6 +178,21 @@ if (typeof window !== "undefined") {
   if (theme) theme.setAttribute("aria-label", copyText(COPY["desk.common"].themeToggle));
   SiteActions.spec = DeskSession.spec;
   SiteActions.store = DeskSession.store;
+  try {
+    const response = await fetch(new URL("./scenarios.json", import.meta.url));
+    const data = await response.json();
+    DeskScreens.examples = data.examples || [];
+  } catch {
+    DeskScreens.examples = [];
+  }
+  DeskScreens.scenarioId = "gloves";
+  if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
+    const local = { a: "http://localhost:8082/", b: "http://localhost:8083/", c: "http://localhost:8084/" };
+    for (const [id, href] of Object.entries(local)) {
+      const link = document.querySelector("#link-" + id);
+      if (link) link.href = href;
+    }
+  }
   DeskScreens.start(DeskSession);
   await AssistantMount.start();
 }
