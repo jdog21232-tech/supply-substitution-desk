@@ -159,7 +159,9 @@ export class DeskScreens {
     const reasons = COPY["desk.reasons"];
     const root = document.querySelector("#screen-block");
     const heading = copyText(DeskScreens.size === "L" ? block.headingL : block.heading);
-    root.innerHTML = `
+    const existingHeading = root.querySelector("#block-heading");
+    const reuse = existingHeading && existingHeading.textContent === heading && root.querySelector("#walkthrough-button");
+    if (!reuse) root.innerHTML = `
       <h2 id="block-heading">${heading}</h2>
       <div class="block-grid">
         <article class="card card-blocked">
@@ -181,14 +183,22 @@ export class DeskScreens {
         <button type="button" id="ask-suppliers-button" class="ghost">${copyText(block.askSuppliersButton)}</button>
       </div>
     `;
-    root.querySelector("#ask-suppliers-button").addEventListener("click", () => {
-      DeskScreens.useSaved = false;
-      DeskScreens.session.savedAnswers = false;
-      DeskScreens.askSuppliers();
-    });
-    root.querySelector("#walkthrough-button").addEventListener("click", () => {
-      DeskScreens.startWalkthrough();
-    });
+    const ask = root.querySelector("#ask-suppliers-button");
+    const walk = root.querySelector("#walkthrough-button");
+    if (!ask.dataset.bound) {
+      ask.dataset.bound = "1";
+      ask.addEventListener("click", () => {
+        DeskScreens.useSaved = false;
+        DeskScreens.session.savedAnswers = false;
+        DeskScreens.askSuppliers();
+      });
+    }
+    if (!walk.dataset.bound) {
+      walk.dataset.bound = "1";
+      walk.addEventListener("click", () => {
+        DeskScreens.startWalkthrough();
+      });
+    }
   }
 
   static renderShortage() {
