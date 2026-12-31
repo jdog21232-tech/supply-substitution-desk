@@ -88,6 +88,7 @@ export const COPY = deepFreeze({
     ruleLow: e("desk.bars", "Covering less than 70% of the target is Low."),
     triggeredBy: e("desk.bars", "This bar: {bar}."),
     nextPlan: e("desk.bars", "Suggested next step: {plan}"),
+    seePlan: e("desk.bars", "See the plan for the suggested next step."),
   },
 
   "desk.scenarios": {
@@ -308,7 +309,13 @@ export const COPY = deepFreeze({
     packSize: e("desk.whyDetail", "Pack size"),
     packSizeValue: e("desk.whyDetail", "Box of {box}, {boxes} boxes per case"),
     usagePerDay: e("desk.whyDetail", "Usage per day"),
-    usageValue: e("desk.whyDetail", "{n} per day"),
+    usageValue: e("desk.whyDetail", "{n} {unit} per day ({boxes} boxes)"),
+    usageValueOne: e("desk.whyDetail", "{n} {unit} per day (1 box)"),
+    unitGloves: e("desk.whyDetail", "gloves"),
+    unitKits: e("desk.whyDetail", "kits"),
+    unitSyringes: e("desk.whyDetail", "syringes"),
+    unitMasks: e("desk.whyDetail", "masks"),
+    unitDressings: e("desk.whyDetail", "dressings"),
     listedAlternate: e("desk.whyDetail", "Listed alternate (passed the spec check)"),
     listedAlternateValue: e("desk.whyDetail", "{item} {name}"),
     noAlternate: e("desk.whyDetail", "No listed item passed the spec check."),

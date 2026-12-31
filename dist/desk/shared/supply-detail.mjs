@@ -29,16 +29,17 @@ function listedForRequest(request, catalogs) {
  * :return: Product detail.
  */
 export function productDetail(request, catalogs) {
-  const listed = listedForRequest(request, catalogs);
-  const alternate = listed.find((item) => gateItem(request, item).result !== "blocked") || null;
+  const alternates = listedForRequest(request, catalogs)
+    .filter((item) => gateItem(request, item).result !== "blocked")
+    .map((item) => ({ itemId: item.itemId, name: item.name }));
   return {
     name: request.name,
-    itemId: alternate ? alternate.itemId : "",
+    itemId: request.itemNumber || "",
     eachesPerBox: request.eachesPerBox,
     boxesPerCase: request.boxesPerCase,
     dailyUseEaches: request.dailyUseEaches,
-    alternateId: alternate ? alternate.itemId : "",
-    alternateName: alternate ? alternate.name : "",
+    category: request.spec.category,
+    alternates,
   };
 }
 

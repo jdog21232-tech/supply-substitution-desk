@@ -39,9 +39,13 @@ test("internal sites, transfer confirmation, and critical dialog use sample data
   const text = await dialog.innerText();
   assert.match(text, /Product/);
   assert.match(text, /Blue nitrile exam glove, size M/);
-  assert.match(text, /A-101/);
+  assert.match(text, /H-101/);
   assert.match(text, /Box of 100, 10 boxes per case/);
-  assert.match(text, /1000 per day/);
+  assert.match(text, /1,000 gloves per day \(10 boxes\)/);
+  assert.match(text, /A-101/);
+  assert.match(text, /C-101/);
+  assert.equal(text.includes("No plan reaches the target"), false);
+  assert.match(text, /Hold A-101 x 5 cases at Supplier A and C-101 x 3 cases at Supplier C/);
   assert.match(text, /Listed alternate \(passed the spec check\)/);
   assert.match(text, /Suppliers that list it/);
   assert.match(text, /B-101/);

@@ -10,7 +10,8 @@ import { buildRequestText } from "./shared/request.mjs";
 import { quoteCardModel, showConsentCard } from "./consent.js";
 import { askSupplier } from "./registry.js";
 import { ActionBridgeClient } from "./runtime/action-transport.js";
-import { SiteActions } from "./site-actions.js";
+import { SiteActions, buildPlanSummary } from "./site-actions.js";
+import { QuoteStore } from "./quotes.js";
 import { barRule, barStatus, meterMarkup, statusWord } from "./shared/bars.mjs";
 import { bindWhyDialog } from "./shared/why-dialog.mjs";
 import { inHouseCover } from "./shared/inhouse.mjs";
@@ -72,6 +73,10 @@ const PRESETS = {
     usualPriceCentsPerCase: 8400,
   },
 };
+
+function formatCount(value) {
+  return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
 
 function copyText(entry) {
   return entry && entry.text ? entry.text : "";
@@ -189,8 +194,24 @@ export class DeskScreens {
   }
 
   static nextStepText() {
-    const summary = SiteActions.readComparison().planSummary;
+    const summary = DeskScreens.computedPlanSummary();
+    if (!summary) return copyText(COPY["desk.bars"].seePlan);
     return fill(copyText(COPY["desk.bars"].nextPlan), { plan: summary });
+  }
+
+  static computedPlanSummary() {
+    const session = DeskScreens.session;
+    const quoted = session && session.store && session.store.usableItems().length > 0;
+    if (quoted) return SiteActions.readComparison().planSummary;
+    if (!DeskScreens.catalogs || !session) return "";
+    const store = new QuoteStore();
+    for (const letter of ["a", "b", "c"]) {
+      const catalog = DeskScreens.catalogs[letter];
+      if (!catalog) return "";
+      store.keep(letter, quoteBySpec(session.request.spec, catalog), session.request.spec);
+    }
+    const decisions = store.decisions({ request: session.request, scenario: session.scenario });
+    return buildPlanSummary(decisions.plan);
   }
 
   static bindScenarioPicker() {
@@ -220,6 +241,7 @@ export class DeskScreens {
         boxesPerCase: example.boxesPerCase,
       };
       DeskScreens.productName = example.name;
+      DeskScreens.productNumber = example.itemNumber;
       session.scenario = {
         onHandEaches: example.onHandEaches,
         dailyUseEaches: example.dailyUseEaches,
@@ -249,6 +271,7 @@ export class DeskScreens {
     const session = DeskScreens.session;
     session.size = size;
     DeskScreens.productName = size === "L" ? "Blue nitrile exam glove, size L" : "Blue nitrile exam glove, size M";
+    DeskScreens.productNumber = size === "L" ? "H-201" : "H-101";
     session.spec = { ...preset.spec };
     session.request = {
       spec: { ...preset.spec },
@@ -916,6 +939,7 @@ export class DeskScreens {
       eachesPerBox: session.request.eachesPerBox,
       boxesPerCase: session.request.boxesPerCase,
       name: DeskScreens.productName,
+      itemNumber: DeskScreens.productNumber,
       dailyUseEaches: session.scenario.dailyUseEaches,
     };
   }
@@ -928,16 +952,29 @@ export class DeskScreens {
     const rows = supplierRows(request, DeskScreens.catalogs);
     const wrap = document.createElement("div");
     wrap.className = "why-extra";
-    const alternate = product.alternateId
-      ? fill(copyText(copy.listedAlternateValue), { item: product.alternateId, name: product.alternateName })
+    const alternate = product.alternates.length
+      ? product.alternates.map((item) => fill(copyText(copy.listedAlternateValue), { item: item.itemId, name: item.name })).join("; ")
       : copyText(copy.noAlternate);
+    const boxes = product.eachesPerBox > 0 ? product.dailyUseEaches / product.eachesPerBox : 0;
+    const unitKey = {
+      exam_glove: "unitGloves",
+      iv_start_kit: "unitKits",
+      saline_flush: "unitSyringes",
+      surgical_mask: "unitMasks",
+      wound_dressing: "unitDressings",
+    }[product.category] || "unitGloves";
+    const usage = fill(copyText(countEntry(copy.usageValue, copy.usageValueOne, boxes)), {
+      n: formatCount(product.dailyUseEaches),
+      unit: copyText(copy[unitKey]),
+      boxes: formatCount(boxes),
+    });
     wrap.innerHTML = `
       <h3>${copyText(copy.productHeading)}</h3>
       <dl class="product-block">
         <div><dt>${copyText(copy.itemName)}</dt><dd>${escapeHtml(product.name || "")}</dd></div>
         <div><dt>${copyText(copy.itemNumber)}</dt><dd>${escapeHtml(product.itemId)}</dd></div>
         <div><dt>${copyText(copy.packSize)}</dt><dd>${fill(copyText(copy.packSizeValue), { box: product.eachesPerBox, boxes: product.boxesPerCase })}</dd></div>
-        <div><dt>${copyText(copy.usagePerDay)}</dt><dd>${fill(copyText(copy.usageValue), { n: product.dailyUseEaches })}</dd></div>
+        <div><dt>${copyText(copy.usagePerDay)}</dt><dd>${usage}</dd></div>
         <div><dt>${copyText(copy.listedAlternate)}</dt><dd>${escapeHtml(alternate)}</dd></div>
       </dl>
       <h3>${copyText(copy.suppliersHeading)}</h3>

@@ -4,6 +4,7 @@
     "M": {
       "size": "M",
       "regularItem": {
+        "itemNumber": "H-101",
         "name": "Blue nitrile exam glove, size M",
         "spec": {
           "category": "exam_glove",
@@ -36,6 +37,7 @@
     "L": {
       "size": "L",
       "regularItem": {
+        "itemNumber": "H-201",
         "name": "Blue nitrile exam glove, size L",
         "spec": {
           "category": "exam_glove",
@@ -74,6 +76,7 @@
     },
     {
       "id": "iv",
+      "itemNumber": "H-301",
       "name": "Sample IV start kit, standard",
       "labelKey": "ivStartKit",
       "headingKey": "ivHeading",
@@ -99,6 +102,7 @@
     },
     {
       "id": "saline",
+      "itemNumber": "H-401",
       "name": "Sample saline flush syringe, 10 ml",
       "labelKey": "salineFlush",
       "headingKey": "salineHeading",
@@ -124,6 +128,7 @@
     },
     {
       "id": "masks",
+      "itemNumber": "H-501",
       "name": "Sample surgical mask, standard",
       "labelKey": "surgicalMask",
       "headingKey": "maskHeading",
@@ -149,6 +154,7 @@
     },
     {
       "id": "wound",
+      "itemNumber": "H-601",
       "name": "Sample foam wound dressing, 10 cm",
       "labelKey": "woundDressing",
       "headingKey": "woundHeading",
