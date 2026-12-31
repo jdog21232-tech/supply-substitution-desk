@@ -451,7 +451,34 @@ th, td {
 .supplier-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .supplier-card { cursor: pointer; }
 .recommendation { margin: 0 0 16px; padding: 16px; border: 1px solid var(--jg-border); border-radius: var(--jg-r); background: var(--jg-solid-2); }
-.day-strip-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.timeline-bar-wrap { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.today-flag, .target-flag { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.target-flag { background: #143d2b; color: #ffffff; border-radius: 4px 10px 10px 4px; padding: 4px 8px; }
+.day-ticks { display: flex; justify-content: space-between; margin: 4px 72px 0; font-size: 10px; color: var(--jg-muted); }
+.day-supplier-a { background: #143d2b; color: #ffffff; }
+.day-supplier-b { background: #1f6b4a; color: #ffffff; }
+.day-supplier-c { background: #0f6e6b; color: #ffffff; }
+.label-chip { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--jg-border); border-radius: 8px; padding: 2px 8px; margin: 2px; font-size: 0.85rem; }
+.label-chip span { color: var(--jg-muted); font-weight: 700; }
+.mini-bar span.bar-ok { background: #1f6b4a; }
+.mini-bar span.bar-low { background: #9a3412; }
+.mini-bar span.bar-critical { background: #9f1239; }
+#consent-dialog { width: min(560px, calc(100% - 32px)); max-height: 96vh; overflow: auto; }
+#consent-dialog .consent-sent { gap: 4px 12px; }
+#consent-dialog .ns-consent { background: transparent; border: 0; padding: 0; margin: 0; }
+#consent-dialog .ns-consent-title { font-size: 1.5rem; margin: 8px 0; }
+#consent-dialog .consent-sent { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin: 8px 0; }
+#consent-dialog .consent-sent dt { display: inline-block; background: var(--jg-solid-2); border-radius: 999px; padding: 2px 8px; font-weight: 700; }
+#consent-dialog .consent-sent dd { margin: 2px 0 0; }
+#consent-dialog .ns-consent-actions { display: flex; gap: 8px; margin-top: 16px; }
+#consent-dialog .ns-consent-actions button { min-height: 44px; min-width: 120px; padding: 10px 18px; }
+#consent-dialog button[data-d="decline"] { background: transparent; color: var(--jg-ink); border: 1px solid var(--jg-accent); }
+@media (max-width: 520px) {
+  #consent-dialog .consent-sent { grid-template-columns: 1fr; }
+  .timeline-bar-wrap { grid-template-columns: 1fr; }
+  .day-ticks { margin: 4px 0 0; }
+}
 .day-cell { min-width: 28px; min-height: 28px; display: grid; place-items: center; border-radius: 6px; font-size: 12px; }
 .day-onhand { background: #1f6b4a; color: #ffffff; }
 .day-inhouse { background: #8cc2a6; color: #0a0f0c; }
@@ -508,9 +535,7 @@ th, td {
 .consent-dots { display: flex; gap: 6px; margin-bottom: 8px; }
 .consent-dots span { width: 10px; height: 10px; border-radius: 999px; background: var(--jg-border); }
 .consent-dots span.on { background: #1f6b4a; }
-#consent-dialog { width: min(560px, calc(100% - 32px)); }
-#consent-dialog .ns-consent-title { font-size: 1.4rem; }
-#consent-dialog button[data-d="allow"] { min-height: 48px; padding: 12px 22px; }
+#consent-dialog button[data-d="allow"] { background: var(--jg-gold); color: #0a0f0c; min-height: 44px; }
 body[data-supplier="a"] .site-header { background: #143d2b; }
 body[data-supplier="b"] .site-header { background: #1a4d38; }
 body[data-supplier="c"] .site-header { background: #0f3326; }
@@ -537,7 +562,7 @@ body[data-supplier="c"] .site-header { background: #0f3326; }
 .timeline { display: grid; gap: 10px; }
 .timeline[hidden] { display: none; }
 .source-bar { display: flex; gap: 4px; margin: 8px 0; }
-.source-seg { min-height: 32px; border-radius: 8px; padding: 6px 8px; font-size: 12px; font-weight: 700; overflow: hidden; }
+.source-seg { min-height: 32px; border-radius: 8px; padding: 6px 8px; font-size: 12px; font-weight: 700; overflow: hidden; white-space: nowrap; }
 .quote-time { white-space: nowrap; }
 .table-wrap td .chip { max-width: 100%; white-space: normal; }
 @media (max-width: 720px) {

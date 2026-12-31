@@ -120,6 +120,30 @@ function barWords() {
   };
 }
 
+function whyStatusLine(label, valueText, targetText, statusText, rule, daysLeft) {
+  const bars = COPY["desk.bars"];
+  const ruleShort = rule === "daysCritical"
+    ? copyText(bars.whyRuleDays)
+    : rule === "coverageLow"
+      ? copyText(bars.whyRuleLow)
+      : copyText(bars.whyRuleCritical);
+  if (daysLeft) {
+    const days = String(valueText).match(/\d+/);
+    return fill(copyText(bars.whyStatusDays), {
+      days: days ? days[0] : valueText,
+      target: targetText,
+      status: statusText,
+      rule: ruleShort,
+    });
+  }
+  return fill(copyText(bars.whyStatusBar), {
+    bar: label,
+    value: valueText,
+    status: statusText,
+    rule: ruleShort,
+  });
+}
+
 function ruleText(rule) {
   const bars = COPY["desk.bars"];
   if (rule === "daysCritical") return copyText(bars.ruleDays);
@@ -148,6 +172,8 @@ function deskMeter({ label, valueText, value, target, start = 0, end, daysLeft =
       value: fill(copyText(COPY["desk.bars"].valueVsTarget), { value: valueText, day: targetText }),
       target: "",
       rule: ruleText(rule),
+      statusWord: statusText,
+      statusLine: whyStatusLine(label, valueText, targetText, statusText, rule, daysLeft),
     },
   });
 }
@@ -1082,7 +1108,7 @@ export class DeskScreens {
       <p class="supplier-title"><b>${escapeHtml(row.supplierName)}</b> <span class="item-code">${escapeHtml(row.itemId)}</span></p>
       <div class="mini-bar" aria-hidden="true"><span style="width:${width}%"></span></div>
       <p>${fill(copyText(countEntry(copy.casesAvailable, copy.casesAvailableOne, row.casesAvailable)), { n: row.casesAvailable })}</p>
-      <p><span class="chip">${fill(copyText(copy.readyDay), { day: row.arrivalDays })}</span> <span class="chip">${fill(copyText(copy.priceSlash), { price: moneyFromCents(row.priceCentsPerCase) })}</span></p>
+      <p><span class="label-chip"><span>${copyText(copy.readyLabel)}</span> ${row.arrivalDays}</span> <span class="label-chip"><span>${copyText(copy.priceLabel)}</span> ${fill(copyText(copy.priceSlash), { price: moneyFromCents(row.priceCentsPerCase) })}</span></p>
       <p>${status}</p>
       <button type="button" class="ghost" data-ask-supplier="${escapeHtml(row.supplierName)}">${copyText(copy.askAssistant)}</button>
     </article>`;
@@ -1178,11 +1204,6 @@ export class DeskScreens {
         end: target,
       });
     }
-    const cells = [];
-    for (let day = 1; day <= target; day += 1) {
-      const span = spans.find((row) => day >= row.start && day <= row.end) || { kind: "gap", label: copyText(copy.sourceGap) };
-      cells.push(`<span class="day-cell day-${span.kind}" title="${escapeHtml(span.label)}">${day}</span>`);
-    }
     const labels = spans.filter((span) => span.end >= span.start && span.start <= target).map((span) => {
       const end = Math.min(span.end, target);
       if (span.kind === "onhand") return fill(copyText(copy.segmentOnHand), { start: span.start, end });
@@ -1194,17 +1215,33 @@ export class DeskScreens {
       const end = Math.min(span.end, target);
       const width = Math.max(1, end - span.start + 1);
       let text = copyText(copy.sourceGap);
+      let tone = span.kind;
       if (span.kind === "onhand") text = fill(copyText(copy.segmentOnHand), { start: span.start, end });
       else if (span.kind === "inhouse") text = fill(copyText(copy.segmentTransfer), { start: span.start, end });
-      else if (span.kind === "supplier") text = fill(copyText(copy.segmentSupplier), { item: span.label, start: span.start, end });
-      else text = `${copyText(copy.sourceGap)} d${span.start}-${end}`;
-      return `<span class="source-seg day-${span.kind}" style="flex:${width}">${escapeHtml(text)}</span>`;
+      else if (span.kind === "supplier") {
+        text = fill(copyText(copy.segmentSupplier), { item: span.label, start: span.start, end });
+        tone = String(span.label).startsWith("C-") ? "supplier-c" : String(span.label).startsWith("B-") ? "supplier-b" : "supplier-a";
+      } else text = `${copyText(copy.sourceGap)} d${span.start}-${end}`;
+      return `<span class="source-seg day-${tone}" style="flex:${width}">${escapeHtml(text)}</span>`;
     }).join("");
-    return `<p class="quiet">${copyText(copy.todayMarker)}</p>
+    const ticks = Array.from({ length: target }, (_, index) => `<span>${index + 1}</span>`).join("");
+    const legendBits = [
+      `<span class="swatch day-onhand"></span>${copyText(copy.sourceOnHand)}`,
+      `<span class="swatch day-inhouse"></span>${copyText(copy.sourceInHouse)}`,
+    ];
+    const supplierKinds = new Set(spans.filter((span) => span.kind === "supplier").map((span) => String(span.label)[0]));
+    if (supplierKinds.has("A")) legendBits.push(`<span class="swatch day-supplier-a"></span>${copyText(copy.sourceSupplierA)}`);
+    if (supplierKinds.has("B")) legendBits.push(`<span class="swatch day-supplier-b"></span>${copyText(copy.sourceSupplierB)}`);
+    if (supplierKinds.has("C")) legendBits.push(`<span class="swatch day-supplier-c"></span>${copyText(copy.sourceSupplierC)}`);
+    legendBits.push(`<span class="swatch day-gap"></span>${copyText(copy.sourceGap)}`);
+    return `<div class="timeline-bar-wrap">
+      <span class="today-flag">${copyText(copy.todayMarker)}</span>
       <div class="source-bar">${bands}</div>
-      <div class="day-strip-row">${cells.join("")}<span class="target-mark">${fill(copyText(copy.targetMarker), { day: target })}</span></div>
-      <p class="legend"><span class="swatch day-onhand"></span>${copyText(copy.sourceOnHand)} <span class="swatch day-inhouse"></span>${copyText(copy.sourceInHouse)} <span class="swatch day-supplier"></span>${copyText(copy.sourceSupplier)} <span class="swatch day-gap"></span>${copyText(copy.sourceGap)}</p>
-      <p class="quiet">${labels}</p>`;
+      <span class="target-flag">${fill(copyText(copy.targetMarker), { day: target })}</span>
+    </div>
+      <div class="day-ticks" aria-hidden="true">${ticks}</div>
+      <p class="legend">${legendBits.join(" ")}</p>
+      <p class="sr-only">${labels}</p>`;
   }
 
   static askAssistant(question) {

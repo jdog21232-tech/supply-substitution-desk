@@ -35,9 +35,9 @@ test("why dialog opens, closes with Escape and Close, and returns focus", async 
   await why.click();
   const dialog = page.locator("#why-dialog");
   assert.equal(await dialog.evaluate((node) => node.open), true);
-  assert.match(await dialog.innerText(), /4 days left/);
-  assert.match(await dialog.innerText(), /Target: covered through day 15/);
-  assert.match(await dialog.innerText(), /Covering less than 40% of the target is Critical/);
+  assert.match(await dialog.innerText(), /Days left: 4 of 15 target days/);
+  assert.match(await dialog.innerText(), /Critical: covering less than 40% of the target/);
+  assert.match(await dialog.innerText(), /Suggested next step:/);
   assert.equal(await dialog.evaluate((node) => node.contains(document.activeElement)), true);
   await page.keyboard.press("Escape");
   assert.equal(await dialog.evaluate((node) => node.open), false);

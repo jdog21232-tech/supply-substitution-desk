@@ -24,7 +24,7 @@ function itemDrawing(category, itemId) {
   if (String(itemId).includes("102") || String(itemId).startsWith("C-")) {
     return `<svg class="item-drawing" viewBox="0 0 88 64" aria-hidden="true"><rect x="18" y="10" width="52" height="44" rx="4" stroke="#1f6b4a" ${wobble}/><path d="M26 22h36M26 32h36M26 42h28" stroke="#143d2b" ${wobble}/><circle cx="62" cy="18" r="4" fill="#f2c14e"/></svg>`;
   }
-  return `<svg class="item-drawing" viewBox="0 0 88 64" aria-hidden="true"><path d="M30 50c-8-2-12-12-8-22 2-8 8-14 14-16 4 8 2 16-2 22 8-2 14 2 16 10-8 6-14 8-20 6z" stroke="#1f6b4a" ${wobble}/><path d="M40 18c2 6 1 12-2 16" stroke="#f2c14e" ${wobble}/><path d="M28 40c6 2 12 2 18-1" stroke="#143d2b" ${wobble}/></svg>`;
+  return `<svg class="item-drawing" viewBox="0 0 88 64" aria-hidden="true"><path d="M28 54c-2-10 0-18 4-24l2-16c1-4 5-4 6 0l1 14 3-18c1-4 5-4 6 1l1 17 3-16c1-4 5-3 5 1l0 16 3-12c1-3 5-2 4 2l-2 14c6 2 8 8 6 14-8 4-28 6-42 7z" stroke="#1f6b4a" ${wobble}/><path d="M30 36c-8 2-12 8-8 14" stroke="#143d2b" ${wobble}/><path d="M34 46h22" stroke="#f2c14e" ${wobble}/></svg>`;
 }
 
 function copyText(entry) {
@@ -200,15 +200,28 @@ export class CatalogPage {
     table.append(body);
     const cards = document.createElement("div");
     cards.className = "supplier-card-grid";
+    const cardStockTarget = Math.max(...items.map((item) => Number(item.casesAvailable) || 0), 1);
     cards.innerHTML = items.map((item) => {
       const eaches = casesToEaches(1, item.eachesPerBox, item.boxesPerCase);
+      const cases = Number(item.casesAvailable) || 0;
+      const status = barStatus(cases, cardStockTarget);
+      const width = Math.max(8, Math.round((cases / cardStockTarget) * 100));
+      const size = item.spec && (item.spec.size === "m" || item.spec.size === "l" || item.spec.size === "M" || item.spec.size === "L")
+        ? String(item.spec.size).toUpperCase()
+        : "";
+      const latex = item.spec && item.spec.latex ? valueLabel("latex", item.spec.latex) : "";
+      const drawing = item.spec.category === "exam_glove" && size
+        ? itemDrawing(item.spec.category, item.itemId).replace("</svg>", `<text x="68" y="58" font-size="14" font-weight="700" fill="#143d2b">${size}</text></svg>`)
+        : itemDrawing(item.spec.category, item.itemId);
       return `<article class="card item-card">
-        ${itemDrawing(item.spec.category, item.itemId)}
+        ${drawing}
         <p><b class="item-code">${item.itemId}</b></p>
         <p>${item.name}</p>
-        <p>${fill(copyText(countEntry(common.casesLeft, common.casesLeftOne, item.casesAvailable)), { n: item.casesAvailable })}</p>
-        <p>${moneyFromCents(item.priceCentsPerCase)} · ${formatCostPerEach(item.priceCentsPerCase, eaches)}</p>
-        <p>${fill(copyText(common.arrivesDay), { day: item.arrivalDays })}</p>
+        <div class="mini-bar" aria-hidden="true"><span class="bar-${status}" style="width:${width}%"></span></div>
+        <p>${fill(copyText(countEntry(common.casesLeft, common.casesLeftOne, cases)), { n: cases })}</p>
+        <p>${fill(copyText(common.priceLine), { price: moneyFromCents(item.priceCentsPerCase), each: formatCostPerEach(item.priceCentsPerCase, eaches) })}</p>
+        <p>${fill(copyText(common.readyDay), { day: item.arrivalDays })}</p>
+        ${latex ? `<p><span class="chip">${fill(copyText(common.specLatex), { value: latex })}</span></p>` : ""}
       </article>`;
     }).join("");
     root.replaceChildren(cards);

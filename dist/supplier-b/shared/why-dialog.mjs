@@ -16,19 +16,30 @@ export function bindWhyDialog(root, dialog, getNext = () => "", getExtra = () =>
     const button = event.target.closest("[data-why]");
     if (!button || !root.contains(button)) return;
     opener = button;
-    const lines = whyLines({
-      valueText: button.dataset.value || "",
-      targetText: button.dataset.target || "",
-      ruleText: button.dataset.rule || "",
-      barText: button.dataset.bar || "",
-      nextText: getNext() || button.dataset.next || "",
-    });
+    const nextText = getNext() || button.dataset.next || "";
+    const statusLine = button.dataset.statusLine || "";
+    const lines = statusLine
+      ? [statusLine, nextText].filter(Boolean)
+      : whyLines({
+        valueText: button.dataset.value || "",
+        targetText: button.dataset.target || "",
+        ruleText: button.dataset.rule || "",
+        barText: button.dataset.bar || "",
+        nextText,
+      });
     if (title) title.textContent = dialog.dataset.title || "";
     if (body) {
-      body.replaceChildren(...lines.map((line) => {
+      body.replaceChildren(...lines.map((line, index) => {
         const p = document.createElement("p");
-        p.textContent = line;
         p.className = "why-label";
+        if (index === 0 && statusLine) {
+          const chip = document.createElement("span");
+          chip.className = button.dataset.status === "low" ? "chip chip-diff" : "chip chip-blocked";
+          chip.textContent = button.dataset.statusWord || "";
+          p.append(chip, document.createTextNode(" " + line));
+        } else {
+          p.textContent = line;
+        }
         return p;
       }));
       const extra = getExtra();

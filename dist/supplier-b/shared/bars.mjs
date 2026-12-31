@@ -50,7 +50,7 @@ function escapeAttr(text) {
 
 function whyButton(status, whyLabel, detail) {
   if (status !== "low" && status !== "critical") return "";
-  return `<button type="button" class="bar-why" data-why="1" aria-label="${escapeAttr(whyLabel)}" data-bar="${escapeAttr(detail.bar)}" data-value="${escapeAttr(detail.value)}" data-target="${escapeAttr(detail.target)}" data-rule="${escapeAttr(detail.rule)}" data-status="${status}">Why?</button>`;
+  return `<button type="button" class="bar-why" data-why="1" aria-label="${escapeAttr(whyLabel)}" data-bar="${escapeAttr(detail.bar)}" data-value="${escapeAttr(detail.value)}" data-target="${escapeAttr(detail.target)}" data-rule="${escapeAttr(detail.rule)}" data-status="${status}" data-status-word="${escapeAttr(detail.statusWord || "")}" data-status-line="${escapeAttr(detail.statusLine || "")}">Why?</button>`;
 }
 
 export function meterMarkup({ label, valueText, status, statusText, ariaLabel, start = 0, end, target, whyLabel = "", detail = {} }) {
