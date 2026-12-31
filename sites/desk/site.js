@@ -185,6 +185,22 @@ if (typeof window !== "undefined") {
   } catch {
     DeskScreens.examples = [];
   }
+  DeskScreens.catalogs = {};
+  for (const letter of ["a", "b", "c"]) {
+    try {
+      const response = await fetch(new URL("./saved/" + letter + ".json", import.meta.url));
+      DeskScreens.catalogs[letter] = await response.json();
+    } catch {
+      DeskScreens.catalogs[letter] = { items: [] };
+    }
+  }
+  try {
+    const response = await fetch(new URL("./internal-sites.json", import.meta.url));
+    DeskScreens.internal = await response.json();
+  } catch {
+    DeskScreens.internal = { scenarios: {} };
+  }
+  DeskScreens.requestedTransfers = new Set();
   DeskScreens.scenarioId = "gloves";
   if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
     const local = { a: "http://localhost:8082/", b: "http://localhost:8083/", c: "http://localhost:8084/" };

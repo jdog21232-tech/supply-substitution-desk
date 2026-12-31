@@ -1,0 +1,30 @@
+{
+  "sampleLine": "Sample data. No patient data. This tool compares listed specifications. It does not decide clinical equivalence.",
+  "scenarios": {
+    "gloves": [
+      { "id": "gloves-north", "nameKey": "northCampus", "cases": 1, "transferHours": 6, "distanceMiles": 8 },
+      { "id": "gloves-central", "nameKey": "centralWarehouse", "cases": 2, "transferHours": 24, "distanceMiles": 22 },
+      { "id": "gloves-east", "nameKey": "eastStoreroom", "cases": 1, "transferHours": 48, "distanceMiles": 41 }
+    ],
+    "iv": [
+      { "id": "iv-north", "nameKey": "northCampus", "cases": 1, "transferHours": 8, "distanceMiles": 8 },
+      { "id": "iv-central", "nameKey": "centralWarehouse", "cases": 1, "transferHours": 24, "distanceMiles": 22 },
+      { "id": "iv-west", "nameKey": "westClinic", "cases": 1, "transferHours": 36, "distanceMiles": 35 }
+    ],
+    "saline": [
+      { "id": "saline-north", "nameKey": "northCampus", "cases": 2, "transferHours": 6, "distanceMiles": 8 },
+      { "id": "saline-central", "nameKey": "centralWarehouse", "cases": 3, "transferHours": 24, "distanceMiles": 22 },
+      { "id": "saline-east", "nameKey": "eastStoreroom", "cases": 1, "transferHours": 48, "distanceMiles": 41 }
+    ],
+    "masks": [
+      { "id": "masks-north", "nameKey": "northCampus", "cases": 4, "transferHours": 8, "distanceMiles": 6 },
+      { "id": "masks-central", "nameKey": "centralWarehouse", "cases": 1, "transferHours": 24, "distanceMiles": 18 },
+      { "id": "masks-west", "nameKey": "westClinic", "cases": 2, "transferHours": 48, "distanceMiles": 30 }
+    ],
+    "wound": [
+      { "id": "wound-north", "nameKey": "northCampus", "cases": 2, "transferHours": 8, "distanceMiles": 8 },
+      { "id": "wound-central", "nameKey": "centralWarehouse", "cases": 3, "transferHours": 24, "distanceMiles": 22 },
+      { "id": "wound-east", "nameKey": "eastStoreroom", "cases": 1, "transferHours": 36, "distanceMiles": 41 }
+    ]
+  }
+}

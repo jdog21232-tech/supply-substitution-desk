@@ -435,6 +435,7 @@ How to work:
     await cp(path.join(ROOT, "sites", "desk"), deskDest, { recursive: true });
     await Assemble.copyRuntimeAndShared(deskDest);
     await Assemble.copyIfPresent(path.join(ROOT, "data", "scenarios.json"), path.join(deskDest, "scenarios.json"));
+    await Assemble.copyIfPresent(path.join(ROOT, "data", "internal-sites.json"), path.join(deskDest, "internal-sites.json"));
     await mkdir(path.join(deskDest, "saved"), { recursive: true });
     for (const letter of ["a", "b", "c"]) {
       await Assemble.copyIfPresent(

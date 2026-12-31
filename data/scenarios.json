@@ -74,6 +74,7 @@
     },
     {
       "id": "iv",
+      "name": "Sample IV start kit, standard",
       "labelKey": "ivStartKit",
       "headingKey": "ivHeading",
       "regularKey": "ivRegular",
@@ -98,6 +99,7 @@
     },
     {
       "id": "saline",
+      "name": "Sample saline flush syringe, 10 ml",
       "labelKey": "salineFlush",
       "headingKey": "salineHeading",
       "regularKey": "salineRegular",
@@ -122,6 +124,7 @@
     },
     {
       "id": "masks",
+      "name": "Sample surgical mask, standard",
       "labelKey": "surgicalMask",
       "headingKey": "maskHeading",
       "regularKey": "maskRegular",
@@ -146,6 +149,7 @@
     },
     {
       "id": "wound",
+      "name": "Sample foam wound dressing, 10 cm",
       "labelKey": "woundDressing",
       "headingKey": "woundHeading",
       "regularKey": "woundRegular",

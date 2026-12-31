@@ -13,6 +13,8 @@ import { ActionBridgeClient } from "./runtime/action-transport.js";
 import { SiteActions } from "./site-actions.js";
 import { barRule, barStatus, meterMarkup, statusWord } from "./shared/bars.mjs";
 import { bindWhyDialog } from "./shared/why-dialog.mjs";
+import { inHouseCover } from "./shared/inhouse.mjs";
+import { productDetail, supplierRows } from "./shared/supply-detail.mjs";
 
 function escapeHtml(text) {
   return String(text)
@@ -177,7 +179,13 @@ export class DeskScreens {
     DeskScreens.applyPreset("M");
     DeskScreens.renderAll();
     DeskScreens.bindScenarioPicker();
-    bindWhyDialog(document.body, document.querySelector("#why-dialog"), () => DeskScreens.nextStepText());
+    bindWhyDialog(
+      document.body,
+      document.querySelector("#why-dialog"),
+      () => DeskScreens.nextStepText(),
+      () => DeskScreens.whyExtra(),
+    );
+    DeskScreens.bindTransferDialog();
   }
 
   static nextStepText() {
@@ -211,6 +219,7 @@ export class DeskScreens {
         eachesPerBox: example.eachesPerBox,
         boxesPerCase: example.boxesPerCase,
       };
+      DeskScreens.productName = example.name;
       session.scenario = {
         onHandEaches: example.onHandEaches,
         dailyUseEaches: example.dailyUseEaches,
@@ -228,6 +237,7 @@ export class DeskScreens {
     session.store.raw.clear();
     session.store.state.clear();
     session.store.log = [];
+    DeskScreens.requestedTransfers = new Set();
     DeskScreens.useSaved = false;
     session.savedAnswers = false;
     document.querySelector("#consent-root")?.replaceChildren();
@@ -238,6 +248,7 @@ export class DeskScreens {
     const preset = PRESETS[size];
     const session = DeskScreens.session;
     session.size = size;
+    DeskScreens.productName = size === "L" ? "Blue nitrile exam glove, size L" : "Blue nitrile exam glove, size M";
     session.spec = { ...preset.spec };
     session.request = {
       spec: { ...preset.spec },
@@ -266,6 +277,7 @@ export class DeskScreens {
     }
     DeskScreens.renderBlock();
     DeskScreens.renderShortage();
+    DeskScreens.renderInternal();
     DeskScreens.renderResults();
     DeskScreens.renderPlan();
     DeskScreens.renderHolds();
@@ -705,6 +717,8 @@ export class DeskScreens {
     })).join(", ");
     root.innerHTML = `
       <h2 id="plan-heading">${copyText(planCopy.heading)}</h2>
+      ${DeskScreens.inHouseCard()}
+      ${DeskScreens.inHouseCoverResult()?.coversTarget ? `<p class="quiet">${copyText(planCopy.supplierAlternative)}</p>` : ""}
       <p class="plan-headline" id="plan-headline">${escapeHtml(headline)}</p>
       <h3>${copyText(planCopy.timelineHeading)}</h3>
       <div class="timeline">
@@ -892,6 +906,171 @@ export class DeskScreens {
     DeskScreens.renderAll();
     DeskScreens.walkStep = 1;
     DeskScreens.showWalkthroughStep();
+  }
+
+  static requestContext() {
+    const session = DeskScreens.session;
+    return {
+      spec: session.request.spec,
+      color: session.request.color,
+      eachesPerBox: session.request.eachesPerBox,
+      boxesPerCase: session.request.boxesPerCase,
+      name: DeskScreens.productName,
+      dailyUseEaches: session.scenario.dailyUseEaches,
+    };
+  }
+
+  static whyExtra() {
+    if (!DeskScreens.catalogs) return null;
+    const copy = COPY["desk.whyDetail"];
+    const request = DeskScreens.requestContext();
+    const product = productDetail(request, DeskScreens.catalogs);
+    const rows = supplierRows(request, DeskScreens.catalogs);
+    const wrap = document.createElement("div");
+    wrap.className = "why-extra";
+    const alternate = product.alternateId
+      ? fill(copyText(copy.listedAlternateValue), { item: product.alternateId, name: product.alternateName })
+      : copyText(copy.noAlternate);
+    wrap.innerHTML = `
+      <h3>${copyText(copy.productHeading)}</h3>
+      <dl class="product-block">
+        <div><dt>${copyText(copy.itemName)}</dt><dd>${escapeHtml(product.name || "")}</dd></div>
+        <div><dt>${copyText(copy.itemNumber)}</dt><dd>${escapeHtml(product.itemId)}</dd></div>
+        <div><dt>${copyText(copy.packSize)}</dt><dd>${fill(copyText(copy.packSizeValue), { box: product.eachesPerBox, boxes: product.boxesPerCase })}</dd></div>
+        <div><dt>${copyText(copy.usagePerDay)}</dt><dd>${fill(copyText(copy.usageValue), { n: product.dailyUseEaches })}</dd></div>
+        <div><dt>${copyText(copy.listedAlternate)}</dt><dd>${escapeHtml(alternate)}</dd></div>
+      </dl>
+      <h3>${copyText(copy.suppliersHeading)}</h3>
+      <table class="supply-table">
+        <thead><tr>
+          <th>${copyText(copy.colSupplier)}</th>
+          <th>${copyText(copy.colItem)}</th>
+          <th>${copyText(copy.colCases)}</th>
+          <th>${copyText(copy.colReady)}</th>
+          <th>${copyText(copy.colPrice)}</th>
+          <th>${copyText(copy.colStatus)}</th>
+        </tr></thead>
+        <tbody>
+          ${rows.map((row) => `<tr>
+            <td data-label="${copyText(copy.colSupplier)}">${escapeHtml(row.supplierName)}</td>
+            <td data-label="${copyText(copy.colItem)}">${escapeHtml(row.itemId)}</td>
+            <td data-label="${copyText(copy.colCases)}">${row.casesAvailable}</td>
+            <td data-label="${copyText(copy.colReady)}">${fill(copyText(copy.readyDay), { day: row.arrivalDays })}</td>
+            <td data-label="${copyText(copy.colPrice)}">${fill(copyText(copy.pricePerCase), { price: moneyFromCents(row.priceCentsPerCase) })}</td>
+            <td data-label="${copyText(copy.colStatus)}">${row.blocked ? fill(copyText(copy.blocked), { reason: escapeHtml(row.blockReason) }) : copyText(copy.listsIt)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>`;
+    return wrap;
+  }
+
+  static internalSites() {
+    const id = DeskScreens.scenarioId || "gloves";
+    return (DeskScreens.internal && DeskScreens.internal.scenarios[id]) || [];
+  }
+
+  static transferLabel(hours) {
+    const copy = COPY["desk.internal"];
+    if (hours < 24) return fill(copyText(copy.transferHours), { n: hours });
+    const days = Math.ceil(hours / 24);
+    return fill(copyText(countEntry(copy.transferDays, copy.transferDayOne, days)), { n: days });
+  }
+
+  static renderInternal() {
+    const root = document.querySelector("#screen-internal");
+    if (!root) return;
+    const copy = COPY["desk.internal"];
+    const requested = DeskScreens.requestedTransfers || new Set();
+    root.innerHTML = `
+      <h2 id="internal-heading">${copyText(copy.heading)}</h2>
+      <p class="sample-label">${copyText(copy.sampleLabel)}</p>
+      <div class="internal-grid">
+        ${DeskScreens.internalSites().map((site) => {
+          const done = requested.has(site.id);
+          return `<article class="card" data-internal-site="${site.id}">
+            <p><b>${copyText(copy[site.nameKey])}</b></p>
+            <p>${fill(copyText(countEntry(copy.qty, copy.qtyOne, site.cases)), { n: site.cases })}</p>
+            <p>${DeskScreens.transferLabel(site.transferHours)}</p>
+            <p>${fill(copyText(copy.distance), { n: site.distanceMiles })}</p>
+            ${done
+              ? `<p class="quiet">${copyText(copy.requested)}</p>`
+              : `<button type="button" class="ghost" data-transfer="${site.id}">${copyText(copy.requestTransfer)}</button>`}
+          </article>`;
+        }).join("")}
+      </div>`;
+    root.querySelectorAll("[data-transfer]").forEach((button) => {
+      button.addEventListener("click", () => DeskScreens.openTransfer(button.dataset.transfer));
+    });
+  }
+
+  static bindTransferDialog() {
+    const dialog = document.querySelector("#transfer-dialog");
+    if (!dialog || dialog.dataset.bound === "1") return;
+    dialog.dataset.bound = "1";
+    const close = dialog.querySelector("[data-transfer-close]");
+    close?.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      const opener = DeskScreens.transferOpener;
+      DeskScreens.renderInternal();
+      const siteId = opener && opener.dataset ? opener.dataset.transfer : "";
+      const again = siteId ? document.querySelector(`[data-internal-site="${siteId}"]`) : null;
+      if (again) again.setAttribute("tabindex", "-1");
+      (again || opener)?.focus();
+    });
+  }
+
+  static openTransfer(siteId) {
+    const dialog = document.querySelector("#transfer-dialog");
+    const copy = COPY["desk.internal"];
+    DeskScreens.transferOpener = document.querySelector(`[data-transfer="${siteId}"]`);
+    dialog.querySelector("[data-transfer-title]").textContent = copyText(copy.confirmTitle);
+    dialog.querySelector("[data-transfer-body]").textContent = copyText(copy.confirmBody);
+    dialog.querySelector("[data-transfer-close]").textContent = copyText(copy.confirmClose);
+    if (!DeskScreens.requestedTransfers) DeskScreens.requestedTransfers = new Set();
+    DeskScreens.requestedTransfers.add(siteId);
+    DeskScreens.renderInternal();
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open", "");
+    dialog.querySelector("[data-transfer-close]")?.focus();
+  }
+
+  static inHouseCoverResult() {
+    const session = DeskScreens.session;
+    const sites = DeskScreens.internalSites();
+    if (!sites.length) return null;
+    return inHouseCover({
+      sites,
+      scenario: {
+        onHandEaches: session.scenario.onHandEaches,
+        dailyUseEaches: session.scenario.dailyUseEaches,
+        targetDay: session.scenario.targetDay,
+        eachesPerBox: session.request.eachesPerBox,
+        boxesPerCase: session.request.boxesPerCase,
+      },
+    });
+  }
+
+  static inHouseCard() {
+    const copy = COPY["desk.plan"];
+    const internal = COPY["desk.internal"];
+    const cover = DeskScreens.inHouseCoverResult();
+    if (!cover) return "";
+    const site = copyText(internal[cover.nameKey]);
+    let line = copyText(copy.inHouseFull);
+    if (!cover.coversTarget && cover.gap > 0) {
+      line = fill(copyText(copy.inHouseGap), { site });
+    } else if (!cover.coversTarget) {
+      line = fill(copyText(countEntry(copy.inHousePartial, copy.inHousePartialOne, cover.cases)), {
+        cases: cover.cases,
+        site,
+        day: cover.reachDay,
+      });
+    }
+    return `<article class="card" id="inhouse-card"><h3>${copyText(copy.inHouseHeading)}</h3><p>${line}</p></article>`;
   }
 }
 

@@ -269,6 +269,15 @@ a { color: var(--jg-accent); }
 }
 @media (max-width: 720px) {
   .hero { grid-template-columns: 1fr; }
+  .supply-table thead { display: none; }
+  .supply-table, .supply-table tbody, .supply-table tr, .supply-table td { display: block; width: 100%; }
+  .supply-table tr { padding: 10px 0; border-bottom: 1px solid var(--jg-border); }
+  .supply-table td { border: 0; padding: 2px 0; }
+  .supply-table td::before {
+    content: attr(data-label);
+    display: block;
+    font-weight: 700;
+  }
 }
 
 .screen, .panel {
@@ -419,14 +428,36 @@ th, td {
   border-color: #8cc2a6;
 }
 .why-dialog {
-  max-width: 520px;
+  max-width: 720px;
   width: calc(100% - 32px);
+  max-height: min(80vh, 760px);
+  overflow: auto;
   border: 1px solid var(--jg-border);
   border-radius: var(--jg-r);
   padding: 24px;
   background: var(--jg-solid);
   color: var(--jg-ink);
   box-shadow: var(--jg-shadow);
+}
+.why-extra h3 { margin-top: 16px; }
+.product-block { display: grid; gap: 8px; margin: 0 0 12px; }
+.product-block div { display: grid; gap: 2px; }
+.product-block dt { font-weight: 700; }
+.product-block dd { margin: 0; }
+.supply-table { width: 100%; border-collapse: collapse; }
+.supply-table th, .supply-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--jg-border); vertical-align: top; }
+.internal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.sample-label { font-weight: 700; }
+#screen-internal { min-height: 220px; }
+#transfer-dialog [data-transfer-close] {
+  background: #ffffff;
+  color: #1f6b4a;
+  border: 1px solid #1f6b4a;
+}
+:root[data-theme="dark"] #transfer-dialog [data-transfer-close] {
+  background: #11261c;
+  color: #8cc2a6;
+  border-color: #8cc2a6;
 }
 .why-dialog::backdrop { background: rgba(10, 15, 12, 0.55); }
 .timeline { display: grid; gap: 10px; }

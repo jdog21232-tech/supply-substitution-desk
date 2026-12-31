@@ -4,7 +4,7 @@ export function whyLines({ valueText, targetText, ruleText, barText, nextText })
   return [valueText, ruleText, barText, nextText].filter(Boolean);
 }
 
-export function bindWhyDialog(root, dialog, getNext = () => "") {
+export function bindWhyDialog(root, dialog, getNext = () => "", getExtra = () => null) {
   if (!root || !dialog || dialog.dataset.bound === "1") return;
   dialog.dataset.bound = "1";
   let opener = null;
@@ -30,6 +30,8 @@ export function bindWhyDialog(root, dialog, getNext = () => "") {
         p.textContent = line;
         return p;
       }));
+      const extra = getExtra();
+      if (extra) body.append(extra);
     }
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
