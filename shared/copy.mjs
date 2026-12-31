@@ -427,6 +427,9 @@ export const COPY = deepFreeze({
     notesColumn: e("desk.v5", "Notes"),
     comparedFields: e("desk.v5", "Compared fields"),
     supplierGraphic: e("desk.v5", "Sample item drawing"),
+    bestPassing: e("desk.v5", "Best passing option"),
+    blockedCount: e("desk.v5", "{n} blocked"),
+    blockedCountOne: e("desk.v5", "1 blocked"),
   },
 
   // ---------- Screen 6: hold window on the supplier's site ----------

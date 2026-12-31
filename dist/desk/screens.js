@@ -353,16 +353,19 @@ export class DeskScreens {
           ${DeskScreens.regularItemDetail()}
           <p class="latex-chip">${copyText(reasons.fields.latex)}: ${copyText(reasons.values.latex.not_made_with_latex)}</p>
         </article>
-        <div class="card days-card">
-          <div class="timeline">${deskMeter({
-            label: copyText(COPY["desk.shortage"].daysLeft),
-            valueText: daysLeftValue(Math.floor(DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches)),
-            value: DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches,
-            target: DeskScreens.session.scenario.targetDay,
-            end: DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches,
-            daysLeft: true,
-            targetText: String(DeskScreens.session.scenario.targetDay),
-          })}</div>
+        <div class="desk-side">
+          <div class="card days-card">
+            <div class="timeline">${deskMeter({
+              label: copyText(COPY["desk.shortage"].daysLeft),
+              valueText: daysLeftValue(Math.floor(DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches)),
+              value: DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches,
+              target: DeskScreens.session.scenario.targetDay,
+              end: DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches,
+              daysLeft: true,
+              targetText: String(DeskScreens.session.scenario.targetDay),
+            })}</div>
+          </div>
+          ${DeskScreens.sideSummary()}
         </div>
       </div>
       <h3>${copyText(COPY["desk.v5"].suppliersHeading)}</h3>
@@ -1112,6 +1115,26 @@ export class DeskScreens {
     });
   }
 
+  static sideSummary() {
+    if (!DeskScreens.catalogs) return "";
+    const copy = COPY["desk.v5"];
+    const rows = supplierRows(DeskScreens.requestContext(), DeskScreens.catalogs);
+    const passing = rows.filter((row) => !row.blocked).sort((a, b) => a.arrivalDays - b.arrivalDays || b.casesAvailable - a.casesAvailable);
+    const best = passing[0];
+    const blocked = rows.filter((row) => row.blocked).length;
+    const bestLine = best
+      ? `${escapeHtml(best.supplierName)} ${escapeHtml(best.itemId)}. ${fill(copyText(countEntry(copy.casesAvailable, copy.casesAvailableOne, best.casesAvailable)), { n: best.casesAvailable })}. ${fill(copyText(copy.readyDay), { day: best.arrivalDays })}.`
+      : copyText(COPY["desk.plan"].noPlan);
+    const teaser = DeskScreens.computedPlanSummary() || copyText(COPY["desk.plan"].noPlan);
+    return `<div class="card side-summary">
+      <p class="side-label">${copyText(copy.bestPassing)}</p>
+      <p>${bestLine}</p>
+      <p>${fill(copyText(countEntry(copy.blockedCount, copy.blockedCountOne, blocked)), { n: blocked })}</p>
+      <p class="side-label">${copyText(copy.recommendation)}</p>
+      <p>${escapeHtml(teaser)}</p>
+    </div>`;
+  }
+
   static supplierCards() {
     if (!DeskScreens.catalogs) return "";
     const copy = COPY["desk.v5"];
@@ -1260,8 +1283,11 @@ export class DeskScreens {
     legendBits.push(`<span class="swatch day-gap"></span>${copyText(copy.sourceGap)}`);
     return `<div class="timeline-bar-wrap">
       <span class="today-flag">${copyText(copy.todayMarker)}</span>
-      <div class="source-bar">${bands}</div>
-      <span class="target-flag">${fill(copyText(copy.targetMarker), { day: target })}</span>
+      <div class="bar-with-marker">
+        <span class="target-flag">${fill(copyText(copy.targetMarker), { day: target })}</span>
+        <div class="source-bar">${bands}</div>
+        <span class="target-line" aria-hidden="true"></span>
+      </div>
     </div>
       <div class="day-ticks" aria-hidden="true">${ticks}</div>
       <p class="legend">${legendBits.join(" ")}</p>
