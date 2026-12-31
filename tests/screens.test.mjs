@@ -47,8 +47,11 @@ test("desk screens 1 to 5 keep the sample line and approved copy", async () => {
   );
   assert.ok(html.includes(COPY["desk.assistant"].optionalNote.text));
   assert.equal(COPY["desk.assistant"].optionalNote.text.includes("missing copy"), false);
-  assert.ok(html.includes("[missing copy: skip to content]"));
-  assert.ok(html.includes("[missing copy: switch light or dark theme]"));
+  assert.equal(html.includes("missing copy"), false);
+  for (const site of ["supplier-a", "supplier-b", "supplier-c"]) {
+    const supplierHtml = await readFile(path.join(ROOT, "dist", site, "index.html"), "utf8");
+    assert.equal(supplierHtml.includes("missing copy"), false);
+  }
 });
 
 test("size L shows Restock on day 10 and size M shows Restock on day 12", async () => {
