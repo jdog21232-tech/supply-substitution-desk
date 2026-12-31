@@ -8,13 +8,13 @@ test("why dialog lines are the computed value, rule, bar, and next step", () => 
   assert.deepEqual(
     whyLines({
       valueText: "4 days left. Target: covered through day 15.",
-      ruleText: "Under 40% of the target is Critical.",
+      ruleText: "Covering less than 40% of the target is Critical.",
       barText: "This bar: Days left.",
       nextText: "Suggested next step: Hold A-101 x 5 cases at Supplier A and C-101 x 3 cases at Supplier C. This covers through day 15. Total cost $1,030.00.",
     }),
     [
       "4 days left. Target: covered through day 15.",
-      "Under 40% of the target is Critical.",
+      "Covering less than 40% of the target is Critical.",
       "This bar: Days left.",
       "Suggested next step: Hold A-101 x 5 cases at Supplier A and C-101 x 3 cases at Supplier C. This covers through day 15. Total cost $1,030.00.",
     ],
@@ -37,7 +37,7 @@ test("why dialog opens, closes with Escape and Close, and returns focus", async 
   assert.equal(await dialog.evaluate((node) => node.open), true);
   assert.match(await dialog.innerText(), /4 days left/);
   assert.match(await dialog.innerText(), /Target: covered through day 15/);
-  assert.match(await dialog.innerText(), /Under 40% of the target is Critical/);
+  assert.match(await dialog.innerText(), /Covering less than 40% of the target is Critical/);
   assert.equal(await dialog.evaluate((node) => node.contains(document.activeElement)), true);
   await page.keyboard.press("Escape");
   assert.equal(await dialog.evaluate((node) => node.open), false);

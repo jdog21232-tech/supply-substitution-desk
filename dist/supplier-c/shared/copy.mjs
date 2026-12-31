@@ -72,6 +72,7 @@ export const COPY = deepFreeze({
   // ---------- Bar labels ----------
   "desk.bars": {
     daysLeftValue: e("desk.bars", "{n} days left"),
+    daysLeftValueOne: e("desk.bars", "1 day left"),
     restockDayValue: e("desk.bars", "Restock day {day}"),
     statusOk: e("desk.bars", "OK"),
     statusLow: e("desk.bars", "Low"),
@@ -82,9 +83,9 @@ export const COPY = deepFreeze({
     dialogTitle: e("desk.bars", "Why this bar needs attention"),
     dialogClose: e("desk.bars", "Close"),
     valueVsTarget: e("desk.bars", "{value}. Target: covered through day {day}."),
-    ruleDays: e("desk.bars", "Days left at or under 3 is Critical."),
-    ruleCritical: e("desk.bars", "Under 40% of the target is Critical."),
-    ruleLow: e("desk.bars", "Under 70% of the target is Low."),
+    ruleDays: e("desk.bars", "3 days left or fewer is Critical."),
+    ruleCritical: e("desk.bars", "Covering less than 40% of the target is Critical."),
+    ruleLow: e("desk.bars", "Covering less than 70% of the target is Low."),
     triggeredBy: e("desk.bars", "This bar: {bar}."),
     nextPlan: e("desk.bars", "Suggested next step: {plan}"),
   },
@@ -107,9 +108,10 @@ export const COPY = deepFreeze({
     woundRegular: e("desk.scenarios", "Foam wound dressing, 10 cm, sterile, adhesive border, latex-free"),
     ivBlocked: e("desk.scenarios", "Sample Supplier B lists a kit that contains latex. The spec check blocks it."),
     salineBlocked: e("desk.scenarios", "Sample Supplier B lists a syringe that is not sterile. The spec check blocks it."),
-    maskBlocked: e("desk.scenarios", "Sample Supplier B lists a mask with latex not stated. The spec check blocks it."),
+    maskBlocked: e("desk.scenarios", "Sample Supplier B lists a mask that does not say whether it contains latex. The spec check blocks it."),
     woundBlocked: e("desk.scenarios", "Sample Supplier B lists a dressing that is not sterile. The spec check blocks it."),
     daysLeftLine: e("desk.scenarios", "{n} days left. Restock on day {day}."),
+    daysLeftLineOne: e("desk.scenarios", "1 day left. Restock on day {day}."),
     samplePrice: e("desk.scenarios", "Sample price"),
   },
 
@@ -446,7 +448,8 @@ export const COPY = deepFreeze({
     brand: e("supplier.common", "JustGreen Technology"),
     skipToContent: e("supplier.common", "Skip to main content"),
     themeToggle: e("supplier.common", "Switch light or dark theme"),
-    casesLeft: e("supplier.common", "{n} left"),
+    casesLeft: e("supplier.common", "{n} cases left"),
+    casesLeftOne: e("supplier.common", "1 case left"),
     statusOk: e("supplier.common", "OK"),
     statusLow: e("supplier.common", "Low"),
     statusCritical: e("supplier.common", "Critical"),
@@ -456,8 +459,9 @@ export const COPY = deepFreeze({
     dialogTitle: e("supplier.common", "Why this bar needs attention"),
     dialogClose: e("supplier.common", "Close"),
     valueVsTarget: e("supplier.common", "{value}. Target: {target}."),
-    ruleCritical: e("supplier.common", "Under 40% of the target is Critical."),
-    ruleLow: e("supplier.common", "Under 70% of the target is Low."),
+    ruleDays: e("supplier.common", "3 days left or fewer is Critical."),
+    ruleCritical: e("supplier.common", "Covering less than 40% of the target is Critical."),
+    ruleLow: e("supplier.common", "Covering less than 70% of the target is Low."),
     triggeredBy: e("supplier.common", "This bar: {bar}."),
     deskPlanNote: e("supplier.common", "Open the desk to see the plan."),
   },
@@ -465,3 +469,15 @@ export const COPY = deepFreeze({
 
 // Pages that must each show the fixed sample line.
 export const PAGES = Object.freeze(["desk.common", "desk.receipt", "supplier.a", "supplier.b", "supplier.c", "supplier.holdWindow"]);
+
+/**
+ * Pick the singular copy entry when the count is exactly 1.
+ *
+ * :param plural: Entry used for every count other than 1.
+ * :param singular: Entry used when the count is 1.
+ * :param n: Count.
+ * :return: The chosen copy entry.
+ */
+export function countEntry(plural, singular, n) {
+  return Number(n) === 1 ? singular : plural;
+}

@@ -1,6 +1,6 @@
 // Desk screens 1 to 5. Decisions come from shared gate, units, coverage and plan.
 
-import { COPY } from "./shared/copy.mjs";
+import { COPY, countEntry } from "./shared/copy.mjs";
 import { CLINICAL_FIELDS } from "./shared/spec-fields.mjs";
 import { gateItem } from "./shared/gate.mjs";
 import { coverSupply } from "./shared/coverage.mjs";
@@ -73,6 +73,16 @@ const PRESETS = {
 
 function copyText(entry) {
   return entry && entry.text ? entry.text : "";
+}
+
+function daysLeftValue(n) {
+  const bars = COPY["desk.bars"];
+  return fill(copyText(countEntry(bars.daysLeftValue, bars.daysLeftValueOne, n)), { n });
+}
+
+function daysLeftLine(n, day) {
+  const scenarios = COPY["desk.scenarios"];
+  return fill(copyText(countEntry(scenarios.daysLeftLine, scenarios.daysLeftLineOne, n)), { n, day });
 }
 
 function displayValue(field, value) {
@@ -288,15 +298,15 @@ export class DeskScreens {
       </div>
       <div class="stat-grid">
         <div class="stat-card"><span class="stat-label">${copyText(COPY["desk.shortage"].daysLeft)}</span><b>${custom
-          ? fill(copyText(COPY["desk.scenarios"].daysLeftLine), {
-            n: Math.floor(DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches),
-            day: DeskScreens.session.scenario.restockDay,
-          })
+          ? daysLeftLine(
+            Math.floor(DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches),
+            DeskScreens.session.scenario.restockDay,
+          )
           : copyText(DeskScreens.size === "L" ? block.daysLeftL : block.daysLeft)}</b></div>
       </div>
       <div class="timeline">${deskMeter({
         label: copyText(COPY["desk.shortage"].daysLeft),
-        valueText: fill(copyText(COPY["desk.bars"].daysLeftValue), { n: Math.floor(DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches) }),
+        valueText: daysLeftValue(Math.floor(DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches)),
         value: DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches,
         target: DeskScreens.session.scenario.targetDay,
         end: DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches,
@@ -360,7 +370,7 @@ export class DeskScreens {
           </div>
           <div class="timeline">${deskMeter({
             label: copyText(shortage.daysLeft),
-            valueText: fill(copyText(COPY["desk.bars"].daysLeftValue), { n: Math.floor(runOut) }),
+            valueText: daysLeftValue(Math.floor(runOut)),
             value: runOut,
             target,
             end: runOut,
@@ -703,7 +713,7 @@ export class DeskScreens {
           0,
           onHandReach,
           target,
-          fill(copyText(COPY["desk.bars"].daysLeftValue), { n: Math.floor(onHandReach) }),
+          daysLeftValue(Math.floor(onHandReach)),
           onHandReach,
         )}
         ${plan.lines.map((line) => {

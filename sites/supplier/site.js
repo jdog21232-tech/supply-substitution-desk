@@ -1,6 +1,6 @@
 // Supplier home page: sample catalog table, then the assistant.
 
-import { COPY } from "./shared/copy.mjs";
+import { COPY, countEntry } from "./shared/copy.mjs";
 import { casesToEaches, formatCostPerEach } from "./shared/units.mjs";
 import { barRule, barStatus, statusWord, stockMeterMarkup } from "./shared/bars.mjs";
 import { bindWhyDialog } from "./shared/why-dialog.mjs";
@@ -132,7 +132,7 @@ export class CatalogPage {
       const cases = Number(item.casesAvailable) || 0;
       const status = barStatus(cases, stockTarget);
       const statusText = statusWord(status, words);
-      const valueText = fill(copyText(common.casesLeft), { n: cases });
+      const valueText = fill(copyText(countEntry(common.casesLeft, common.casesLeftOne, cases)), { n: cases });
       const rule = barRule(cases, stockTarget);
       const stockCell = document.createElement("td");
       stockCell.innerHTML = stockMeterMarkup({
