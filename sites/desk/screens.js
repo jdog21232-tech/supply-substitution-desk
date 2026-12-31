@@ -11,6 +11,7 @@ import { quoteCardModel, showConsentCard } from "./consent.js";
 import { askSupplier } from "./registry.js";
 import { ActionBridgeClient } from "./runtime/action-transport.js";
 import { SiteActions } from "./site-actions.js";
+import { barStatus, meterMarkup, statusWord } from "./shared/bars.mjs";
 
 function escapeHtml(text) {
   return String(text)
@@ -81,6 +82,22 @@ function fill(template, values) {
 
 function moneyFromCents(cents) {
   return formatDollarsFromCents(cents);
+}
+
+function barWords() {
+  const bars = COPY["desk.bars"];
+  return {
+    ok: copyText(bars.statusOk),
+    low: copyText(bars.statusLow),
+    critical: copyText(bars.statusCritical),
+  };
+}
+
+function deskMeter({ label, valueText, value, target, start = 0, end, daysLeft = false }) {
+  const status = barStatus(value, target, { daysLeft });
+  const statusText = statusWord(status, barWords());
+  const ariaLabel = fill(copyText(COPY["desk.bars"].ariaLabel), { value: valueText, status: statusText });
+  return meterMarkup({ label, valueText, status, statusText, ariaLabel, start, end, target });
 }
 
 function icon(kind) {
@@ -177,6 +194,14 @@ export class DeskScreens {
       <div class="stat-grid">
         <div class="stat-card"><span class="stat-label">${copyText(COPY["desk.shortage"].daysLeft)}</span><b>${copyText(DeskScreens.size === "L" ? block.daysLeftL : block.daysLeft)}</b></div>
       </div>
+      <div class="timeline">${deskMeter({
+        label: copyText(COPY["desk.shortage"].daysLeft),
+        valueText: fill(copyText(COPY["desk.bars"].daysLeftValue), { n: Math.floor(DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches) }),
+        value: DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches,
+        target: DeskScreens.session.scenario.targetDay,
+        end: DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches,
+        daysLeft: true,
+      })}</div>
       <p class="quiet">${copyText(block.savedExample)}</p>
       <div class="actions">
         <button type="button" id="walkthrough-button">${copyText(block.walkthroughButton)}</button>
@@ -232,6 +257,14 @@ export class DeskScreens {
             <div class="stat-card"><span class="stat-label">${copyText(shortage.targetDay)}</span><b>${target}</b></div>
             <div class="stat-card"><span class="stat-label">${copyText(shortage.usualPrice)}</span><b>${moneyFromCents(scenario.usualPriceCentsPerCase)}</b></div>
           </div>
+          <div class="timeline">${deskMeter({
+            label: copyText(shortage.daysLeft),
+            valueText: fill(copyText(COPY["desk.bars"].daysLeftValue), { n: Math.floor(runOut) }),
+            value: runOut,
+            target,
+            end: runOut,
+            daysLeft: true,
+          })}</div>
           <p class="quiet">${copyText(shortage.staysHere)}</p>
           <p id="daily-use-error" class="card-blocked" hidden>${copyText(shortage.dailyUseError)}</p>
         </div>
@@ -521,10 +554,8 @@ export class DeskScreens {
     });
   }
 
-  static timelineBar(label, start, end, target) {
-    const left = Math.max(0, (start / target) * 100);
-    const width = Math.max(2, ((end - start) / target) * 100);
-    return `<div class="timeline-row"><span>${label}</span><div class="timeline-track"><div class="timeline-bar" style="left:${left}%;width:${width}%"></div></div></div>`;
+  static timelineBar(label, start, end, target, valueText, value) {
+    return deskMeter({ label, valueText, value, target, start, end });
   }
 
   static renderPlan() {
@@ -553,14 +584,43 @@ export class DeskScreens {
       <p class="plan-headline" id="plan-headline">${escapeHtml(headline)}</p>
       <h3>${copyText(planCopy.timelineHeading)}</h3>
       <div class="timeline">
-        ${DeskScreens.timelineBar(copyText(planCopy.timelineOnHand), 0, onHandReach, target)}
+        ${DeskScreens.timelineBar(
+          copyText(planCopy.timelineOnHand),
+          0,
+          onHandReach,
+          target,
+          fill(copyText(COPY["desk.bars"].daysLeftValue), { n: Math.floor(onHandReach) }),
+          onHandReach,
+        )}
         ${plan.lines.map((line) => {
           const item = DeskScreens.itemById(line.itemId);
           const start = item ? item.arrivalDays : 0;
-          return DeskScreens.timelineBar(line.itemId, start, Math.floor(plan.reach), target);
+          const reachDay = Math.floor(plan.reach);
+          return DeskScreens.timelineBar(
+            line.itemId,
+            start,
+            reachDay,
+            target,
+            fill(copyText(planCopy.reachesDay), { day: reachDay }),
+            reachDay,
+          );
         }).join("")}
-        ${DeskScreens.timelineBar(copyText(planCopy.timelineRestock), session.scenario.restockDay, session.scenario.restockDay + 0.2, target)}
-        ${DeskScreens.timelineBar(copyText(planCopy.timelineMargin), session.scenario.restockDay, target, target)}
+        ${DeskScreens.timelineBar(
+          copyText(planCopy.timelineRestock),
+          session.scenario.restockDay,
+          session.scenario.restockDay + 0.2,
+          target,
+          fill(copyText(COPY["desk.bars"].restockDayValue), { day: session.scenario.restockDay }),
+          session.scenario.restockDay,
+        )}
+        ${DeskScreens.timelineBar(
+          copyText(planCopy.timelineMargin),
+          session.scenario.restockDay,
+          target,
+          target,
+          fill(copyText(planCopy.reachesDay), { day: target }),
+          target,
+        )}
       </div>
       <p>${copyText(planCopy.aloneSummary)}</p>
       <p>${lines || copyText(planCopy.noPlan)}</p>

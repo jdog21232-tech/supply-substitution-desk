@@ -69,6 +69,16 @@ export const COPY = deepFreeze({
     dailyUseError: e("desk.shortage", "Daily use must be more than 0"),
   },
 
+  // ---------- Bar labels ----------
+  "desk.bars": {
+    daysLeftValue: e("desk.bars", "{n} days left"),
+    restockDayValue: e("desk.bars", "Restock day {day}"),
+    statusOk: e("desk.bars", "OK"),
+    statusLow: e("desk.bars", "Low"),
+    statusCritical: e("desk.bars", "Critical"),
+    ariaLabel: e("desk.bars", "{value}. {status}"),
+  },
+
   // ---------- Screen 3: consent cards ----------
   "desk.consent": {
     heading: e("desk.consent", "Before we contact suppliers"),
@@ -361,6 +371,11 @@ export const COPY = deepFreeze({
     brand: e("supplier.common", "JustGreen Technology"),
     skipToContent: e("supplier.common", "Skip to main content"),
     themeToggle: e("supplier.common", "Switch light or dark theme"),
+    casesLeft: e("supplier.common", "{n} left"),
+    statusOk: e("supplier.common", "OK"),
+    statusLow: e("supplier.common", "Low"),
+    statusCritical: e("supplier.common", "Critical"),
+    barAriaLabel: e("supplier.common", "{value}. {status}"),
   },
 });
 

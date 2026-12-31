@@ -2,6 +2,7 @@
 
 import { COPY } from "./shared/copy.mjs";
 import { casesToEaches, formatCostPerEach } from "./shared/units.mjs";
+import { barStatus, statusWord, stockMeterMarkup } from "./shared/bars.mjs";
 
 const LETTER = "a";
 
@@ -108,9 +109,27 @@ export class CatalogPage {
     head.append(headRow);
     table.append(head);
     const body = document.createElement("tbody");
+    const stockTarget = Math.max(...items.map((item) => Number(item.casesAvailable) || 0), 0);
+    const words = {
+      ok: copyText(common.statusOk),
+      low: copyText(common.statusLow),
+      critical: copyText(common.statusCritical),
+    };
     for (const item of items) {
       const row = document.createElement("tr");
       const eaches = casesToEaches(1, item.eachesPerBox, item.boxesPerCase);
+      const cases = Number(item.casesAvailable) || 0;
+      const status = barStatus(cases, stockTarget);
+      const statusText = statusWord(status, words);
+      const valueText = fill(copyText(common.casesLeft), { n: cases });
+      const stockCell = document.createElement("td");
+      stockCell.innerHTML = stockMeterMarkup({
+        valueText,
+        status,
+        statusText,
+        ariaLabel: fill(copyText(common.barAriaLabel), { value: valueText, status: statusText }),
+        ratio: stockTarget > 0 ? cases / stockTarget : 0,
+      });
       row.append(
         cell(item.itemId),
         cell(valueLabel("size", item.spec.size)),
@@ -123,7 +142,7 @@ export class CatalogPage {
         cell(item.color),
         cell(String(item.eachesPerBox)),
         cell(String(item.boxesPerCase)),
-        cell(String(item.casesAvailable)),
+        stockCell,
         cell(moneyFromCents(item.priceCentsPerCase)),
         cell(formatCostPerEach(item.priceCentsPerCase, eaches)),
         cell(fill(copyText(common.arrivesDay), { day: item.arrivalDays })),
