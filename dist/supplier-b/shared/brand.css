@@ -419,6 +419,9 @@ th, td {
   color: #8cc2a6;
   border-color: #8cc2a6;
 }
+dialog:not([open]) {
+  display: none;
+}
 .why-dialog {
   max-width: 760px;
   width: calc(100% - 32px);
@@ -477,6 +480,8 @@ th, td {
 @media (max-width: 520px) {
   #consent-dialog .consent-sent { grid-template-columns: 1fr; }
   .timeline-bar-wrap { grid-template-columns: 1fr; }
+  .source-bar { flex-wrap: wrap; }
+  .source-seg { flex: 1 1 120px !important; }
   .day-ticks { margin: 4px 0 0; }
 }
 .day-cell { min-width: 28px; min-height: 28px; display: grid; place-items: center; border-radius: 6px; font-size: 12px; }
@@ -562,7 +567,8 @@ body[data-supplier="c"] .site-header { background: #0f3326; }
 .timeline { display: grid; gap: 10px; }
 .timeline[hidden] { display: none; }
 .source-bar { display: flex; gap: 4px; margin: 8px 0; }
-.source-seg { min-height: 32px; border-radius: 8px; padding: 6px 8px; font-size: 12px; font-weight: 700; overflow: hidden; white-space: nowrap; }
+.source-seg { min-height: 32px; border-radius: 8px; padding: 6px 8px; font-size: 12px; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: clip; }
+.source-seg.is-wrapped { white-space: normal; overflow: visible; }
 .quote-time { white-space: nowrap; }
 .table-wrap td .chip { max-width: 100%; white-space: normal; }
 @media (max-width: 720px) {

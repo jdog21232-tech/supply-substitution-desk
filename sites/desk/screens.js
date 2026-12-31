@@ -853,6 +853,24 @@ export class DeskScreens {
         <button type="button" id="hold-c" class="ghost">${copyText(planCopy.holdCButton)}</button>`}
       </div>
     `;
+    DeskScreens.fitTimelineLabels();
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => DeskScreens.fitTimelineLabels());
+    if (!DeskScreens.timelineFitBound && typeof window !== "undefined") {
+      DeskScreens.timelineFitBound = true;
+      window.addEventListener("resize", () => DeskScreens.fitTimelineLabels());
+    }
+  }
+
+  static fitTimelineLabels() {
+    if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return;
+    document.querySelectorAll("#day-strip .source-seg").forEach((segment) => {
+      const full = segment.dataset.full || "";
+      const short = segment.dataset.short || full;
+      segment.classList.remove("is-wrapped");
+      segment.textContent = full;
+      if (segment.scrollWidth > segment.clientWidth + 1) segment.textContent = short;
+      if (segment.scrollWidth > segment.clientWidth + 1) segment.classList.add("is-wrapped");
+    });
   }
 
   static renderHolds() {
@@ -1067,7 +1085,7 @@ export class DeskScreens {
       return `<li><span>${copyText(COPY["desk.internal"][site.nameKey])}</span><span>${count}${tag}</span></li>`;
     }).join("");
     const example = (DeskScreens.examples || []).find((item) => item.id === DeskScreens.scenarioId);
-    const usual = example && example.usualSupplier ? example.usualSupplier : copyText(copy.usualSupplierValue);
+    const usual = copyText(copy.usualSupplierValue);
     return `<dl class="product-block">
       <div><dt>${copyText(copy.internalNumber)}</dt><dd>${escapeHtml(DeskScreens.productNumber || "")}</dd></div>
       <div><dt>${copyText(copy.pack)}</dt><dd>${fill(copyText(COPY["desk.whyDetail"].packSizeValue), { box: session.request.eachesPerBox, boxes: session.request.boxesPerCase })}</dd></div>
@@ -1209,20 +1227,26 @@ export class DeskScreens {
       if (span.kind === "onhand") return fill(copyText(copy.segmentOnHand), { start: span.start, end });
       if (span.kind === "inhouse") return fill(copyText(copy.segmentTransfer), { start: span.start, end });
       if (span.kind === "supplier") return fill(copyText(copy.segmentSupplier), { item: span.label, start: span.start, end });
-      return `${copyText(copy.sourceGap)} d${span.start}-${end}`;
+      return fill(copyText(copy.segmentGap), { start: span.start, end });
     }).join(" · ");
     const bands = spans.filter((span) => span.end >= span.start && span.start <= target).map((span) => {
       const end = Math.min(span.end, target);
       const width = Math.max(1, end - span.start + 1);
-      let text = copyText(copy.sourceGap);
+      let text = fill(copyText(copy.segmentGap), { start: span.start, end });
+      let short = copyText(copy.sourceGap);
       let tone = span.kind;
-      if (span.kind === "onhand") text = fill(copyText(copy.segmentOnHand), { start: span.start, end });
-      else if (span.kind === "inhouse") text = fill(copyText(copy.segmentTransfer), { start: span.start, end });
-      else if (span.kind === "supplier") {
+      if (span.kind === "onhand") {
+        text = fill(copyText(copy.segmentOnHand), { start: span.start, end });
+        short = copyText(copy.sourceOnHand);
+      } else if (span.kind === "inhouse") {
+        text = fill(copyText(copy.segmentTransfer), { start: span.start, end });
+        short = copyText(copy.sourceInHouse);
+      } else if (span.kind === "supplier") {
         text = fill(copyText(copy.segmentSupplier), { item: span.label, start: span.start, end });
+        short = span.label;
         tone = String(span.label).startsWith("C-") ? "supplier-c" : String(span.label).startsWith("B-") ? "supplier-b" : "supplier-a";
-      } else text = `${copyText(copy.sourceGap)} d${span.start}-${end}`;
-      return `<span class="source-seg day-${tone}" style="flex:${width}">${escapeHtml(text)}</span>`;
+      }
+      return `<span class="source-seg day-${tone}" style="flex:${width}" data-full="${escapeHtml(text)}" data-short="${escapeHtml(short)}" title="${escapeHtml(text)}" aria-label="${escapeHtml(text)}">${escapeHtml(text)}</span>`;
     }).join("");
     const ticks = Array.from({ length: target }, (_, index) => `<span>${index + 1}</span>`).join("");
     const legendBits = [

@@ -21,6 +21,34 @@ test("why dialog lines are the computed value, rule, bar, and next step", () => 
   );
 });
 
+test("closed Why dialog stays hidden on the desk and the three supplier sites", async (t) => {
+  const chrome = "/usr/local/bin/google-chrome";
+  if (!existsSync(chrome)) {
+    t.skip("Chrome is not installed");
+    return;
+  }
+  const { chromium } = await import("/tmp/pw/node_modules/playwright-core/index.mjs");
+  const browser = await chromium.launch({ executablePath: chrome });
+  try {
+    const pages = [
+      "http://127.0.0.1:8081/",
+      "http://localhost:8082/",
+      "http://localhost:8083/",
+      "http://localhost:8084/",
+    ];
+    for (const url of pages) {
+      const page = await browser.newPage();
+      await page.goto(url, { waitUntil: "networkidle" });
+      const dialog = page.locator("#why-dialog");
+      assert.equal(await dialog.evaluate((node) => node.open), false, url);
+      assert.equal(await dialog.isVisible(), false, url);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 test("why dialog opens, closes with Escape and Close, and returns focus", async (t) => {
   const chrome = "/usr/local/bin/google-chrome";
   if (!existsSync(chrome)) {
