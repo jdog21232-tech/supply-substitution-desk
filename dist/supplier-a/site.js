@@ -20,6 +20,9 @@ function fill(template, values) {
 function valueLabel(field, value) {
   const values = COPY["desk.reasons"].values;
   if (field === "size") {
+    if (value === "std") return "standard";
+    if (value === "10_ml") return "10 ml";
+    if (value === "10_cm") return "10 cm";
     return value;
   }
   if (values[field] && values[field][value]) {

@@ -8,6 +8,7 @@ import {
   ALLOWED_VALUES,
   CLINICAL_FIELDS,
   SAMPLE_LINE,
+  fieldsFor,
   supplierValueAllowed,
 } from "../shared/spec-fields.mjs";
 
@@ -33,7 +34,7 @@ test("spec fields list the eight clinical fields and allowed values", () => {
     "powder",
     "size",
   ]);
-  assert.deepEqual(ALLOWED_VALUES.size, ["XS", "S", "M", "L", "XL", "std", "10_ml"]);
+  assert.deepEqual(ALLOWED_VALUES.size, ["XS", "S", "M", "L", "XL", "std", "10_ml", "10_cm"]);
   assert.equal(supplierValueAllowed("latex", "not_stated"), true);
   assert.equal(supplierValueAllowed("category", "not_stated"), false);
 });
@@ -52,7 +53,7 @@ test("sample catalogs and scenarios use the fixed sample line and allowed specs"
   for (const letter of ["a", "b", "c"]) {
     const catalog = JSON.parse(await readFile(path.join(ROOT, "data", "suppliers", `${letter}.json`), "utf8"));
     for (const item of catalog.items) {
-      for (const field of CLINICAL_FIELDS) {
+      for (const field of fieldsFor(item.spec.category)) {
         assert.equal(supplierValueAllowed(field, item.spec[field]), true, `${item.itemId} ${field}`);
       }
     }

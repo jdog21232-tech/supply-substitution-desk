@@ -97,7 +97,10 @@ test("clinical wording appears only inside the fixed sample line", () => {
 
 test("spec field and value labels use the spec-fields.mjs names as keys", async () => {
   const reasons = COPY["desk.reasons"];
-  assert.deepEqual(Object.keys(reasons.fields).sort(), [...CLINICAL_FIELDS, ...NONCLINICAL_FIELDS].sort());
+  assert.deepEqual(
+    Object.keys(reasons.fields).sort(),
+    [...CLINICAL_FIELDS, ...NONCLINICAL_FIELDS, "contents", "preservative", "level", "fastener", "fluidResistant", "adhesiveBorder"].sort(),
+  );
   for (const [field, values] of Object.entries(ALLOWED_VALUES)) {
     assert.deepEqual(Object.keys(reasons.values[field]).sort(), [...values].sort(), field);
   }
@@ -106,7 +109,10 @@ test("spec field and value labels use the spec-fields.mjs names as keys", async 
   const specPath = path.join(ROOT, "shared", "spec-fields.mjs");
   if (existsSync(specPath)) {
     const spec = await import(specPath);
-    assert.deepEqual(Object.keys(reasons.fields).sort(), [...spec.CLINICAL_FIELDS, ...spec.NONCLINICAL_FIELDS].sort());
+    assert.deepEqual(
+      Object.keys(reasons.fields).sort(),
+      [...spec.CLINICAL_FIELDS, ...spec.NONCLINICAL_FIELDS, "contents", "preservative", "level", "fastener", "fluidResistant", "adhesiveBorder"].sort(),
+    );
     for (const [field, values] of Object.entries(spec.ALLOWED_VALUES)) {
       if (field === "size") continue;
       assert.deepEqual(Object.keys(reasons.values[field]).sort(), [...values].sort(), field);

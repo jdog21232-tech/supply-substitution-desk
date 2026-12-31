@@ -75,6 +75,15 @@ function copyText(entry) {
   return entry && entry.text ? entry.text : "";
 }
 
+function displayValue(field, value) {
+  if (value === "not_stated" || value == null || value === "") {
+    return copyText(COPY["desk.reasons"].values.not_stated);
+  }
+  const labels = COPY["desk.reasons"].values[field];
+  if (labels && labels[value]) return copyText(labels[value]);
+  return String(value);
+}
+
 function fill(template, values) {
   return String(template).replace(/\{([a-zA-Z]+)\}/g, (_, key) => (
     Object.hasOwn(values, key) ? String(values[key]) : ""
@@ -119,7 +128,7 @@ function deskMeter({ label, valueText, value, target, start = 0, end, daysLeft =
     whyLabel,
     detail: {
       bar: fill(copyText(COPY["desk.bars"].triggeredBy), { bar: label }),
-      value: fill(copyText(COPY["desk.bars"].valueVsTarget), { value: valueText, target: targetText }),
+      value: fill(copyText(COPY["desk.bars"].valueVsTarget), { value: valueText, day: targetText }),
       target: "",
       rule: ruleText(rule),
     },
@@ -292,7 +301,7 @@ export class DeskScreens {
         target: DeskScreens.session.scenario.targetDay,
         end: DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches,
         daysLeft: true,
-        targetText: fill(copyText(COPY["desk.plan"].dayLabel), { day: DeskScreens.session.scenario.targetDay }) ,
+        targetText: String(DeskScreens.session.scenario.targetDay),
       })}</div>
       <p class="quiet">${copyText(block.savedExample)}</p>
       <div class="actions">
@@ -356,7 +365,7 @@ export class DeskScreens {
             target,
             end: runOut,
             daysLeft: true,
-            targetText: fill(copyText(COPY["desk.plan"].dayLabel), { day: target }),
+            targetText: String(target),
           })}</div>
           <p class="quiet">${copyText(shortage.staysHere)}</p>
           <p id="daily-use-error" class="card-blocked" hidden>${copyText(shortage.dailyUseError)}</p>
@@ -525,8 +534,10 @@ export class DeskScreens {
     const reasons = COPY["desk.reasons"];
     const request = DeskScreens.session.request;
     const parts = [];
-    for (const field of CLINICAL_FIELDS) {
-      parts.push(copyText(reasons.fields[field]) + ": " + String(item.spec[field]));
+    const fields = Object.keys(item.spec || {});
+    for (const field of fields) {
+      const label = reasons.fields[field] ? copyText(reasons.fields[field]) : field;
+      parts.push(label + ": " + displayValue(field, item.spec[field]));
     }
     parts.push(copyText(reasons.fields.color) + ": " + item.color);
     parts.push(copyText(reasons.fields.eachesPerBox) + ": " + item.eachesPerBox);
@@ -536,7 +547,7 @@ export class DeskScreens {
     if (gate.reasons && gate.reasons.length) {
       parts.push(gate.reasons.map((reason) => reason.text).join(", "));
     }
-    parts.push(copyText(reasons.fields.latex) + " requested " + request.spec.latex);
+    parts.push(copyText(reasons.fields.latex) + " requested " + displayValue("latex", request.spec.latex));
     return parts.join("; ");
   }
 
@@ -657,7 +668,7 @@ export class DeskScreens {
       target,
       start,
       end,
-      targetText: fill(copyText(COPY["desk.plan"].dayLabel), { day: target }),
+      targetText: String(target),
     });
   }
 

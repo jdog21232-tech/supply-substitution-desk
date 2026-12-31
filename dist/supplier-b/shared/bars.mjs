@@ -50,7 +50,7 @@ function escapeAttr(text) {
 
 function whyButton(status, whyLabel, detail) {
   if (status !== "low" && status !== "critical") return "";
-  return `<button type="button" class="bar-why" data-why="1" data-bar="${escapeAttr(detail.bar)}" data-value="${escapeAttr(detail.value)}" data-target="${escapeAttr(detail.target)}" data-rule="${escapeAttr(detail.rule)}" data-status="${status}">${escapeAttr(whyLabel)}</button>`;
+  return `<button type="button" class="bar-why" data-why="1" aria-label="${escapeAttr(whyLabel)}" data-bar="${escapeAttr(detail.bar)}" data-value="${escapeAttr(detail.value)}" data-target="${escapeAttr(detail.target)}" data-rule="${escapeAttr(detail.rule)}" data-status="${status}">Why?</button>`;
 }
 
 export function meterMarkup({ label, valueText, status, statusText, ariaLabel, start = 0, end, target, whyLabel = "", detail = {} }) {
@@ -62,9 +62,11 @@ export function meterMarkup({ label, valueText, status, statusText, ariaLabel, s
     <div class="timeline-track" role="img" aria-label="${ariaLabel}">
       <div class="timeline-bar bar-${status}" style="left:${left}%;width:${Math.min(100 - left, width)}%"></div>
     </div>
-    <span class="bar-value">${valueText}</span>
-    <span class="bar-status bar-status-${status}">${statusText}</span>
-    ${whyButton(status, whyLabel, detail)}
+    <span class="bar-meta">
+      <span class="bar-value">${valueText}</span>
+      <span class="bar-status bar-status-${status}">${statusText}</span>
+      ${whyButton(status, whyLabel, detail)}
+    </span>
   </div>`;
 }
 
@@ -74,8 +76,10 @@ export function stockMeterMarkup({ valueText, status, statusText, ariaLabel, rat
     <div class="timeline-track" role="img" aria-label="${ariaLabel}">
       <div class="timeline-bar bar-${status}" style="left:0;width:${width}%"></div>
     </div>
-    <span class="bar-value">${valueText}</span>
-    <span class="bar-status bar-status-${status}">${statusText}</span>
-    ${whyButton(status, whyLabel, detail)}
+    <span class="bar-meta">
+      <span class="bar-value">${valueText}</span>
+      <span class="bar-status bar-status-${status}">${statusText}</span>
+      ${whyButton(status, whyLabel, detail)}
+    </span>
   </div>`;
 }

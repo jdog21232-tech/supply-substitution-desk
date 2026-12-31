@@ -68,12 +68,10 @@
       "name": "Sample IV start kit, standard",
       "spec": {
         "category": "iv_start_kit",
-        "latex": "not_made_with_latex",
         "sterility": "sterile",
+        "latex": "not_made_with_latex",
         "singleUse": "yes",
-        "material": "plastic",
-        "grade": "medical_exam",
-        "powder": "powder_free",
+        "contents": "tourniquet_dressing_gauze",
         "size": "std"
       },
       "color": "clear",
@@ -88,13 +86,11 @@
       "name": "Sample saline flush syringe, 10 ml",
       "spec": {
         "category": "saline_flush",
-        "latex": "not_made_with_latex",
+        "size": "10_ml",
         "sterility": "sterile",
+        "latex": "not_made_with_latex",
         "singleUse": "yes",
-        "material": "plastic",
-        "grade": "medical_exam",
-        "powder": "powder_free",
-        "size": "10_ml"
+        "preservative": "preservative_free"
       },
       "color": "clear",
       "eachesPerBox": 50,
@@ -108,12 +104,10 @@
       "name": "Sample surgical mask, standard",
       "spec": {
         "category": "surgical_mask",
+        "level": "level_1",
+        "fastener": "ear_loops",
+        "fluidResistant": "yes",
         "latex": "not_made_with_latex",
-        "sterility": "non_sterile",
-        "singleUse": "yes",
-        "material": "plastic",
-        "grade": "medical_exam",
-        "powder": "powder_free",
         "size": "std"
       },
       "color": "blue",
@@ -125,16 +119,14 @@
     },
     {
       "itemId": "A-601",
-      "name": "Sample foam wound dressing, standard",
+      "name": "Sample foam wound dressing, 10 cm",
       "spec": {
         "category": "wound_dressing",
-        "latex": "not_made_with_latex",
-        "sterility": "sterile",
-        "singleUse": "yes",
         "material": "foam",
-        "grade": "medical_exam",
-        "powder": "powder_free",
-        "size": "std"
+        "size": "10_cm",
+        "sterility": "sterile",
+        "adhesiveBorder": "yes",
+        "latex": "not_made_with_latex"
       },
       "color": "white",
       "eachesPerBox": 50,

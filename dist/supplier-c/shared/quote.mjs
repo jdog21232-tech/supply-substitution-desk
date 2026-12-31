@@ -1,10 +1,25 @@
 // Supplier quote_by_spec. Pure catalog lookup: no match judgment.
 // The supplier returns every listed item in the requested category and size.
 
-import { CLINICAL_FIELDS, requestValueAllowed } from "./spec-fields.mjs";
+import { fieldsFor, requestValueAllowed } from "./spec-fields.mjs";
 import { dateFromDayNumber } from "./dates.mjs";
 
-export const QUOTE_FIELDS = CLINICAL_FIELDS;
+export const QUOTE_FIELDS = [
+  "category",
+  "latex",
+  "sterility",
+  "singleUse",
+  "material",
+  "grade",
+  "powder",
+  "size",
+  "contents",
+  "preservative",
+  "level",
+  "fastener",
+  "fluidResistant",
+  "adhesiveBorder",
+];
 
 /**
  * Local calendar date as YYYY-MM-DD.
@@ -34,7 +49,8 @@ export function requireQuoteArgs(args) {
       throw new Error("Unexpected arguments." + key + ".");
     }
   }
-  for (const field of QUOTE_FIELDS) {
+  const needed = fieldsFor(args.category);
+  for (const field of needed) {
     if (!Object.hasOwn(args, field)) {
       throw new Error("Missing arguments." + field + ".");
     }
@@ -42,12 +58,17 @@ export function requireQuoteArgs(args) {
       throw new Error("Invalid arguments." + field + ".");
     }
   }
+  for (const key of Object.keys(args)) {
+    if (!needed.includes(key)) {
+      throw new Error("Unexpected arguments." + key + ".");
+    }
+  }
   return args;
 }
 
 function quoteItem(item, today) {
   const spec = {};
-  for (const field of QUOTE_FIELDS) {
+  for (const field of fieldsFor(item.spec.category)) {
     spec[field] = item.spec[field];
   }
   return {
@@ -104,7 +125,7 @@ export function quoteInputSchema() {
   return {
     type: "object",
     additionalProperties: false,
-    required: [...QUOTE_FIELDS],
+    required: ["category", "size"],
     properties,
   };
 }

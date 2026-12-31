@@ -31,7 +31,8 @@ test("bar markup shows the value, a status word, and an aria-label", () => {
   assert.match(html, />Critical</);
   assert.match(html, /aria-label="4 days left. Critical"/);
   assert.match(html, /bar-critical/);
-  assert.match(html, /Why critical\?/);
+  assert.match(html, /aria-label="Why critical\?"/);
+  assert.match(html, />Why\?</);
   assert.match(html, /data-why="1"/);
   assert.equal(html.includes("bar-critical") && !html.includes("Critical"), false);
 

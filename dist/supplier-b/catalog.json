@@ -48,12 +48,10 @@
       "name": "Sample IV start kit, contains latex",
       "spec": {
         "category": "iv_start_kit",
-        "latex": "contains_latex",
         "sterility": "sterile",
+        "latex": "contains_latex",
         "singleUse": "yes",
-        "material": "plastic",
-        "grade": "medical_exam",
-        "powder": "powder_free",
+        "contents": "tourniquet_dressing_gauze",
         "size": "std"
       },
       "color": "clear",
@@ -68,13 +66,11 @@
       "name": "Sample saline flush syringe, not sterile",
       "spec": {
         "category": "saline_flush",
-        "latex": "not_made_with_latex",
+        "size": "10_ml",
         "sterility": "non_sterile",
+        "latex": "not_made_with_latex",
         "singleUse": "yes",
-        "material": "plastic",
-        "grade": "medical_exam",
-        "powder": "powder_free",
-        "size": "10_ml"
+        "preservative": "preservative_free"
       },
       "color": "clear",
       "eachesPerBox": 50,
@@ -88,12 +84,10 @@
       "name": "Sample surgical mask, latex not stated",
       "spec": {
         "category": "surgical_mask",
+        "level": "level_1",
+        "fastener": "ear_loops",
+        "fluidResistant": "yes",
         "latex": "not_stated",
-        "sterility": "non_sterile",
-        "singleUse": "yes",
-        "material": "plastic",
-        "grade": "medical_exam",
-        "powder": "powder_free",
         "size": "std"
       },
       "color": "blue",
@@ -108,13 +102,11 @@
       "name": "Sample foam wound dressing, not sterile",
       "spec": {
         "category": "wound_dressing",
-        "latex": "not_made_with_latex",
-        "sterility": "non_sterile",
-        "singleUse": "yes",
         "material": "foam",
-        "grade": "medical_exam",
-        "powder": "powder_free",
-        "size": "std"
+        "size": "10_cm",
+        "sterility": "non_sterile",
+        "adhesiveBorder": "yes",
+        "latex": "not_made_with_latex"
       },
       "color": "white",
       "eachesPerBox": 50,

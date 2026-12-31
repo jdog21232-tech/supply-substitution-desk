@@ -57,7 +57,7 @@ test("request_text_exact", () => {
 
 test("request_text_under_140", () => {
   const specs = allRequestSpecs();
-  assert.equal(specs.length, 6720);
+  assert.equal(specs.length, 1536);
   let longest = 0;
   for (const spec of specs) {
     const text = buildRequestText(spec);

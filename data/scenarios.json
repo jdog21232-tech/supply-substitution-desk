@@ -26,7 +26,12 @@
       "safetyMarginDays": 3,
       "targetDay": 15,
       "usualPriceCentsPerCase": 8400,
-      "editable": ["onHandEaches", "dailyUseEaches", "restockDay", "safetyMarginDays"]
+      "editable": [
+        "onHandEaches",
+        "dailyUseEaches",
+        "restockDay",
+        "safetyMarginDays"
+      ]
     },
     "L": {
       "size": "L",
@@ -53,7 +58,12 @@
       "safetyMarginDays": 3,
       "targetDay": 13,
       "usualPriceCentsPerCase": 8400,
-      "editable": ["onHandEaches", "dailyUseEaches", "restockDay", "safetyMarginDays"]
+      "editable": [
+        "onHandEaches",
+        "dailyUseEaches",
+        "restockDay",
+        "safetyMarginDays"
+      ]
     }
   },
   "examples": [
@@ -71,12 +81,10 @@
       "blockedItem": "B-301",
       "spec": {
         "category": "iv_start_kit",
-        "latex": "not_made_with_latex",
         "sterility": "sterile",
+        "latex": "not_made_with_latex",
         "singleUse": "yes",
-        "material": "plastic",
-        "grade": "medical_exam",
-        "powder": "powder_free",
+        "contents": "tourniquet_dressing_gauze",
         "size": "std"
       },
       "color": "clear",
@@ -97,13 +105,11 @@
       "blockedItem": "B-401",
       "spec": {
         "category": "saline_flush",
-        "latex": "not_made_with_latex",
+        "size": "10_ml",
         "sterility": "sterile",
+        "latex": "not_made_with_latex",
         "singleUse": "yes",
-        "material": "plastic",
-        "grade": "medical_exam",
-        "powder": "powder_free",
-        "size": "10_ml"
+        "preservative": "preservative_free"
       },
       "color": "clear",
       "eachesPerBox": 50,
@@ -123,12 +129,10 @@
       "blockedItem": "B-501",
       "spec": {
         "category": "surgical_mask",
+        "level": "level_1",
+        "fastener": "ear_loops",
+        "fluidResistant": "yes",
         "latex": "not_made_with_latex",
-        "sterility": "non_sterile",
-        "singleUse": "yes",
-        "material": "plastic",
-        "grade": "medical_exam",
-        "powder": "powder_free",
         "size": "std"
       },
       "color": "blue",
@@ -149,13 +153,11 @@
       "blockedItem": "B-601",
       "spec": {
         "category": "wound_dressing",
-        "latex": "not_made_with_latex",
-        "sterility": "sterile",
-        "singleUse": "yes",
         "material": "foam",
-        "grade": "medical_exam",
-        "powder": "powder_free",
-        "size": "std"
+        "size": "10_cm",
+        "sterility": "sterile",
+        "adhesiveBorder": "yes",
+        "latex": "not_made_with_latex"
       },
       "color": "white",
       "eachesPerBox": 50,

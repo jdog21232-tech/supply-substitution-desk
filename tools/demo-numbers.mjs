@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { coverSupply, displayReachDay } from "../shared/coverage.mjs";
 import { gateItem } from "../shared/gate.mjs";
 import {
-  CLINICAL_FIELDS,
+  fieldsFor,
   SAMPLE_LINE,
   supplierValueAllowed,
 } from "../shared/spec-fields.mjs";
@@ -44,7 +44,7 @@ function assertCatalog(catalog) {
     throw new Error(`${catalog.supplierId}: sample line does not match the fixed sample line.`);
   }
   for (const item of catalog.items) {
-    for (const field of CLINICAL_FIELDS) {
+    for (const field of fieldsFor(item.spec.category)) {
       if (!supplierValueAllowed(field, item.spec[field])) {
         throw new Error(`${item.itemId}: ${field} is not an allowed sample value.`);
       }

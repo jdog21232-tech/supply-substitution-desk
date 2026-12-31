@@ -29,16 +29,10 @@ async function readJson(relative) {
 test("bridge_quote_schema_takes_exactly_eight_fields", () => {
   const schema = quoteInputSchema();
   assert.equal(schema.additionalProperties, false);
-  assert.deepEqual(schema.required, [
-    "category",
-    "latex",
-    "sterility",
-    "singleUse",
-    "material",
-    "grade",
-    "powder",
-    "size",
-  ]);
+  assert.deepEqual(schema.required, ["category", "size"]);
+  for (const field of ["latex", "sterility", "singleUse", "material", "grade", "powder", "contents", "preservative", "level", "fastener", "fluidResistant", "adhesiveBorder"]) {
+    assert.ok(schema.properties[field], field);
+  }
 });
 
 test("bridge_rejects_extra_field", () => {

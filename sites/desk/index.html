@@ -368,15 +368,55 @@ th, td {
   vertical-align: top;
 }
 
-.scenario-picker { margin: 16px 0; min-height: 88px; }
+.scenario-picker {
+  margin: 16px 0 24px;
+  min-height: 88px;
+  padding: 16px 20px;
+  background: var(--jg-solid);
+  border: 1px solid var(--jg-border);
+  border-radius: var(--jg-r);
+  box-shadow: var(--jg-shadow);
+}
 .scenario-picker label { display: block; font-weight: 700; margin-bottom: 6px; }
-.scenario-picker select { min-height: var(--jg-tap); min-width: min(100%, 280px); }
+.scenario-picker select {
+  min-height: var(--jg-tap);
+  min-width: min(100%, 280px);
+  padding: 8px 12px;
+  border: 1px solid var(--jg-border);
+  border-radius: 12px;
+  background: var(--jg-solid);
+  color: var(--jg-ink);
+  font: 400 16px/1.4 var(--jg-font-text);
+}
+.scenario-picker select:focus {
+  outline: 3px solid var(--jg-focus);
+  outline-offset: 2px;
+}
+.bar-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+}
 .bar-why {
   background: transparent;
-  color: var(--jg-ink);
+  color: var(--jg-accent);
   border: 1px solid var(--jg-border);
-  min-height: var(--jg-tap);
-  padding: 0 12px;
+  min-height: 32px;
+  min-width: 44px;
+  padding: 0 10px;
+  font: 650 13px/1 var(--jg-font-text);
+}
+.why-dialog [data-why-close] {
+  background: #ffffff;
+  color: #1f6b4a;
+  border: 1px solid #1f6b4a;
+}
+:root[data-theme="dark"] .why-dialog [data-why-close] {
+  background: #11261c;
+  color: #8cc2a6;
+  border-color: #8cc2a6;
 }
 .why-dialog {
   max-width: 520px;
@@ -392,7 +432,7 @@ th, td {
 .timeline { display: grid; gap: 10px; }
 .timeline-row {
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr) auto auto;
+  grid-template-columns: 120px minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
 }
@@ -421,7 +461,7 @@ th, td {
 }
 .stock-meter {
   display: grid;
-  grid-template-columns: minmax(72px, 1fr) auto auto;
+  grid-template-columns: minmax(72px, 1fr) auto;
   gap: 6px;
   align-items: center;
   min-width: 160px;
@@ -649,9 +689,11 @@ body > dialog button { margin-right: 8px; }
           <div class="timeline-track" role="img" aria-label="4 days left. Critical">
             <div class="timeline-bar bar-critical" style="left:0%;width:26.666%"></div>
           </div>
-          <span class="bar-value">4 days left</span>
-          <span class="bar-status bar-status-critical">Critical</span>
-          <button type="button" class="bar-why" data-why="1" data-bar="This bar: Days left." data-value="4 days left. Target: day 15." data-target="" data-rule="Under 40% of the target is Critical." data-status="critical">Why critical?</button>
+          <span class="bar-meta">
+            <span class="bar-value">4 days left</span>
+            <span class="bar-status bar-status-critical">Critical</span>
+            <button type="button" class="bar-why" data-why="1" aria-label="Why critical?" data-bar="This bar: Days left." data-value="4 days left. Target: covered through day 15." data-target="" data-rule="Under 40% of the target is Critical." data-status="critical">Why?</button>
+          </span>
         </div></div>
         <p class="quiet">Saved example from sample data. No supplier has been contacted yet.</p>
         <div class="actions">
@@ -703,7 +745,7 @@ body > dialog button { margin-right: 8px; }
     <dialog id="why-dialog" class="why-dialog" aria-labelledby="why-dialog-title" data-title="Why this bar needs attention">
       <h2 id="why-dialog-title" data-why-title>Why this bar needs attention</h2>
       <div data-why-body></div>
-      <button type="button" data-why-close>Close</button>
+      <button type="button" class="ghost" data-why-close>Close</button>
     </dialog>
   </body>
 </html>

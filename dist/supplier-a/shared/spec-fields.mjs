@@ -19,6 +19,14 @@ export const CLINICAL_FIELDS = [
 
 export const NONCLINICAL_FIELDS = ["color", "eachesPerBox"];
 
+export const CATEGORY_FIELDS = {
+  exam_glove: ["category", "latex", "sterility", "singleUse", "material", "grade", "powder", "size"],
+  iv_start_kit: ["category", "sterility", "latex", "singleUse", "contents", "size"],
+  saline_flush: ["category", "size", "sterility", "latex", "singleUse", "preservative"],
+  surgical_mask: ["category", "level", "fastener", "fluidResistant", "latex", "size"],
+  wound_dressing: ["category", "material", "size", "sterility", "adhesiveBorder", "latex"],
+};
+
 export const ALLOWED_VALUES = {
   category: ["exam_glove", "iv_start_kit", "saline_flush", "surgical_mask", "wound_dressing"],
   latex: ["not_made_with_latex", "contains_latex"],
@@ -27,8 +35,18 @@ export const ALLOWED_VALUES = {
   material: ["nitrile", "vinyl", "chloroprene", "latex", "plastic", "foam"],
   grade: ["medical_exam", "general_purpose"],
   powder: ["powder_free", "powdered"],
-  size: ["XS", "S", "M", "L", "XL", "std", "10_ml"],
+  size: ["XS", "S", "M", "L", "XL", "std", "10_ml", "10_cm"],
+  contents: ["tourniquet_dressing_gauze"],
+  preservative: ["preservative_free", "with_preservative"],
+  level: ["level_1", "level_2", "level_3"],
+  fastener: ["ear_loops", "ties"],
+  fluidResistant: ["yes", "no"],
+  adhesiveBorder: ["yes", "no"],
 };
+
+export function fieldsFor(category) {
+  return CATEGORY_FIELDS[category] || CLINICAL_FIELDS;
+}
 
 export const REQUEST_FORBIDDEN = NOT_STATED;
 
@@ -40,7 +58,7 @@ export const REQUEST_FORBIDDEN = NOT_STATED;
  * :return: True when the value is allowed, or not_stated outside category.
  */
 export function supplierValueAllowed(field, value) {
-  if (!CLINICAL_FIELDS.includes(field)) {
+  if (!Object.hasOwn(ALLOWED_VALUES, field)) {
     return false;
   }
   if (field !== "category" && value === NOT_STATED) {

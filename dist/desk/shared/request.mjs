@@ -1,7 +1,7 @@
 // Builds the supplier request text from the eight clinical fields.
 // Nobody types this text and the AI does not write it.
 
-import { ALLOWED_VALUES, CLINICAL_FIELDS, requestValueAllowed } from "./spec-fields.mjs";
+import { ALLOWED_VALUES, CLINICAL_FIELDS, fieldsFor, requestValueAllowed } from "./spec-fields.mjs";
 
 const REQUEST_WORDS = {
   category: {
@@ -51,7 +51,9 @@ export function requestSpecAllowed(spec) {
   if (!spec || typeof spec !== "object") {
     return false;
   }
-  return CLINICAL_FIELDS.every((field) => requestValueAllowed(field, spec[field]));
+  const fields = fieldsFor(spec.category);
+  return fields.every((field) => requestValueAllowed(field, spec[field]))
+    && Object.keys(spec).every((key) => fields.includes(key));
 }
 
 /**
@@ -64,15 +66,38 @@ export function buildRequestText(spec) {
   if (!requestSpecAllowed(spec)) {
     throw new Error("Request spec is not allowed");
   }
+  if (spec.category !== "exam_glove") {
+    return categoryRequestText(spec);
+  }
   return REQUEST_WORDS.category[spec.category]
     + ": " + REQUEST_WORDS.material[spec.material]
     + ", " + REQUEST_WORDS.latex[spec.latex]
     + ", " + REQUEST_WORDS.sterility[spec.sterility]
     + ", " + REQUEST_WORDS.singleUse[spec.singleUse]
-    + ", size " + (spec.size === "10_ml" ? "10 ml" : spec.size)
+    + ", size " + spec.size
     + ", " + REQUEST_WORDS.powder[spec.powder]
     + ", " + REQUEST_WORDS.grade[spec.grade]
     + ". Specs only, no quantity.";
+}
+
+function categoryRequestText(spec) {
+  const size = spec.size === "10_ml" ? "10 ml" : spec.size === "10_cm" ? "10 cm" : spec.size === "std" ? "standard" : spec.size;
+  const latex = spec.latex === "contains_latex" ? "contains latex" : "no latex";
+  if (spec.category === "iv_start_kit") {
+    return "IV kit: " + spec.sterility + ", " + latex + ", single use, tourniquet dressing gauze, size " + size + ". Specs only, no quantity.";
+  }
+  if (spec.category === "saline_flush") {
+    const preservative = spec.preservative === "with_preservative" ? "with preservative" : "preservative-free";
+    return "Saline: " + size + ", " + spec.sterility + ", " + latex + ", single use, " + preservative + ". Specs only, no quantity.";
+  }
+  if (spec.category === "surgical_mask") {
+    const level = String(spec.level || "").replace("level_", "level ");
+    const fastener = spec.fastener === "ties" ? "ties" : "ear loops";
+    const fluid = spec.fluidResistant === "yes" ? "fluid resistant" : "not fluid resistant";
+    return "Mask: " + level + ", " + fastener + ", " + fluid + ", " + latex + ", size " + size + ". Specs only, no quantity.";
+  }
+  const border = spec.adhesiveBorder === "yes" ? "adhesive border" : "no adhesive border";
+  return "Dressing: " + spec.material + ", " + size + ", " + spec.sterility + ", " + border + ", " + latex + ". Specs only, no quantity.";
 }
 
 /**
@@ -86,7 +111,7 @@ export function buildQuoteArgs(spec) {
     throw new Error("Request spec is not allowed");
   }
   const args = {};
-  for (const field of CLINICAL_FIELDS) {
+  for (const field of fieldsFor(spec.category)) {
     args[field] = spec[field];
   }
   return args;
@@ -116,7 +141,8 @@ export function allRequestSpecs() {
       return;
     }
     const field = CLINICAL_FIELDS[index];
-    for (const value of ALLOWED_VALUES[field]) {
+    const values = field === "category" ? ["exam_glove"] : ALLOWED_VALUES[field];
+    for (const value of values) {
       current[field] = value;
       walk(index + 1, current);
     }

@@ -3,7 +3,7 @@
 
 import {
   ALLOWED_VALUES,
-  CLINICAL_FIELDS,
+  fieldsFor,
   NOT_STATED,
 } from "./spec-fields.mjs";
 
@@ -29,6 +29,12 @@ const FIELD_LABELS = {
   grade: "Grade",
   powder: "Powder",
   size: "Size",
+  contents: "Contents",
+  preservative: "Preservative",
+  level: "Level",
+  fastener: "Fastener",
+  fluidResistant: "Fluid resistant",
+  adhesiveBorder: "Adhesive border",
 };
 
 const VALUE_LABELS = {
@@ -58,7 +64,13 @@ const VALUE_LABELS = {
     general_purpose: "general purpose",
   },
   powder: { powder_free: "powder-free", powdered: "powdered" },
-  size: { XS: "XS", S: "S", M: "M", L: "L", XL: "XL", std: "standard", "10_ml": "10 ml" },
+  size: { XS: "XS", S: "S", M: "M", L: "L", XL: "XL", std: "standard", "10_ml": "10 ml", "10_cm": "10 cm" },
+  contents: { tourniquet_dressing_gauze: "tourniquet, dressing, gauze" },
+  preservative: { preservative_free: "preservative-free", with_preservative: "with preservative" },
+  level: { level_1: "level 1", level_2: "level 2", level_3: "level 3" },
+  fastener: { ear_loops: "ear loops", ties: "ties" },
+  fluidResistant: { yes: "yes", no: "no" },
+  adhesiveBorder: { yes: "yes", no: "no" },
 };
 
 function fieldLabel(field) {
@@ -128,10 +140,9 @@ export function gateItem(request, item) {
   const itemSpec = (item && item.spec) || {};
   const reasons = [];
 
-  for (const field of REASON_ORDER) {
-    if (!CLINICAL_FIELDS.includes(field)) {
-      continue;
-    }
+  const fields = fieldsFor(requestSpec.category);
+  const order = requestSpec.category && requestSpec.category !== "exam_glove" ? fields : REASON_ORDER;
+  for (const field of order) {
     const requested = requestSpec[field];
     const listed = listedValue(field, itemSpec[field]);
     if (listed === NOT_STATED) {
