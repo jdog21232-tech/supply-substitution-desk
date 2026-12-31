@@ -1008,6 +1008,7 @@ export class DeskScreens {
 
   static transferLabel(hours) {
     const copy = COPY["desk.internal"];
+    if (hours === 1) return copyText(copy.transferHourOne);
     if (hours < 24) return fill(copyText(copy.transferHours), { n: hours });
     const days = Math.ceil(hours / 24);
     return fill(copyText(countEntry(copy.transferDays, copy.transferDayOne, days)), { n: days });
@@ -1028,7 +1029,7 @@ export class DeskScreens {
             <p><b>${copyText(copy[site.nameKey])}</b></p>
             <p>${fill(copyText(countEntry(copy.qty, copy.qtyOne, site.cases)), { n: site.cases })}</p>
             <p>${DeskScreens.transferLabel(site.transferHours)}</p>
-            <p>${fill(copyText(copy.distance), { n: site.distanceMiles })}</p>
+            <p>${fill(copyText(countEntry(copy.distance, copy.distanceOne, site.distanceMiles)), { n: site.distanceMiles })}</p>
             ${done
               ? `<p class="quiet">${copyText(copy.requested)}</p>`
               : `<button type="button" class="ghost" data-transfer="${site.id}">${copyText(copy.requestTransfer)}</button>`}

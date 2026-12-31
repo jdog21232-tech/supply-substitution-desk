@@ -79,7 +79,7 @@ test("internal sites, transfer confirmation, and critical dialog use sample data
     await page.locator("#consent-root").getByRole("button", { name: "Allow" }).last().click();
     await page.waitForTimeout(700);
   }
-  await page.getByText("In-house transfer covers the target. No supplier order needed.").waitFor();
+  await page.getByText("The in-house transfer covers through the target day. No supplier order is needed.").waitFor();
   assert.match(await page.locator("#plan-headline").innerText(), /^Hold /);
   } finally {
     await browser.close();
