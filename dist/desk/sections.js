@@ -1,66 +1,43 @@
-// Collapsible sections, and the dashboard fit. Every section starts closed;
-// the dashboard is not a section, so it is always open.
+// The groups under the dashboard, and the dashboard fit. A group is a native
+// <details>, so opening and closing needs no script. This file only opens the
+// right group when something links into it, and keeps an opened group in view.
 
-const sections = () => [...document.querySelectorAll("#sections > .screen")];
+const scrollMode = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
-function sync(section) {
-  const heading = section.querySelector(":scope > h2");
-  if (!heading) return;
-  let button = heading.querySelector(":scope > .fold");
-  if (!button) {
-    button = document.createElement("button");
-    button.type = "button";
-    button.className = "fold";
-    button.append(...heading.childNodes);
-    heading.append(button);
-  }
-  const open = !section.classList.contains("is-folded");
-  if (button.getAttribute("aria-expanded") !== String(open)) button.setAttribute("aria-expanded", String(open));
-}
-
-export function setSection(section, open) {
-  section.classList.toggle("is-folded", !open);
-  sync(section);
-  if (!open) return;
-  // One section at a time keeps the page short.
-  for (const other of sections()) {
-    if (other !== section && !other.classList.contains("is-folded")) setSection(other, false);
-  }
-}
-
-/** Open the section that holds an element, then scroll to it. */
+/** Open the group that holds an element, then scroll to the element. */
 export function reveal(target) {
   const element = typeof target === "string" ? document.querySelector(target) : target;
   if (!element) return;
-  const section = element.closest("#sections > .screen");
-  if (section) setSection(section, true);
-  element.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const group = element.closest("details.group");
+  if (group) group.open = true;
+  element.scrollIntoView({ behavior: scrollMode() });
 }
 
 export function startSections() {
-  for (const section of sections()) {
-    setSection(section, false);
-    // The screens redraw their own markup, heading included.
-    new MutationObserver(() => sync(section)).observe(section, { childList: true, subtree: true });
+  const groups = [...document.querySelectorAll("details.group")];
+  for (const group of groups) {
+    group.addEventListener("toggle", () => {
+      if (!group.open) return;
+      // One open group keeps the page short, also where the browser does not
+      // know the details name attribute.
+      for (const other of groups) if (other !== group && group.getAttribute("name")) other.open = false;
+    });
+    // A click that opens a group low in the window brings its content up.
+    group.querySelector(":scope > summary").addEventListener("click", () => {
+      setTimeout(() => {
+        const top = group.getBoundingClientRect().top;
+        if (group.open && (top < 0 || top > innerHeight * 0.4)) group.scrollIntoView({ behavior: scrollMode() });
+      }, 30);
+    });
   }
   document.addEventListener("click", (event) => {
-    const fold = event.target.closest(".fold");
-    if (fold) {
-      const section = fold.closest(".screen");
-      const opening = section.classList.contains("is-folded");
-      setSection(section, opening);
-      // Closing another section can move this one out of view.
-      const top = section.getBoundingClientRect().top;
-      if (opening && (top < 0 || top > innerHeight * 0.75)) reveal(section);
-      return;
-    }
     const link = event.target.closest('a[href^="#"]');
-    const section = link && link.hash.length > 1 && document.querySelector(link.hash)?.closest("#sections > .screen");
-    if (section) setSection(section, true);
+    const group = link && link.hash.length > 1 && document.querySelector(link.hash)?.closest("details.group");
+    if (group) group.open = true;
   });
   if (location.hash.length > 1) {
     const target = document.getElementById(location.hash.slice(1));
-    if (target?.closest("#sections > .screen")) reveal(target);
+    if (target?.closest("details.group")) reveal(target);
   }
 }
 

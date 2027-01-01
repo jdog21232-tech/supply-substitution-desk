@@ -43,7 +43,7 @@ after(async () => {
   if (sites) sites.stop();
 });
 
-const openAll = "document.querySelectorAll('.screen.is-folded').forEach((section) => section.classList.remove('is-folded'))";
+const openAll = "document.querySelectorAll('details.group').forEach((group) => { group.removeAttribute('name'); group.open = true; })";
 // Most tests read the sections, so they open all of them first.
 async function openDesk({ folded = false } = {}) {
   const page = await browser.newPage(sites.desk);
@@ -562,34 +562,36 @@ test("dashboard: the button asks suppliers, and alerts, search and item detail w
   }
 });
 
-test("sections start closed, open from their heading, and open when something links to them", { skip }, async (t) => {
+test("four groups hold all ten sections, and each opens from a real click anywhere on its tile", { skip }, async (t) => {
   if (!browser) return t.skip(NOT_STARTED);
   const page = await openDesk({ folded: true });
+  const send = (method, params) => page.connection.send(method, params, page.sessionId);
   try {
-    const open = "[...document.querySelectorAll('.fold')].filter((b) => b.getAttribute('aria-expanded') === 'true').map((b) => b.closest('.screen').id)";
-    assert.equal(await page.evaluate("document.querySelectorAll('.fold').length"), 10);
-    assert.equal(await page.evaluate("[...document.querySelectorAll('#sections > .screen')].filter((s) => s.getBoundingClientRect().height > 0).length"), 10);
+    await send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 940, deviceScaleFactor: 1, mobile: false });
+    const open = "[...document.querySelectorAll('details.group[open]')].map((group) => group.id)";
+    const ids = ["group-item", "group-plan", "group-changes", "group-assistant"];
+    assert.deepEqual(await page.evaluate("[...document.querySelectorAll('#sections > details.group')].map((group) => group.id)"), ids);
+    assert.equal(await page.evaluate("document.querySelectorAll('details.group .screen').length"), 10);
     assert.deepEqual(await page.evaluate(open), []);
-    assert.equal(await page.evaluate("document.querySelector('.gauge').getBoundingClientRect().height > 0"), true);
-    await page.evaluate("document.querySelector('#screen-changes .fold').focus()");
-    await page.press("Enter");
-    assert.deepEqual(await page.evaluate(open), ["screen-changes"]);
-    await page.evaluate("document.querySelector('#screen-changes .fold').click()");
-    assert.deepEqual(await page.evaluate(open), []);
+    assert.ok(await page.evaluate("document.querySelector('#sections').offsetHeight") < 160);
+    // Share of the tile's width and height to click: title, top edge, bottom right.
+    for (const [across, down] of [[0.1, 0.3], [0.5, 0.05], [0.95, 0.95]]) {
+      for (const id of ids) {
+        const spot = await page.evaluate(`(() => { document.querySelectorAll("details.group").forEach((g) => { g.open = false; });
+          const g = document.querySelector("#${id}"); g.scrollIntoView({ block: "center" }); const r = g.getBoundingClientRect();
+          return { x: r.x + r.width * ${across}, y: r.y + r.height * ${down} }; })()`);
+        for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, ...spot, button: "left", clickCount: 1 });
+        await page.waitFor(`document.querySelector("#${id}").open && document.querySelector("#${id} .screen").getBoundingClientRect().height > 50`);
+        assert.deepEqual(await page.evaluate(open), [id]);
+      }
+    }
+    // Links open the group they point into and close the other one.
     await page.evaluate("document.querySelector('.nav-pills a[href=\"#screen-plan\"]').click()");
-    assert.deepEqual(await page.evaluate(open), ["screen-plan"]);
-    // Only one section is open at a time.
-    await page.evaluate("document.querySelector('#screen-holds .fold').click()");
-    assert.deepEqual(await page.evaluate(open), ["screen-holds"]);
-    await page.evaluate("document.querySelector('#screen-plan .fold').click()");
-    // Everything under the dashboard is short while it is closed.
-    await page.evaluate("document.querySelector('#screen-plan .fold').click()");
-    assert.ok(await page.evaluate("document.querySelector('#sections').offsetHeight") < 260);
-    await page.evaluate("document.querySelector('#screen-plan .fold').click()");
-    // A redraw keeps the section open and keeps one button.
-    await page.evaluate("(() => { const s = document.querySelector('#scenario-picker'); s.value = 'masks'; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
-    await page.waitFor("document.querySelectorAll('.fold').length === 10");
-    assert.deepEqual(await page.evaluate(open), ["screen-plan"]);
+    await page.waitFor("document.querySelector('#group-plan').open && !document.querySelector('#group-assistant').open");
+    // The keyboard closes it again.
+    await page.evaluate("document.querySelector('#group-plan > summary').focus()");
+    await page.press("Enter");
+    assert.deepEqual(await page.evaluate(open), []);
   } finally {
     await page.close();
   }
