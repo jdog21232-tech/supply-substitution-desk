@@ -53,6 +53,7 @@
   --lift: 0 1px 2px rgba(20, 24, 29, 0.03), 0 14px 34px -18px rgba(20, 24, 29, 0.16);
   --pop: 0 24px 60px -18px rgba(20, 24, 29, 0.35);
   --hatch: rgba(20, 24, 29, 0.22);
+  --st-ok: #1f6b4a; --st-low: #f2c14e; --st-low-edge: #946a00; --st-bad: #b8372a;
   --s-floor1: #ffffff; --s-floor2: #e6eaee; --s-tile: #dfe4e9; --s-slab-l: #cfd6dc; --s-slab-r: #b9c2ca;
   --s-wall1: #dfe4e9; --s-wall2: #eef1f4; --s-wall3: #e4e8ec; --s-wall4: #d3d9df; --s-cap: #ffffff; --s-cap-l: #d9dfe4; --s-cap-r: #bcc5cd;
   --s-unit-t: #ffffff; --s-unit-l: #f4f6f8; --s-unit-r: #cfd6dc; --s-steel-t: #aab3bc; --s-steel-l: #8b95a0; --s-steel-r: #6c7681;
@@ -74,6 +75,7 @@
   --lift: 0 1px 2px rgba(0, 0, 0, 0.2), 0 16px 34px -18px rgba(0, 0, 0, 0.6);
   --pop: 0 24px 60px -14px rgba(0, 0, 0, 0.8);
   --hatch: rgba(242, 244, 246, 0.24);
+  --st-ok: #5fbf86; --st-low: #f2c14e; --st-low-edge: #f2c14e; --st-bad: #ff7a6e;
   --s-floor1: #343c45; --s-floor2: #232930; --s-tile: #3f4853; --s-slab-l: #1f252b; --s-slab-r: #171b20;
   --s-wall1: #262c33; --s-wall2: #323a43; --s-wall3: #2a3038; --s-wall4: #1f242a; --s-cap: #4c5661; --s-cap-l: #2b323a; --s-cap-r: #1a1f24;
   --s-unit-t: #66717d; --s-unit-l: #4c5661; --s-unit-r: #333b44; --s-steel-t: #8d98a3; --s-steel-l: #6b7682; --s-steel-r: #4c5661;
@@ -95,6 +97,7 @@
   --lift: 0 1px 2px rgba(0, 0, 0, 0.2), 0 16px 34px -18px rgba(0, 0, 0, 0.6);
   --pop: 0 24px 60px -14px rgba(0, 0, 0, 0.8);
   --hatch: rgba(242, 244, 246, 0.24);
+  --st-ok: #5fbf86; --st-low: #f2c14e; --st-low-edge: #f2c14e; --st-bad: #ff7a6e;
   --s-floor1: #343c45; --s-floor2: #232930; --s-tile: #3f4853; --s-slab-l: #1f252b; --s-slab-r: #171b20;
   --s-wall1: #262c33; --s-wall2: #323a43; --s-wall3: #2a3038; --s-wall4: #1f242a; --s-cap: #4c5661; --s-cap-l: #2b323a; --s-cap-r: #1a1f24;
   --s-unit-t: #66717d; --s-unit-l: #4c5661; --s-unit-r: #333b44; --s-steel-t: #8d98a3; --s-steel-l: #6b7682; --s-steel-r: #4c5661;
@@ -336,13 +339,15 @@ button:disabled { cursor: not-allowed; }
 .gauge-card { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 8px; }
 .gauge-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
 .gauge { display: block; width: 100%; max-width: 270px; margin: 2px auto 0; overflow: visible; }
-.gauge path { stroke-width: 7.5; fill: none; } .gauge-on { stroke: var(--ink); } .gauge-off { stroke: var(--faint); opacity: 0.6; } .gauge .gauge-cut { stroke: var(--muted); stroke-width: 2; }
+.gauge path { stroke-width: 7.5; fill: none; } .gauge-on { stroke: var(--ink); } .gauge .gauge-edge { stroke: none; }
+.gauge-ok .gauge-on { stroke: var(--st-ok); } .gauge-critical .gauge-on { stroke: var(--st-bad); } .gauge-low .gauge-on { stroke: var(--st-low); stroke-width: 5; } .gauge-low .gauge-edge { stroke: var(--st-low-edge); stroke-width: 8; }
+.gauge-off { stroke: var(--faint); opacity: 0.6; } .gauge .gauge-cut { stroke: var(--muted); stroke-width: 2; }
 .gauge-number { font: 700 34px/1 var(--head); letter-spacing: -0.05em; fill: var(--ink); }
 .gauge-cut-text { font: 500 11px/1 var(--text); fill: var(--muted); }
 .gauge-days { margin: 2px 0 10px; text-align: center; font-size: 13px; color: var(--muted); }
 .keys { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; font-size: 12px; line-height: 1.6; color: var(--muted); }
 .key::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; border: 1.5px solid var(--muted); vertical-align: 1px; }
-.key[aria-current] { color: var(--ink); font-weight: 650; } .key[aria-current]::before { background: var(--ink); border-color: var(--ink); }
+.key[aria-current] { color: var(--ink); font-weight: 650; } .key-ok::before { background: var(--st-ok); border-color: var(--st-ok); } .key-low::before { background: var(--st-low); border-color: var(--st-low-edge); } .key-critical::before { background: var(--st-bad); border-color: var(--st-bad); }
 .gauge-art { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; }
 .gauge-art p { margin: 8px 0 0; font-size: 12px; line-height: 1.35; color: var(--muted); }
 .tower { width: 84px; height: auto; max-height: 176px; }
@@ -456,7 +461,10 @@ td .chip, .why-extra .chip { background: var(--well); border-color: transparent;
 .timeline-row { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .timeline-track { position: relative; height: 18px; width: 100%; background: var(--line); border-radius: var(--pill); overflow: hidden; }
 .timeline-bar { position: absolute; top: 0; height: 100%; border-radius: var(--pill); background: var(--ink); }
-.timeline-bar.bar-low { background: var(--mid); }
+/* Progress colors: green on track, yellow low, red critical. The cuts live in shared/bars.mjs. */
+.timeline-bar.bar-ok { background: var(--st-ok); }
+.timeline-bar.bar-low { background: var(--st-low); box-shadow: inset 0 0 0 1.5px var(--st-low-edge); }
+.timeline-bar.bar-critical { background: var(--st-bad); }
 .bar-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .bar-status { font-weight: 700; }
 button.bar-why { min-height: 32px; min-width: 48px; padding: 0 12px; background: transparent; color: var(--click-text); font-size: 13px; position: relative; }

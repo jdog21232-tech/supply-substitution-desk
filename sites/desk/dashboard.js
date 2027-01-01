@@ -74,7 +74,7 @@ function sparkline(series, { mark, aria }) {
   </svg>`;
 }
 
-function gauge(filled, percent) {
+function gauge(filled, percent, status) {
   const point = (radius, turn) => {
     const angle = Math.PI * (1 - turn);
     return [130 + radius * Math.cos(angle), 128 - radius * Math.sin(angle)].map((v) => Math.round(v * 10) / 10).join(" ");
@@ -82,8 +82,8 @@ function gauge(filled, percent) {
   const marks = Array.from({ length: GAUGE_SEGMENTS }, (_, index) => {
     const turn = 0.018 + (index / (GAUGE_SEGMENTS - 1)) * 0.964;
     const on = index < filled;
-    const shade = on ? ` style="opacity:${Math.round((0.35 + (0.65 * (index + 1)) / filled) * 100) / 100}"` : "";
-    return `<path class="gauge-${on ? "on" : "off"}"${shade} d="M${point(92, turn)}L${point(114, turn)}"/>`;
+    const line = `d="M${point(92, turn)}L${point(114, turn)}"/>`;
+    return on ? `<path class="gauge-edge" ${line}<path class="gauge-on" ${line}` : `<path class="gauge-off" ${line}`;
   }).join("");
   const cutText = [BAR_THRESHOLDS.coverageCritical, BAR_THRESHOLDS.coverageLow].map((cut) => {
     const [x, y] = point(129, cut).split(" ");
@@ -92,7 +92,7 @@ function gauge(filled, percent) {
   const cuts = [BAR_THRESHOLDS.coverageCritical, BAR_THRESHOLDS.coverageLow].map((cut) => (
     `<path class="gauge-cut" d="M${point(119, cut)}L${point(126, cut)}"/>`
   )).join("");
-  return `<svg class="gauge" viewBox="0 -6 260 146" aria-hidden="true">${marks}${cuts}${cutText}
+  return `<svg class="gauge gauge-${status}" viewBox="0 -6 260 146" aria-hidden="true">${marks}${cuts}${cutText}
     <text class="gauge-number" x="130" y="112" text-anchor="middle">${percent}%</text></svg>`;
 }
 
@@ -270,7 +270,7 @@ export class Dashboard {
       <div class="gauge-main">
         <div class="gauge-head"><h2 class="tile-title">${say(DASH.gaugeHeading)}</h2>${status.why}</div>
         <div role="img" aria-label="${esc(say(DASH.gaugeAria, { percent: none.percent, status: status.statusText }))}">
-          ${gauge(gaugeSegments(scenario.onHandEaches / scenario.dailyUseEaches, target, GAUGE_SEGMENTS), none.percent)}
+          ${gauge(gaugeSegments(scenario.onHandEaches / scenario.dailyUseEaches, target, GAUGE_SEGMENTS), none.percent, status.status)}
         </div>
         <p class="gauge-days">${say(DASH.gaugeDays, { n: none.coveredDays, day: target })}</p>
         <ul class="keys">${legend}</ul>
