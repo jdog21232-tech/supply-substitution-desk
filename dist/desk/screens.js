@@ -253,44 +253,76 @@ export class DeskScreens {
   static applyExample(id) {
     const examples = DeskScreens.examples || [];
     const example = examples.find((item) => item.id === id) || examples[0];
+    DeskScreens.size = "M";
     if (!example || example.id === "gloves") {
-      DeskScreens.size = "M";
+      DeskScreens.scenarioId = "gloves";
       DeskScreens.applyPreset("M");
     } else {
-      const session = DeskScreens.session;
-      DeskScreens.size = "M";
-      DeskScreens.scenarioId = example.id;
-      session.spec = { ...example.spec };
-      session.request = {
-        spec: { ...example.spec },
-        color: example.color,
-        eachesPerBox: example.eachesPerBox,
-        boxesPerCase: example.boxesPerCase,
-      };
-      DeskScreens.productName = example.name;
-      DeskScreens.productNumber = example.itemNumber;
-      session.scenario = {
-        onHandEaches: example.onHandEaches,
-        dailyUseEaches: example.dailyUseEaches,
-        restockDay: example.restockDay,
-        safetyMarginDays: example.safetyMarginDays,
-        targetDay: example.restockDay + example.safetyMarginDays,
-        usualPriceCentsPerCase: example.usualPriceCentsPerCase,
-      };
-      SiteActions.spec = session.spec;
-      SiteActions.request = session.request;
-      SiteActions.scenario = session.scenario;
+      DeskScreens.applyScenario(example);
     }
-    if (!example || example.id === "gloves") DeskScreens.scenarioId = "gloves";
+    DeskScreens.clearAnswers();
+    DeskScreens.requestedTransfers = new Set();
+    DeskScreens.renderAll();
+  }
+
+  /**
+   * Load one non-glove sample scenario: its spec, product and numbers.
+   *
+   * :param example: Scenario row from scenarios.json.
+   */
+  static applyScenario(example) {
+    const session = DeskScreens.session;
+    DeskScreens.scenarioId = example.id;
+    session.spec = { ...example.spec };
+    session.request = {
+      spec: { ...example.spec },
+      color: example.color,
+      eachesPerBox: example.eachesPerBox,
+      boxesPerCase: example.boxesPerCase,
+    };
+    DeskScreens.productName = example.name;
+    DeskScreens.productNumber = example.itemNumber;
+    session.scenario = {
+      onHandEaches: example.onHandEaches,
+      dailyUseEaches: example.dailyUseEaches,
+      restockDay: example.restockDay,
+      safetyMarginDays: example.safetyMarginDays,
+      targetDay: example.restockDay + example.safetyMarginDays,
+      usualPriceCentsPerCase: example.usualPriceCentsPerCase,
+    };
+    SiteActions.spec = session.spec;
+    SiteActions.request = session.request;
+    SiteActions.scenario = session.scenario;
+    SiteActions.store = session.store;
+  }
+
+  /**
+   * Put the current scenario back to its sample numbers.
+   * Gloves keep the chosen size. Any other scenario reloads its own data,
+   * so the heading, product, numbers and suppliers stay one scenario.
+   */
+  static reloadScenario() {
+    const id = DeskScreens.scenarioId || "gloves";
+    const example = (DeskScreens.examples || []).find((item) => item.id === id);
+    if (example && example.id !== "gloves") {
+      DeskScreens.applyScenario(example);
+      return;
+    }
+    DeskScreens.scenarioId = "gloves";
+    DeskScreens.applyPreset(DeskScreens.size === "L" ? "L" : "M");
+  }
+
+  /**
+   * Forget every supplier answer and the saved-answers choice.
+   */
+  static clearAnswers() {
     const session = DeskScreens.session;
     session.store.raw.clear();
     session.store.state.clear();
     session.store.log = [];
-    DeskScreens.requestedTransfers = new Set();
     DeskScreens.useSaved = false;
     session.savedAnswers = false;
     document.querySelector("#consent-root")?.replaceChildren();
-    DeskScreens.renderAll();
   }
 
   static applyPreset(size) {
@@ -562,12 +594,9 @@ export class DeskScreens {
 
   static async loadSavedAnswers() {
     const session = DeskScreens.session;
-    session.store.raw.clear();
-    session.store.state.clear();
-    session.store.log = [];
+    DeskScreens.clearAnswers();
     DeskScreens.useSaved = true;
     session.savedAnswers = true;
-    document.querySelector("#consent-root").replaceChildren();
     await DeskScreens.askSuppliers();
   }
 
@@ -999,15 +1028,9 @@ export class DeskScreens {
   }
 
   static resetWalkthrough() {
-    const session = DeskScreens.session;
-    session.store.raw.clear();
-    session.store.state.clear();
-    session.store.log = [];
-    DeskScreens.useSaved = false;
-    session.savedAnswers = false;
-    document.querySelector("#consent-root").replaceChildren();
+    DeskScreens.clearAnswers();
     document.querySelector("#walkthrough-saved").replaceChildren();
-    DeskScreens.applyPreset(DeskScreens.size);
+    DeskScreens.reloadScenario();
     DeskScreens.renderAll();
     DeskScreens.walkStep = 1;
     DeskScreens.showWalkthroughStep();
