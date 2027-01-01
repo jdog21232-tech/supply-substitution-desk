@@ -485,38 +485,44 @@ export class DeskScreens {
   }
 
   static async askSuppliers() {
-    const session = DeskScreens.session;
-    const root = document.querySelector("#consent-root");
-    root.replaceChildren();
-    DeskScreens.consentDecisions = [];
-    DeskScreens.consentIndex = 0;
-    document.querySelector("#consent-dialog")?.showModal?.();
-    const approvedText = buildRequestText(session.spec);
-    for (const supplierId of ["a", "b", "c"]) {
-      const origin = supplierOrigin(supplierId);
-      await askSupplier({
-        supplierId,
-        host: hostOf(origin),
-        spec: session.spec,
-        proposed: approvedText,
-        mode: "nokey",
-        store: session.store,
-        show: async (card) => {
-          DeskScreens.consentIndex = (DeskScreens.consentIndex || 0) + 1;
-          const decision = await showConsentCard(card, root);
-          DeskScreens.consentDecisions.push({ title: card.title, decision, supplierId });
-          return decision;
-        },
-        callQuote: (id, args) => DeskScreens.callQuote(id, args),
-      });
+    if (DeskScreens.asking) return;
+    DeskScreens.asking = true;
+    try {
+      const session = DeskScreens.session;
+      const root = document.querySelector("#consent-root");
+      root.replaceChildren();
+      DeskScreens.consentDecisions = [];
+      const dialog = document.querySelector("#consent-dialog");
+      if (dialog && !dialog.open) dialog.showModal?.();
+      const approvedText = buildRequestText(session.spec);
+      for (const supplierId of ["a", "b", "c"]) {
+        const origin = supplierOrigin(supplierId);
+        await askSupplier({
+          supplierId,
+          host: hostOf(origin),
+          spec: session.spec,
+          proposed: approvedText,
+          mode: "nokey",
+          store: session.store,
+          show: async (card) => {
+            // The dialog stays open between cards. The summary closes it.
+            const decision = await showConsentCard(card, root, { keepOpen: true });
+            DeskScreens.consentDecisions.push({ title: card.title, decision, supplierId });
+            return decision;
+          },
+          callQuote: (id, args) => DeskScreens.callQuote(id, args),
+        });
+      }
+      DeskScreens.renderResults();
+      DeskScreens.renderPlan();
+      DeskScreens.renderHolds();
+      DeskScreens.renderPrivacy();
+      DeskScreens.renderSavedOffer();
+      DeskScreens.showConsentSummary();
+      document.querySelector("#screen-results").scrollIntoView({ behavior: "smooth" });
+    } finally {
+      DeskScreens.asking = false;
     }
-    DeskScreens.renderResults();
-    DeskScreens.renderPlan();
-    DeskScreens.renderHolds();
-    DeskScreens.renderPrivacy();
-    DeskScreens.renderSavedOffer();
-    DeskScreens.showConsentSummary();
-    document.querySelector("#screen-results").scrollIntoView({ behavior: "smooth" });
   }
 
   static showConsentSummary() {

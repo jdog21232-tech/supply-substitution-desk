@@ -107,25 +107,40 @@ export class AssistantMount {
     return confirmed;
   }
 
+  /**
+   * Find which sample supplier an origin or host belongs to.
+   * The three supplier links on the page are the source of truth, so this
+   * works for the public sites and for a local demo on any ports.
+   *
+   * :param host: Origin such as https://example.org, or a bare host name.
+   * :return: a, b or c, or an empty string when it is not a supplier.
+   */
   static supplierIdForHost(host) {
-    const links = document.querySelectorAll("a[href]");
-    for (const link of links) {
+    const text = String(host || "");
+    for (const id of ["a", "b", "c"]) {
+      const link = document.querySelector("#link-" + id);
+      if (!link) continue;
       try {
-        if (new URL(link.href).host === host) {
-          if (host.includes("supplier-a")) return "a";
-          if (host.includes("supplier-b")) return "b";
-          if (host.includes("supplier-c")) return "c";
-        }
+        const url = new URL(link.href);
+        if (url.origin === text || url.host === text) return id;
       } catch {
-        // Ignore links that are not absolute URLs.
+        // Ignore a link that is not an absolute URL.
       }
     }
-    if (String(host).includes("supplier-a")) return "a";
-    if (String(host).includes("supplier-b")) return "b";
-    if (String(host).includes("supplier-c")) return "c";
+    if (text.includes("supplier-a")) return "a";
+    if (text.includes("supplier-b")) return "b";
+    if (text.includes("supplier-c")) return "c";
     return "";
   }
 
+  /**
+   * Consent hook for assistant mode. The card opens in the consent dialog
+   * and the dialog closes as soon as the visitor answers, so the chat is
+   * usable again.
+   *
+   * :param info: { peerOrigin, requestText } from the runtime.
+   * :return: allow or decline.
+   */
   static async consent(info) {
     const approvedText = buildRequestText(DeskSession.spec);
     const supplierId = AssistantMount.supplierIdForHost(info.peerOrigin);
@@ -136,7 +151,6 @@ export class AssistantMount {
       approvedText,
       mode: "ai",
     });
-    AssistantMount.focusConsentCard();
     AssistantMount.keepFocusInChat();
     if (decision !== "allow") {
       if (supplierId) {
@@ -145,23 +159,6 @@ export class AssistantMount {
       return "decline";
     }
     return "allow";
-  }
-
-  static focusConsentCard() {
-    const cards = document.querySelectorAll("#ns-msgs .ns-consent");
-    const card = cards[cards.length - 1];
-    const title = card ? card.querySelector(".ns-consent-title") : null;
-    if (!title) {
-      return;
-    }
-    card.setAttribute("role", "group");
-    card.setAttribute("aria-label", title.textContent);
-    const active = document.activeElement;
-    if (active && active !== document.body && !active.closest("#agent-app")) {
-      return;
-    }
-    title.tabIndex = -1;
-    title.focus();
   }
 
   static keepFocusInChat() {
@@ -203,13 +200,16 @@ if (typeof window !== "undefined") {
   DeskScreens.requestedTransfers = new Set();
   DeskScreens.scenarioId = "gloves";
   if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
-    const local = { a: "http://localhost:8082/", b: "http://localhost:8083/", c: "http://localhost:8084/" };
-    for (const [id, href] of Object.entries(local)) {
-      const link = document.querySelector("#link-" + id);
-      if (link) link.href = href;
+    // Local demo: the three supplier sites sit on the next three ports after
+    // the desk. The desk on 8081 gives 8082, 8083 and 8084.
+    const deskPort = Number(location.port);
+    if (Number.isInteger(deskPort) && deskPort > 0) {
+      ["a", "b", "c"].forEach((id, index) => {
+        const link = document.querySelector("#link-" + id);
+        if (link) link.href = "http://localhost:" + (deskPort + index + 1) + "/";
+      });
     }
   }
-  window.DeskConsentStep = () => ({ n: DeskScreens.consentIndex || 1, total: 3 });
   window.DeskConsentSpec = () => DeskScreens.session?.request?.spec || null;
   DeskScreens.start(DeskSession);
   await AssistantMount.start();
