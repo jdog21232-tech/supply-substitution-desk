@@ -3,7 +3,7 @@
 import { COPY, countEntry } from "./shared/copy.mjs";
 import { CLINICAL_FIELDS } from "./shared/spec-fields.mjs";
 import { gateItem } from "./shared/gate.mjs";
-import { coverSupply } from "./shared/coverage.mjs";
+import { coverSupply, coverageSpans } from "./shared/coverage.mjs";
 import { casesToEaches, formatCostPerEach, formatDollarsFromCents } from "./shared/units.mjs";
 import { quoteBySpec } from "./shared/quote.mjs";
 import { buildRequestText } from "./shared/request.mjs";
@@ -14,7 +14,7 @@ import { SiteActions, buildPlanSummary } from "./site-actions.js";
 import { QuoteStore } from "./quotes.js";
 import { barRule, barStatus, meterMarkup, statusWord } from "./shared/bars.mjs";
 import { bindWhyDialog } from "./shared/why-dialog.mjs";
-import { inHouseCover } from "./shared/inhouse.mjs";
+import { inHouseCover, transferArrivalDays } from "./shared/inhouse.mjs";
 import { productDetail, supplierRows } from "./shared/supply-detail.mjs";
 
 function escapeHtml(text) {
@@ -1224,28 +1224,22 @@ export class DeskScreens {
     }).join("")}</div>`;
   }
 
-  static dayStrip() {
+  /**
+   * Deliveries the day-by-day bar draws, in the same shape coverSupply takes.
+   *
+   * With supplier lines, the bar shows exactly the plan in the headline:
+   * on hand, then each hold. The in-house transfer is not stacked on top,
+   * because the plan was worked out without it.
+   * With no supplier lines, the bar shows the best in-house transfer when
+   * it arrives before stock runs out, which is what step 1 describes.
+   *
+   * :param plan: Current plan.
+   * :return: [{ kind, label, arrivalDays, eaches }, ...].
+   */
+  static timelineDeliveries(plan) {
     const session = DeskScreens.session;
-    const target = session.scenario.targetDay;
-    const daily = session.scenario.dailyUseEaches;
     const copy = COPY["desk.v5"];
-    const cover = DeskScreens.inHouseCoverResult();
-    const plan = session.store.decisions({ request: session.request, scenario: session.scenario }).plan;
-    const sources = [];
-    let stock = session.scenario.onHandEaches;
     const deliveries = [];
-    if (cover && cover.gap === 0) {
-      const site = DeskScreens.internalSites().find((row) => row.id === cover.siteId);
-      if (site) {
-        deliveries.push({
-          kind: "inhouse",
-          label: copyText(copy.sourceInHouse),
-          arrivalDays: Math.max(1, Math.ceil(site.transferHours / 24)),
-          eaches: site.cases * session.request.eachesPerBox * session.request.boxesPerCase,
-          item: copyText(copy.sourceInHouse),
-        });
-      }
-    }
     for (const line of plan.lines) {
       const item = DeskScreens.itemById(line.itemId);
       if (!item) continue;
@@ -1253,63 +1247,70 @@ export class DeskScreens {
         kind: "supplier",
         label: line.itemId,
         arrivalDays: item.arrivalDays,
-        eaches: line.cases * item.eachesPerBox * item.boxesPerCase,
-        item: line.itemId,
+        eaches: casesToEaches(line.cases, item.eachesPerBox, item.boxesPerCase),
       });
     }
-    deliveries.sort((a, b) => a.arrivalDays - b.arrivalDays);
-    let reach = stock / daily;
-    const spans = [{ kind: "onhand", label: copyText(copy.sourceOnHand), start: 1, end: Math.floor(reach) }];
-    for (const delivery of deliveries) {
-      const usable = delivery.arrivalDays + 1;
-      if (usable > reach) {
-        spans.push({ kind: "gap", label: copyText(copy.sourceGap), start: Math.floor(reach) + 1, end: usable - 1 });
-        reach = usable;
-      }
-      const start = Math.floor(reach) + 1;
-      reach += delivery.eaches / daily;
-      spans.push({ kind: delivery.kind, label: delivery.item, start, end: Math.floor(reach) });
-    }
-    const lastSpan = spans[spans.length - 1];
-    if (!lastSpan || lastSpan.end < target) {
-      spans.push({
-        kind: "gap",
-        label: copyText(copy.sourceGap),
-        start: (lastSpan ? lastSpan.end : 0) + 1,
-        end: target,
+    if (deliveries.length) return deliveries;
+    const cover = DeskScreens.inHouseCoverResult();
+    const site = cover && cover.gap === 0
+      ? DeskScreens.internalSites().find((row) => row.id === cover.siteId)
+      : null;
+    if (site) {
+      deliveries.push({
+        kind: "inhouse",
+        label: copyText(copy.sourceInHouse),
+        arrivalDays: transferArrivalDays(site.transferHours),
+        eaches: casesToEaches(site.cases, session.request.eachesPerBox, session.request.boxesPerCase),
       });
     }
-    const labels = spans.filter((span) => span.end >= span.start && span.start <= target).map((span) => {
-      const end = Math.min(span.end, target);
-      if (span.kind === "onhand") return fill(copyText(copy.segmentOnHand), { start: span.start, end });
-      if (span.kind === "inhouse") return fill(copyText(copy.segmentTransfer), { start: span.start, end });
-      if (span.kind === "supplier") return fill(copyText(copy.segmentSupplier), { item: span.label, start: span.start, end });
-      return fill(copyText(copy.segmentGap), { start: span.start, end });
-    }).join(" · ");
-    const bands = spans.filter((span) => span.end >= span.start && span.start <= target).map((span) => {
-      const end = Math.min(span.end, target);
-      const width = Math.max(1, end - span.start + 1);
-      let text = fill(copyText(copy.segmentGap), { start: span.start, end });
+    return deliveries;
+  }
+
+  static dayStrip() {
+    const session = DeskScreens.session;
+    const target = session.scenario.targetDay;
+    const copy = COPY["desk.v5"];
+    const plan = session.store.decisions({ request: session.request, scenario: session.scenario }).plan;
+    // The spans come from the shared coverage module, so the bar, the plan
+    // reach and the gap are one calculation.
+    const spans = coverageSpans({
+      onHandEaches: session.scenario.onHandEaches,
+      dailyUseEaches: session.scenario.dailyUseEaches,
+      deliveries: DeskScreens.timelineDeliveries(plan),
+      targetDay: target,
+    }).map((span) => ({
+      kind: span.kind === "delivery" ? span.delivery.kind : span.kind,
+      label: span.delivery ? span.delivery.label : "",
+      start: span.start,
+      end: span.end,
+    }));
+    const spanText = (span) => {
+      if (span.kind === "onhand") return fill(copyText(copy.segmentOnHand), { start: span.start, end: span.end });
+      if (span.kind === "inhouse") return fill(copyText(copy.segmentTransfer), { start: span.start, end: span.end });
+      if (span.kind === "supplier") return fill(copyText(copy.segmentSupplier), { item: span.label, start: span.start, end: span.end });
+      return fill(copyText(copy.segmentGap), { start: span.start, end: span.end });
+    };
+    const labels = spans.map((span) => escapeHtml(spanText(span))).join(" \u00b7 ");
+    const bands = spans.map((span) => {
+      const width = span.end - span.start + 1;
+      const text = spanText(span);
       let short = copyText(copy.sourceGap);
       let tone = span.kind;
       if (span.kind === "onhand") {
-        text = fill(copyText(copy.segmentOnHand), { start: span.start, end });
         short = copyText(copy.sourceOnHand);
       } else if (span.kind === "inhouse") {
-        text = fill(copyText(copy.segmentTransfer), { start: span.start, end });
         short = copyText(copy.sourceInHouse);
       } else if (span.kind === "supplier") {
-        text = fill(copyText(copy.segmentSupplier), { item: span.label, start: span.start, end });
         short = span.label;
         tone = String(span.label).startsWith("C-") ? "supplier-c" : String(span.label).startsWith("B-") ? "supplier-b" : "supplier-a";
       }
       return `<span class="source-seg day-${tone}" style="flex:${width}" data-full="${escapeHtml(text)}" data-short="${escapeHtml(short)}" title="${escapeHtml(text)}" aria-label="${escapeHtml(text)}">${escapeHtml(text)}</span>`;
     }).join("");
     const ticks = Array.from({ length: target }, (_, index) => `<span>${index + 1}</span>`).join("");
-    const legendBits = [
-      `<span class="swatch day-onhand"></span>${copyText(copy.sourceOnHand)}`,
-      `<span class="swatch day-inhouse"></span>${copyText(copy.sourceInHouse)}`,
-    ];
+    const legendBits = [`<span class="swatch day-onhand"></span>${copyText(copy.sourceOnHand)}`];
+    if (spans.some((span) => span.kind === "inhouse")) {
+      legendBits.push(`<span class="swatch day-inhouse"></span>${copyText(copy.sourceInHouse)}`);
+    }
     const supplierKinds = new Set(spans.filter((span) => span.kind === "supplier").map((span) => String(span.label)[0]));
     if (supplierKinds.has("A")) legendBits.push(`<span class="swatch day-supplier-a"></span>${copyText(copy.sourceSupplierA)}`);
     if (supplierKinds.has("B")) legendBits.push(`<span class="swatch day-supplier-b"></span>${copyText(copy.sourceSupplierB)}`);
