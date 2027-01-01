@@ -76,6 +76,14 @@ function totalCents(lines, itemsByKey) {
   }, 0);
 }
 
+// Cases in a plan that come from items marked off contract. Items with no
+// contract mark count as 0, so plans without contract data are unchanged.
+function offContractCases(lines, itemsByKey) {
+  return lines.reduce((sum, line) => (
+    itemsByKey.get(lineKey(line)).onContract === false ? sum + line.cases : sum
+  ), 0);
+}
+
 function planFromLines(scenario, lines, itemsByKey) {
   const coverage = coverageFor(scenario, lines, itemsByKey);
   return {
@@ -84,12 +92,16 @@ function planFromLines(scenario, lines, itemsByKey) {
     reach: coverage.reach,
     gap: coverage.gap,
     cases: totalCases(lines),
+    offContract: offContractCases(lines, itemsByKey),
   };
 }
 
 function betterSingle(candidate, current) {
   if (!current) {
     return true;
+  }
+  if (candidate.offContract !== current.offContract) {
+    return candidate.offContract < current.offContract;
   }
   if (candidate.cases !== current.cases) {
     return candidate.cases < current.cases;
@@ -100,6 +112,9 @@ function betterSingle(candidate, current) {
 function betterSplit(candidate, current) {
   if (!current) {
     return true;
+  }
+  if (candidate.offContract !== current.offContract) {
+    return candidate.offContract < current.offContract;
   }
   if (candidate.totalCents !== current.totalCents) {
     return candidate.totalCents < current.totalCents;
@@ -116,6 +131,9 @@ function betterFallback(candidate, current) {
   }
   if (candidate.gap !== current.gap) {
     return candidate.gap < current.gap;
+  }
+  if (candidate.offContract !== current.offContract) {
+    return candidate.offContract < current.offContract;
   }
   if (candidate.totalCents !== current.totalCents) {
     return candidate.totalCents < current.totalCents;
@@ -165,6 +183,7 @@ function rankKey(entry, scenario, targetDay) {
   const inTime = fullCases > 0 && coverage.gap === 0;
   return {
     inTime: inTime ? 0 : 1,
+    offContract: item.onContract === false ? 1 : 0,
     reachesTarget: inTime && reachesTarget(coverage, targetDay) ? 0 : 1,
     item,
     meetsAll: entry.gate.result === "meets_all_listed_specs" ? 0 : 1,
@@ -176,6 +195,9 @@ function rankKey(entry, scenario, targetDay) {
 function compareRank(left, right) {
   if (left.inTime !== right.inTime) {
     return left.inTime - right.inTime;
+  }
+  if (left.offContract !== right.offContract) {
+    return left.offContract - right.offContract;
   }
   if (left.reachesTarget !== right.reachesTarget) {
     return left.reachesTarget - right.reachesTarget;
@@ -415,11 +437,15 @@ export function buildSupplyPlan({ request, scenario, items, holds }) {
   const itemsByKey = new Map(items.map((item) => [itemKey(item), item]));
 
   const single = considerSingles(scenario, passing, itemsByKey, targetDay);
-  if (single) {
+  if (single && single.offContract === 0) {
     return publicPlan(single, targetDay);
   }
 
+  // One supplier is simpler, but two win when that keeps more on contract.
   const split = considerPairs(scenario, passing, itemsByKey, targetDay);
+  if (single && (!split || single.offContract <= split.offContract)) {
+    return publicPlan(single, targetDay);
+  }
   if (split) {
     return publicPlan(split, targetDay);
   }

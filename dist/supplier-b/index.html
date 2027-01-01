@@ -51,7 +51,7 @@
   --jg-solid-2: #242a31;
   --jg-border: #343c45;
   --jg-ink: #f2f4f6;
-  --st-ok: #5fbf86; --st-low: #f2c14e; --st-low-edge: #f2c14e; --st-bad: #ff7a6e;
+  --st-ok: #5fbf86; --st-low: #f2c14e; --st-low-edge: #f2c14e; --st-bad: #ff7a6e; --st-bad-flip: #b8372a;
   --jg-ink-soft: #d3d9df;
   --jg-muted: #a8b1bb;
   --jg-accent: #82cfab;
@@ -74,7 +74,7 @@
     --jg-solid-2: #f1f3f6;
     --jg-border: #dde2e7;
     --jg-ink: #14181d;
-    --st-ok: #1f6b4a; --st-low: #f2c14e; --st-low-edge: #946a00; --st-bad: #b8372a;
+    --st-ok: #1f6b4a; --st-low: #f2c14e; --st-low-edge: #946a00; --st-bad: #b8372a; --st-bad-flip: #ff7a6e;
     --jg-ink-soft: #333b44;
     --jg-muted: #59626c;
     --jg-accent: #1f6b4a;
@@ -93,7 +93,7 @@
   --jg-solid-2: #f1f3f6;
   --jg-border: #dde2e7;
   --jg-ink: #14181d;
-  --st-ok: #1f6b4a; --st-low: #f2c14e; --st-low-edge: #946a00; --st-bad: #b8372a;
+  --st-ok: #1f6b4a; --st-low: #f2c14e; --st-low-edge: #946a00; --st-bad: #b8372a; --st-bad-flip: #ff7a6e;
   --jg-ink-soft: #333b44;
   --jg-muted: #59626c;
   --jg-accent: #1f6b4a;
@@ -739,6 +739,43 @@ button.ghost, .button.ghost, .bar-why { color: var(--jg-accent); border: 1px sol
 #agent-app .ns-hint.warn { color: var(--jg-ink); }
 #agent-app .ns-anode, body .ns-modal-card, body .ns-modal-card pre, #agent-app .ns-w-choice, #agent-app .ns-w-choice:hover, #agent-app .ns-widget, #agent-app .ns-row pre, #agent-app .ns-tbox, #agent-app .ns-key-help, #agent-app .ns-key-providers a { background: var(--jg-solid); color: var(--jg-ink); }
 
+::highlight(red-word) { color: var(--st-bad); }
+::highlight(red-word-on-dark) { color: var(--st-bad-flip); }
+
+/* ---------- Distributor detail ---------- */
+.site-tagline { margin: 4px 0 0; color: var(--jg-muted); font-size: 14px; }
+.panel > h2 { position: relative; padding-bottom: 12px; }
+.panel > h2::after { content: ""; position: absolute; left: 0; bottom: 0; width: 40px; height: 2px; border-radius: 2px; background: var(--jg-accent); }
+.store-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 20px; }
+.store-facts div { padding: 2px 0; }
+.store-facts dt { color: var(--jg-muted); font-size: 13px; } .store-facts dd { margin: 0; font: 700 22px/1.4 var(--jg-head, "JetBrains Mono", monospace); }
+.store-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; }
+.store-filter button { background: transparent; color: var(--jg-accent); border: 1px solid var(--jg-focus); }
+.store-filter button[aria-pressed="true"] { background: #1f6b4a; color: #ffffff; }
+.store-filter p { margin: 0 0 0 4px; color: var(--jg-muted); font-size: 14px; }
+.supplier-card-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); align-items: start; gap: 16px; }
+.supplier-card-grid + .table-wrap { margin-top: 28px; }
+.item-card { cursor: default; } .item-card[hidden] { display: none; }
+.item-card p { margin: 0 0 8px; }
+.item-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip.chip-contract { background: transparent; color: var(--jg-accent); border: 1px solid var(--jg-focus); font-weight: 700; }
+.chip.chip-off { background: transparent; color: var(--jg-muted); border: 1px dashed var(--jg-muted); }
+.item-kind, .price-label, .price-was { color: var(--jg-muted); font-size: 13px; }
+.price-now { font: 700 24px/1.3 "JetBrains Mono", monospace; letter-spacing: -0.04em; }
+.item-more summary { min-height: 44px; display: flex; align-items: center; color: var(--jg-accent); font: 600 14px/1.3 "JetBrains Mono", monospace; cursor: pointer; }
+.item-more summary::after { content: "+"; margin-left: auto; font-size: 18px; } .item-more[open] summary::after { content: "\2212"; }
+.item-more h3 { margin: 12px 0 6px; font-size: 14px; }
+.item-more table { width: 100%; min-width: 0; border-collapse: collapse; font-size: 13px; }
+.item-more th, .item-more td { padding: 6px 8px 6px 0; min-width: 0; border-bottom: 1px solid var(--jg-border); text-align: left; background: transparent; color: inherit; font-size: 13px; }
+@media (max-width: 640px) { .store-facts { grid-template-columns: 1fr 1fr; } }
+.card:hover { box-shadow: 0 0 0 1px var(--jg-border), 0 14px 34px -18px rgba(20, 24, 29, 0.3); }
+button:active:not(:disabled) { box-shadow: inset 0 0 0 99px rgba(20, 24, 29, 0.12); }
+@media (prefers-reduced-motion: no-preference) {
+  button, .button, .card { transition: background-color 0.18s, color 0.18s, border-color 0.18s, box-shadow 0.22s; }
+  .item-card { animation: settle 0.45s ease-out backwards; }
+  .item-more[open] > :not(summary) { animation: settle 0.3s ease-out; }
+}
+@keyframes settle { from { opacity: 0; translate: 0 10px; } }
 </style>
     <link rel="preload" href="shared/fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="shared/fonts/jetbrains-mono-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
@@ -754,6 +791,7 @@ button.ghost, .button.ghost, .bar-why { color: var(--jg-accent); border: 1px sol
       <div>
         <p class="site-kicker">JustGreen Technology</p>
         <h1 id="site-name">Sample Supplier B</h1>
+        <p class="site-tagline" id="site-tagline"></p>
       </div>
       <p class="sample-line" id="sample-line">Sample data. No patient data. This tool compares listed specifications. It does not decide clinical equivalence.</p>
       <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch light or dark theme">◐</button>

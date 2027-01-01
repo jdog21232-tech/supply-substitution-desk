@@ -43,12 +43,14 @@ after(async () => {
   if (sites) sites.stop();
 });
 
-async function openDesk() {
+// Most tests read the sections, so they open all of them first.
+async function openDesk({ folded = false } = {}) {
   const page = await browser.newPage(sites.desk);
   await page.waitFor(
     "document.querySelector('#plan-headline') && document.querySelector('[data-supplier-card]')"
       + " && window.__nsweb && window.__nsweb.engine && typeof window.__nsweb.engine.onConsent === 'function'",
   );
+  if (!folded) await page.evaluate("document.querySelectorAll('.fold[aria-expanded=false]').forEach((button) => button.click())");
   return page;
 }
 
@@ -415,8 +417,8 @@ test("bug 5: editing the shortage numbers updates every screen that shows them",
     const block = await page.evaluate("document.querySelector('#screen-block').innerText");
     assert.match(block, /12 days left\nOK/);
     assert.equal(block.includes("4 days left\nCritical"), false);
-    // The first-screen recommendation is the 12,000 plan: C-101 x 2, $380.00.
-    assert.ok(block.includes("Hold C-101 x 2 cases at Supplier C. This covers through day 16. Total cost $380.00."));
+    // The first-screen recommendation is the 12,000 plan: A-101 x 3, on contract, $276.00.
+    assert.ok(block.includes("Hold A-101 x 3 cases at Supplier A. This covers through day 15. Total cost $276.00."));
     assert.match(await page.evaluate("document.querySelector('#screen-shortage').innerText"), /12 days left/);
     // The in-house screen no longer marks a transfer source that is not needed
     // the old way: it is drawn from the same numbers as the plan screen.
@@ -519,7 +521,7 @@ test("dashboard: the button asks suppliers, and alerts, search and item detail w
     assert.deepEqual(
       await page.evaluate("[...document.querySelectorAll('#alerts-list b')].map((row) => row.textContent)"),
       // Restock day 12 - 4 days on hand = 8 days.
-      ["Critical: 4 days left", "Stock runs out 8 days before restock", "2 items blocked by the spec check"],
+      ["Critical: 4 days left", "Stock runs out 8 days before restock", "2 items blocked by the spec check", "5 discontinued items still in use"],
     );
     // The card's button opens that item's supplier detail.
     await page.evaluate("document.querySelector('#dash-requests [data-open-item=\"C-101\"]').click()");
@@ -550,6 +552,86 @@ test("dashboard: the button asks suppliers, and alerts, search and item detail w
     assert.equal(await page.evaluate("document.querySelector('#scenario-picker').value"), "masks");
     assert.equal(await page.evaluate("document.querySelector('#supplier-dialog').open"), true);
     assert.match(await page.evaluate(dash("#dash-stats")), /^Low On hand 4,000 masks OK Plan reach Day 16 of 15$/);
+  } finally {
+    await page.close();
+  }
+});
+
+test("sections start closed, open from their heading, and open when something links to them", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await openDesk({ folded: true });
+  try {
+    const open = "[...document.querySelectorAll('.fold')].filter((b) => b.getAttribute('aria-expanded') === 'true').map((b) => b.closest('.screen').id)";
+    assert.equal(await page.evaluate("document.querySelectorAll('.fold').length"), 10);
+    assert.equal(await page.evaluate("[...document.querySelectorAll('main > .screen')].filter((s) => s.getBoundingClientRect().height > 0).length"), 10);
+    assert.deepEqual(await page.evaluate(open), []);
+    assert.equal(await page.evaluate("document.querySelector('.gauge').getBoundingClientRect().height > 0"), true);
+    await page.evaluate("document.querySelector('#screen-changes .fold').focus()");
+    await page.press("Enter");
+    assert.deepEqual(await page.evaluate(open), ["screen-changes"]);
+    await page.evaluate("document.querySelector('#screen-changes .fold').click()");
+    assert.deepEqual(await page.evaluate(open), []);
+    await page.evaluate("document.querySelector('.nav-pills a[href=\"#screen-plan\"]').click()");
+    assert.deepEqual(await page.evaluate(open), ["screen-plan"]);
+    // A redraw keeps the section open and keeps one button.
+    await page.evaluate("(() => { const s = document.querySelector('#scenario-picker'); s.value = 'masks'; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
+    await page.waitFor("document.querySelectorAll('.fold').length === 10");
+    assert.deepEqual(await page.evaluate(open), ["screen-plan"]);
+  } finally {
+    await page.close();
+  }
+});
+
+test("every visible latex and critical is painted red, on both kinds of page", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  for (const url of [sites.desk, sites.suppliers[1]]) {
+    const page = url === sites.desk ? await openDesk() : await browser.newPage(url);
+    try {
+      await page.waitFor("window.CSS.highlights.get('red-word') && window.CSS.highlights.get('red-word').size > 3");
+      await page.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
+      const [painted, wanted] = await page.evaluate(`(() => {
+        const painted = CSS.highlights.get("red-word").size + CSS.highlights.get("red-word-on-dark").size;
+        const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        let wanted = 0;
+        while (walk.nextNode()) {
+          if (walk.currentNode.parentElement.closest("script, style, select, .state-critical")) continue;
+          wanted += (walk.currentNode.data.match(/\\b(latex|critical)\\b/gi) || []).length;
+        }
+        return [painted, wanted];
+      })()`);
+      assert.equal(painted, wanted);
+      assert.ok(wanted > 3);
+    } finally {
+      await page.close();
+    }
+  }
+});
+
+test("the whole dashboard fits in a full-size window", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await openDesk({ folded: true });
+  try {
+    for (const [width, height] of [[1920, 940], [1920, 860], [1728, 900], [1440, 800]]) {
+      await page.connection.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }, page.sessionId);
+      await page.waitFor(`innerHeight === ${height} && document.querySelector('#dashboard').getBoundingClientRect().bottom + scrollY <= innerHeight`);
+      assert.equal(await page.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+    }
+  } finally {
+    await page.close();
+  }
+});
+
+test("supplier pages list contract items first and filter the cards", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await browser.newPage(sites.suppliers[2]);
+  try {
+    await page.waitFor("document.querySelector('.store-filter')");
+    const shown = "[...document.querySelectorAll('.item-card:not([hidden]) .item-code')].map((code) => code.textContent)";
+    // C-601 is the one contract item at Supplier C.
+    assert.equal((await page.evaluate(shown))[0], "C-601");
+    await page.evaluate("document.querySelector('[data-filter=contract]').click()");
+    assert.deepEqual(await page.evaluate(shown), ["C-601"]);
+    assert.equal(await page.evaluate("document.querySelector('.store-filter [role=status]').textContent"), "1 item shown");
   } finally {
     await page.close();
   }

@@ -11,6 +11,8 @@ import { askSupplier } from "./registry.js";
 import { ActionBridgeClient } from "./runtime/action-transport.js";
 import { SiteActions, buildPlanSummary } from "./site-actions.js";
 import { QuoteStore } from "./quotes.js";
+import { CONTRACTS, changeRows, contractFirst, isOnContract, replacesItem } from "./shared/contracts.mjs";
+import { reveal } from "./sections.js";
 import { barRule, barStatus, meterMarkup, statusWord, whyButton } from "./shared/bars.mjs";
 import { bindWhyDialog } from "./shared/why-dialog.mjs";
 import { inHouseCover, transferArrivalDays } from "./shared/inhouse.mjs";
@@ -194,6 +196,18 @@ function hostOf(origin) {
   } catch {
     return origin;
   }
+}
+
+function contractChip(itemId) {
+  const copy = COPY["desk.contract"];
+  return isOnContract(itemId)
+    ? `<span class="chip chip-contract">${escapeHtml(fill(copyText(copy.on), { number: CONTRACTS[itemId].number }))}</span>`
+    : `<span class="chip chip-off">${copyText(copy.off)}</span>`;
+}
+
+function replacesLine(itemId) {
+  const old = replacesItem(itemId);
+  return old ? `<p class="quiet">${escapeHtml(fill(copyText(COPY["desk.contract"].replaces), { item: old.oldItem }))}</p>` : "";
 }
 
 export class DeskScreens {
@@ -393,6 +407,7 @@ export class DeskScreens {
     if (consentIntro) consentIntro.textContent = copyText(COPY["desk.dash"].consentIntro);
     DeskScreens.renderBlock();
     DeskScreens.renderShortage();
+    DeskScreens.renderChanges();
     DeskScreens.renderInternal();
     DeskScreens.renderResults();
     DeskScreens.renderPlan();
@@ -549,6 +564,7 @@ export class DeskScreens {
     // source on the in-house screen, then results and plan.
     DeskScreens.renderBlock();
     DeskScreens.renderShortage();
+    DeskScreens.renderChanges();
     DeskScreens.renderInternal();
     DeskScreens.renderResults();
     DeskScreens.renderPlan();
@@ -593,7 +609,7 @@ export class DeskScreens {
       if (savedExample) savedExample.hidden = session.store.log.length > 0;
       DeskScreens.renderSavedOffer();
       DeskScreens.showConsentSummary();
-      document.querySelector("#screen-results").scrollIntoView({ behavior: "smooth" });
+      reveal("#screen-results");
     } finally {
       DeskScreens.asking = false;
     }
@@ -750,7 +766,7 @@ export class DeskScreens {
       const gate = gateItem(session.request, item);
       const eaches = casesToEaches(item.casesAvailable, item.eachesPerBox, item.boxesPerCase);
       return `<tr>
-        <td><span class="item-code">${escapeHtml(item.itemId)}</span>${DeskScreens.fieldChips(item, gate)}</td>
+        <td><span class="item-code">${escapeHtml(item.itemId)}</span>${contractChip(item.itemId)}${DeskScreens.fieldChips(item, gate)}</td>
         <td>${escapeHtml(item.supplierId.toUpperCase())}</td>
         <td class="result-${gate.result === "meets_all_listed_specs" ? "pass" : "note"}">${DeskScreens.resultIcon(gate)}${DeskScreens.resultLabel(gate)}</td>
         <td>${gate.nonclinical && gate.nonclinical.length ? gate.nonclinical.map((note) => `<span class="chip chip-diff">${escapeHtml(note.text || note)}</span>`).join(" ") : ""}</td>
@@ -767,7 +783,7 @@ export class DeskScreens {
       if (!item) return "";
       const gate = gateItem(session.request, item);
       return `<tr>
-        <td><span class="item-code">${escapeHtml(item.itemId)}</span></td>
+        <td><span class="item-code">${escapeHtml(item.itemId)}</span> ${contractChip(item.itemId)}</td>
         <td>${escapeHtml(item.supplierId.toUpperCase())}</td>
         <td class="result-blocked">${icon("stop")}${DeskScreens.resultLabel(gate)}</td>
         <td>${(gate.reasons || []).map((reason) => `<span class="chip chip-blocked">${escapeHtml(reason.text)}</span>`).join(" ")} <span class="latex-chip">${copyText(COPY["desk.reasons"].fields.latex)}: ${copyText(COPY["desk.reasons"].values.latex.not_made_with_latex)}</span></td>
@@ -794,6 +810,7 @@ export class DeskScreens {
       ${DeskScreens.waitingNote("waitingResults")}
       ${statusLines}
       <h3>${copyText(results.rankedHeading)}</h3>
+      <p class="quiet">${copyText(COPY["desk.contract"].ranking)}</p>
       ${rankedRows ? `<div class="table-wrap"><table><thead><tr>
         <th>${copyText(results.colItem)}</th>
         <th>${copyText(results.colSupplier)}</th>
@@ -824,7 +841,86 @@ export class DeskScreens {
       </div>
     `;
     root.querySelector("#see-plan-button").addEventListener("click", () => {
-      document.querySelector("#screen-plan").scrollIntoView({ behavior: "smooth" });
+      reveal("#screen-plan");
+    });
+  }
+
+  static changes() {
+    const items = ["a", "b", "c"].flatMap((id) => DeskScreens.catalogs?.[id]?.items || []);
+    return changeRows(items);
+  }
+
+  /** The weekly notice as plain text. It is only copied, never sent. */
+  static noticeText(rows) {
+    const copy = COPY["desk.changes"];
+    const contract = COPY["desk.contract"];
+    const lines = rows.map((row) => {
+      const where = [
+        row.usageEaches ? copyText(copy.whereUsage) : "",
+        row.openPos ? fill(copyText(countEntry(copy.wherePo, copy.wherePoOne, row.openPos)), { n: row.openPos }) : "",
+        row.parPlaces ? fill(copyText(countEntry(copy.wherePar, copy.whereParOne, row.parPlaces)), { n: row.parPlaces }) : "",
+      ].filter(Boolean).join(", ") || copyText(copy.whereNone);
+      return "- " + fill(copyText(row.next ? copy.noticeLine : copy.noticeNone), {
+        old: row.oldItem,
+        name: copyText(copy.names[row.kind]),
+        next: row.newItem,
+        contract: (row.onContract ? fill(copyText(contract.on), { number: CONTRACTS[row.newItem].number }) : copyText(contract.off)).toLowerCase().replace("sc-", "SC-"),
+        where,
+      });
+    });
+    return [copyText(copy.noticeTitle), ...lines].join("\n");
+  }
+
+  static renderChanges() {
+    const root = document.querySelector("#screen-changes");
+    if (!root) return;
+    const copy = COPY["desk.changes"];
+    const rows = DeskScreens.changes();
+    const reasons = { pack: copy.reasonPack, maker: copy.reasonMaker, contract: copy.reasonContract };
+    const stat = (label, value) => `<div class="change-stat"><b>${value}</b><span>${copyText(label)}</span></div>`;
+    const body = rows.map((row) => {
+      const state = !row.next
+        ? copyText(copy.pick)
+        : row.places === 0
+          ? copyText(copy.clean)
+          : fill(copyText(countEntry(copy.places, copy.placesOne, row.places)), { n: row.places });
+      const cells = [
+        [copy.colOld, `<span class="item-code old-item">${escapeHtml(row.oldItem)}</span><br><span class="quiet">${copyText(copy.names[row.kind])}</span>`],
+        [copy.colReason, copyText(reasons[row.reason])],
+        [copy.colNew, row.next
+          ? `<span class="path-arrow" aria-hidden="true"></span><span class="item-code">${escapeHtml(row.newItem)}</span> ${contractChip(row.newItem)}${row.betterItem ? `<br><span class="better">${escapeHtml(fill(copyText(copy.better), { item: row.betterItem }))}</span>` : ""}`
+          : copyText(copy.noNew)],
+        [copy.colUsage, formatCount(row.usageEaches)],
+        [copy.colPo, row.openPos],
+        [copy.colPar, row.parPlaces],
+        [copy.colState, `<span class="chip ${row.next && row.places === 0 ? "chip-passed" : "chip-diff"}">${state}</span>`],
+      ];
+      return `<tr>${cells.map(([label, html]) => `<td data-label="${copyText(label)}">${html}</td>`).join("")}</tr>`;
+    }).join("");
+    root.innerHTML = `
+      <h2 id="changes-heading">${copyText(copy.heading)}</h2>
+      <p>${copyText(copy.intro)}</p>
+      <div class="change-stats">
+        ${stat(copy.statOld, rows.length)}
+        ${stat(copy.statContract, rows.filter((row) => row.onContract).length)}
+        ${stat(copy.statClean, rows.filter((row) => row.places > 0).length)}
+      </div>
+      <div class="table-wrap"><table class="supply-table change-table"><thead><tr>${[copy.colOld, copy.colReason, copy.colNew, copy.colUsage, copy.colPo, copy.colPar, copy.colState]
+        .map((label) => `<th scope="col">${copyText(label)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>
+      <h3>${copyText(copy.noticeLabel)}</h3>
+      <pre class="notice" id="change-notice" tabindex="0">${escapeHtml(DeskScreens.noticeText(rows))}</pre>
+      <div class="actions">
+        <button type="button" class="ghost" id="copy-notice">${copyText(copy.copyNotice)}</button>
+        <p class="quiet" id="copy-notice-status" role="status"></p>
+      </div>`;
+    root.querySelector("#copy-notice").addEventListener("click", async () => {
+      const status = root.querySelector("#copy-notice-status");
+      try {
+        await navigator.clipboard.writeText(root.querySelector("#change-notice").textContent);
+        status.textContent = copyText(copy.copied);
+      } catch {
+        status.textContent = copyText(copy.copyFailed);
+      }
     });
   }
 
@@ -986,8 +1082,6 @@ export class DeskScreens {
       : "";
     const aiUsed = DeskScreens.aiUsed();
     root.innerHTML = `
-      <details class="privacy-fold" open>
-      <summary>${copyText(COPY["desk.v5"].privacyToggle)}</summary>
       <h2 id="privacy-heading">${copyText(privacy.heading)}</h2>
       ${rows.length ? `<div class="table-wrap"><table><thead><tr>
         <th>${copyText(privacy.colWho)}</th>
@@ -1003,7 +1097,6 @@ export class DeskScreens {
       </tbody></table></div>` : `<p>${copyText(privacy.empty)}</p>
         <p>${copyText(privacy.aiProvider)}: ${aiUsed ? copyText(privacy.aiReceived) : copyText(privacy.aiNotUsed)}</p>`}
       <p class="quiet">${copyText(privacy.fixedLine)}</p>
-      </details>
     `;
   }
 
@@ -1062,7 +1155,7 @@ export class DeskScreens {
       6: "#screen-holds",
       7: "#screen-privacy",
     };
-    document.querySelector(targets[DeskScreens.walkStep]).scrollIntoView({ behavior: "smooth" });
+    reveal(targets[DeskScreens.walkStep]);
     if (DeskScreens.walkStep === 3) {
       DeskScreens.askSuppliers();
     }
@@ -1198,7 +1291,7 @@ export class DeskScreens {
   static supplierCards() {
     if (!DeskScreens.catalogs) return "";
     const copy = COPY["desk.v5"];
-    const rows = supplierRows(DeskScreens.requestContext(), DeskScreens.catalogs);
+    const rows = contractFirst(supplierRows(DeskScreens.requestContext(), DeskScreens.catalogs));
     const maxCases = Math.max(...rows.map((row) => row.casesAvailable), 1);
     return rows.map((row) => {
       const width = Math.max(8, Math.round((row.casesAvailable / maxCases) * 100));
@@ -1210,7 +1303,8 @@ export class DeskScreens {
       <div class="mini-bar" aria-hidden="true"><span style="width:${width}%"></span></div>
       <p>${fill(copyText(countEntry(copy.casesAvailable, copy.casesAvailableOne, row.casesAvailable)), { n: row.casesAvailable })}</p>
       <p><span class="label-chip"><span>${copyText(copy.readyLabel)}</span> ${row.arrivalDays}</span> <span class="label-chip"><span>${copyText(copy.priceLabel)}</span> ${fill(copyText(copy.priceSlash), { price: moneyFromCents(row.priceCentsPerCase) })}</span></p>
-      <p>${status}</p>
+      <p>${contractChip(row.itemId)} ${status}</p>
+      ${replacesLine(row.itemId)}
       <button type="button" class="ghost" data-ask-supplier="${escapeHtml(row.supplierName)}">${copyText(copy.askAssistant)}</button>
     </article>`;
     }).join("");
@@ -1357,7 +1451,7 @@ export class DeskScreens {
 
   static askAssistant(question) {
     const input = document.querySelector("#ns-input");
-    document.querySelector("#assistant")?.scrollIntoView({ behavior: "smooth" });
+    reveal("#assistant");
     if (!input) return;
     input.value = question;
     input.dispatchEvent(new Event("input", { bubbles: true }));

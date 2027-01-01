@@ -3,6 +3,8 @@
 // number comes from the scenario, the plan, the sample catalogs or the
 // arithmetic in shared/dashboard.mjs.
 
+import { isOnContract } from "./shared/contracts.mjs";
+import { reveal } from "./sections.js";
 import { COPY, countEntry } from "./shared/copy.mjs";
 import { BAR_THRESHOLDS, barStatus } from "./shared/bars.mjs";
 import { casesForEaches, coverageFigures, gaugeSegments, peakStock, searchEntries, specCounts } from "./shared/dashboard.mjs";
@@ -97,7 +99,7 @@ function gauge(filled, percent, status) {
 }
 
 function jump(selector) {
-  document.querySelector(selector)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  reveal(selector);
 }
 
 export class Dashboard {
@@ -151,6 +153,7 @@ export class Dashboard {
       withTransfer: coverageFigures({ scenario, deliveries: transfer }),
       cost: planCostDelta(current.plan, scenario.usualPriceCentsPerCase),
       spec: specCounts(rows),
+      changes: desk.changes(),
       status: desk.daysLeftStatus(),
     };
   }
@@ -233,6 +236,7 @@ export class Dashboard {
           <button type="button" class="round" data-open-item="${esc(row.itemId)}" aria-label="${esc(say(DASH.itemDetail, { item: row.itemId }))}">${icon("open")}</button>
         </div>
         <p class="request-state">${esc(Dashboard.contactStatus(data, row.supplierId))}</p>
+        <p class="request-deal${isOnContract(row.itemId) ? " is-on" : ""}">${say(isOnContract(row.itemId) ? COPY["desk.contract"].onShort : COPY["desk.contract"].off)}</p>
         <div class="request-who"><span class="face" aria-hidden="true">${letter}</span>
           <div><p class="request-name">${COPY["desk.common"]["supplier" + letter].text}</p>
           <p class="request-item">${esc(say(line ? DASH.itemHold : DASH.itemListed, { item: row.itemId, cases: line ? line.cases : row.casesAvailable }))}</p></div></div>
@@ -491,6 +495,11 @@ export class Dashboard {
     }
     if (spec.blocked > 0) {
       list.push({ title: sayCount(DASH.alertBlocked, DASH.alertBlockedOne, spec.blocked), body: spec.blockedItems.join(", "), to: "#supplier-list" });
+    }
+    const stale = Dashboard.data.changes.filter((row) => row.places > 0).length;
+    if (stale > 0) {
+      const contract = COPY["desk.contract"];
+      list.push({ title: sayCount(contract.alert, contract.alertOne, stale), body: say(contract.alertBody), to: "#screen-changes" });
     }
     return list;
   }

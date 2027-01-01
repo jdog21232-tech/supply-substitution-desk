@@ -1,5 +1,7 @@
 // Supplier home page: sample catalog table, then the assistant.
 
+import { CONTRACTS, contractFirst, isOnContract, replacesItem } from "./shared/contracts.mjs";
+import { watchRedWords } from "./shared/red-words.mjs";
 import { COPY, countEntry } from "./shared/copy.mjs";
 import { casesToEaches, formatCostPerEach } from "./shared/units.mjs";
 import { barRule, barStatus, statusWord, stockMeterMarkup } from "./shared/bars.mjs";
@@ -87,6 +89,7 @@ export class CatalogPage {
     if (skip) skip.textContent = copyText(common.skipToContent);
     if (theme) theme.setAttribute("aria-label", copyText(common.themeToggle));
     document.querySelector("#site-name").textContent = copyText(site.siteName) || document.querySelector("#site-name").textContent;
+    document.querySelector("#site-tagline").textContent = copyText(site.tagline);
     document.querySelector("#sample-line").textContent = copyText(site.sampleLine) || copyText(common.sampleLine);
     document.querySelector("#items-heading").textContent = copyText(common.itemsHeading);
     document.querySelector("#supplier-note").textContent = copyText(common.supplierDoesNotJudge);
@@ -147,20 +150,49 @@ export class CatalogPage {
     const drawing = item.spec.category === "exam_glove" && size
       ? itemDrawing(item.spec.category, item.itemId).replace("</svg>", `<text x="68" y="58" font-size="14" font-weight="700" fill="var(--jg-ink)">${size}</text></svg>`)
       : itemDrawing(item.spec.category, item.itemId);
-    return `<article class="card item-card">
+    const deal = CONTRACTS[item.itemId];
+    const old = replacesItem(item.itemId);
+    const boxCents = Math.round(item.priceCentsPerCase / item.boxesPerCase);
+    const each = formatCostPerEach(item.priceCentsPerCase, eaches);
+    const spec = [
+      [common.specCategory, copyText(common.categories[item.spec.category])],
+      ...[["size", common.colSize], ["material", common.colMaterial], ["latex", common.colLatex], ["sterility", common.colSterility], ["singleUse", common.colSingleUse], ["grade", common.colGrade], ["powder", common.colPowder]]
+        .filter(([field]) => item.spec[field])
+        .map(([field, label]) => [label, valueLabel(field, item.spec[field])]),
+      [common.colColor, item.color],
+      [common.specMaker, fill(copyText(common.maker), { letter: LETTER.toUpperCase() })],
+      [common.specMakerItem, "SM-" + item.itemId.replace("-", "")],
+    ];
+    const packs = [
+      [common.unitEach, 1, each],
+      [common.unitBox, item.eachesPerBox, moneyFromCents(boxCents)],
+      [common.unitCase, eaches, moneyFromCents(item.priceCentsPerCase)],
+    ];
+    return `<article class="card item-card" data-contract="${Boolean(deal)}" data-arrives="${Number(item.arrivalDays)}">
         ${drawing}
-        <p><b class="item-code">${escapeHtml(item.itemId)}</b></p>
-        <p>${escapeHtml(item.name)}</p>
+        <p class="item-tags">${deal
+          ? `<span class="chip chip-contract">${copyText(common.contractTag)}</span>`
+          : `<span class="chip chip-off">${copyText(common.listTag)}</span>`}${latex ? `<span class="chip">${escapeHtml(fill(copyText(common.specLatex), { value: latex }))}</span>` : ""}</p>
+        <p class="item-kind">${copyText(common.categories[item.spec.category])}</p>
+        <p><b class="item-code">${escapeHtml(item.itemId)}</b> ${escapeHtml(item.name)}</p>
+        <p><span class="price-label">${copyText(deal ? common.contractPrice : common.listPrice)}</span><br><span class="price-now">${moneyFromCents(item.priceCentsPerCase)}</span> ${copyText(common.perCase)}
+          <br><span class="price-was">${each} ${copyText(common.perEach)}${deal ? `. ${copyText(common.listPrice)} <s>${moneyFromCents(deal.listPriceCents)}</s>. ${escapeHtml(fill(copyText(common.contractNumber), { number: deal.number }))}` : ""}</span></p>
         <div class="mini-bar" aria-hidden="true"><span class="bar-${status}" style="width:${width}%"></span></div>
-        <p>${escapeHtml(fill(copyText(countEntry(common.casesLeft, common.casesLeftOne, cases)), { n: cases }))}</p>
-        <p>${escapeHtml(fill(copyText(common.priceLine), { price: moneyFromCents(item.priceCentsPerCase), each: formatCostPerEach(item.priceCentsPerCase, eaches) }))}</p>
-        <p>${escapeHtml(fill(copyText(common.readyDay), { day: item.arrivalDays }))}</p>
-        ${latex ? `<p><span class="chip">${escapeHtml(fill(copyText(common.specLatex), { value: latex }))}</span></p>` : ""}
+        <p>${escapeHtml(fill(copyText(countEntry(common.stockLine, common.stockLineOne, cases)), { n: cases, day: item.arrivalDays }))}</p>
+        ${old ? `<p class="price-was">${escapeHtml(fill(copyText(common.replaces), { item: old.oldItem }))}</p>` : ""}
+        <details class="item-more"><summary>${copyText(common.details)}</summary>
+          <h3>${copyText(common.specHeading)}</h3>
+          <table><tbody>${spec.map(([label, value]) => `<tr><th scope="row">${copyText(label)}</th><td>${escapeHtml(value)}</td></tr>`).join("")}</tbody></table>
+          <h3>${copyText(common.packHeading)}</h3>
+          <table><thead><tr><th scope="col">${copyText(common.colUnit)}</th><th scope="col">${copyText(common.colEaches)}</th><th scope="col">${copyText(common.colPrice)}</th></tr></thead>
+            <tbody>${packs.map(([unit, n, price]) => `<tr><td>${copyText(unit)}</td><td>${n}</td><td>${price}</td></tr>`).join("")}</tbody></table>
+          <h3>${copyText(common.docsHeading)}</h3><p class="price-was">${copyText(common.docs)}</p>
+        </details>
       </article>`;
   }
 
   static render(root, catalog, common) {
-    const items = catalog.items || [];
+    const items = contractFirst(catalog.items || []);
     if (!items.length) {
       root.textContent = copyText(common.empty);
       return;
@@ -253,7 +285,47 @@ export class CatalogPage {
     cards.innerHTML = items.map((item) => CatalogPage.cardHtml(item, common, cardStockTarget)).join("");
     // The cards give the quick view. The table under them keeps the spec
     // columns and the stock bars with their status word and Why button.
-    root.replaceChildren(cards, tableWrap);
+    root.replaceChildren(CatalogPage.facts(items, common), CatalogPage.filter(items, cards, common), cards, tableWrap);
+  }
+
+  static facts(items, common) {
+    const list = document.createElement("dl");
+    list.className = "store-facts";
+    const facts = [
+      [common.statItems, items.length],
+      [common.statContract, items.filter((item) => isOnContract(item.itemId)).length],
+      [common.statFast, fill(copyText(common.arrivesDay), { day: Math.min(...items.map((item) => item.arrivalDays)) })],
+      [common.statCutoff, copyText(common.cutoff)],
+    ];
+    list.innerHTML = facts.map(([label, value]) => `<div><dt>${copyText(label)}</dt><dd>${value}</dd></div>`).join("");
+    return list;
+  }
+
+  /** Buttons that show all cards, contract cards, or cards that arrive soon. */
+  static filter(items, cards, common) {
+    const bar = document.createElement("div");
+    bar.className = "store-filter";
+    bar.setAttribute("role", "group");
+    bar.setAttribute("aria-label", copyText(common.filterLabel));
+    bar.innerHTML = [["all", common.filterAll], ["contract", common.filterContract], ["fast", common.filterStock]]
+      .map(([id, label]) => `<button type="button" data-filter="${id}" aria-pressed="${id === "all"}">${copyText(label)}</button>`).join("")
+      + '<p role="status"></p>';
+    const show = (id) => {
+      let n = 0;
+      for (const card of cards.children) {
+        const fits = id === "all" || (id === "contract" ? card.dataset.contract === "true" : Number(card.dataset.arrives) <= 2);
+        card.hidden = !fits;
+        if (fits) n += 1;
+      }
+      for (const button of bar.querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.filter === id));
+      bar.querySelector("p").textContent = fill(copyText(countEntry(common.shown, common.shownOne, n)), { n });
+    };
+    bar.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-filter]");
+      if (button) show(button.dataset.filter);
+    });
+    show("all");
+    return bar;
   }
 }
 
@@ -346,5 +418,6 @@ export class AssistantMount {
 
 if (typeof window !== "undefined") {
   await CatalogPage.start();
+  watchRedWords();
   await AssistantMount.start();
 }

@@ -1,6 +1,8 @@
 // Mounts the assistant on the buyer desk. Load with:
 //   <script type="module" src="site.js"></script>
 
+import { fitDashboard, startSections } from "./sections.js";
+import { watchRedWords } from "./shared/red-words.mjs";
 import { COPY } from "./shared/copy.mjs";
 import { buildRequestText } from "./shared/request.mjs";
 import { askQuoteConsent, quoteCardModel } from "./consent.js";
@@ -211,7 +213,14 @@ if (typeof window !== "undefined") {
     }
   }
   window.DeskConsentSpec = () => DeskScreens.session?.request?.spec || null;
+  startSections();
   DeskScreens.start(DeskSession);
+  fitDashboard();
+  watchRedWords();
+  document.fonts?.ready.then(fitDashboard);
+  addEventListener("resize", () => requestAnimationFrame(fitDashboard));
+  document.body.classList.add("is-arriving");
+  setTimeout(() => document.body.classList.remove("is-arriving"), 1400);
   await AssistantMount.start();
 }
 

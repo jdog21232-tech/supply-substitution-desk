@@ -159,12 +159,12 @@ test("supplier item cards escape catalog text", async () => {
   assert.ok(html.includes("Glove &lt;b&gt;M&lt;/b&gt; &amp; more"));
   assert.ok(html.includes("X-&lt;i&gt;1&lt;/i&gt;"));
   // 9,200 cents / 1,000 gloves = 9.2 cents each.
-  assert.ok(html.includes("$92.00/case, $0.0920 each"));
+  assert.ok(html.includes("$92.00</span> per case") && html.includes("$0.0920 each"));
 });
 
 test("supplier page mounts the spec table with the cards", async () => {
   const source = await readFile(path.join(ROOT, "sites/supplier/site.js"), "utf8");
-  assert.ok(source.includes("root.replaceChildren(cards, tableWrap);"));
+  assert.ok(/root\.replaceChildren\(.*cards, tableWrap\);/.test(source));
   assert.equal(source.includes("root.replaceChildren(cards);"), false);
   assert.ok(source.includes('th.scope = "col";'));
 });

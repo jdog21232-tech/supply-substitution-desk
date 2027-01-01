@@ -2,6 +2,7 @@
 // The AI never retells a number the desk uses.
 
 import { COPY } from "./shared/copy.mjs";
+import { withContracts } from "./shared/contracts.mjs";
 import { rankCatalogItems, buildSupplyPlan } from "./shared/plan.mjs";
 
 const QUOTE_ITEM_FIELDS = [
@@ -156,7 +157,7 @@ export class QuoteStore {
    * :return: { ranked, blocked, plan, suppliers }.
    */
   decisions({ request, scenario }) {
-    const items = this.usableItems();
+    const items = withContracts(this.usableItems());
     const ranked = rankCatalogItems({ request, scenario, items });
     const plan = buildSupplyPlan({ request, scenario, items });
     const suppliers = {};

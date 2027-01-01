@@ -345,29 +345,28 @@ test("math: gloves, on hand 12,000: exact plan, total, delta and day bar", async
   // 12 / 15 = 0.80, which is at or over 0.70: OK.
   assert.equal(barStatus(12, 15, { daysLeft: true }), "ok");
   // One supplier is enough. A-101 needs 3 cases (12 + 3 = 15, $276.00).
-  // C-101 needs 2 cases (12 + 2 x 2 = 16, $380.00). The rule is fewest
-  // cases first, so the plan is C-101 x 2.
+  // C-101 needs 2 cases (12 + 2 x 2 = 16, $380.00). A-101 is on contract and
+  // C-101 is not. Contract comes before fewest cases: A-101 x 3.
   const plan = planFor(session);
-  assert.deepEqual(plan.lines, [{ itemId: "C-101", supplierId: "c", cases: 2 }]);
-  assert.equal(plan.totalCents, 38000);
-  assert.equal(plan.reach, 16);
+  assert.deepEqual(plan.lines, [{ itemId: "A-101", supplierId: "a", cases: 3 }]);
+  assert.equal(plan.totalCents, 27600);
+  assert.equal(plan.reach, 15);
   assert.equal(plan.gap, 0);
   assert.equal(plan.message, null);
-  // Same count at the usual price: 2 x $84.00 = $168.00. Delta $212.00 more.
+  // Same count at the usual price: 3 x $84.00 = $252.00. Delta $24.00 more.
   assert.deepEqual(planCostDelta(plan, 8400), {
-    cases: 2,
-    totalCents: 38000,
-    usualCents: 16800,
-    deltaCents: 21200,
+    cases: 3,
+    totalCents: 27600,
+    usualCents: 25200,
+    deltaCents: 2400,
     direction: "more",
   });
   const screen = await renderPlanScreen(data, session);
-  assert.equal(screen.headline, "Hold C-101 x 2 cases at Supplier C. This covers through day 16. Total cost $380.00.");
-  assert.equal(screen.costLine, "Costs $212.00 more than the usual price");
-  // Day 16 is past the target, so the bar stops at day 15.
-  assert.equal(screen.bar, "On hand, days 1 to 12 \u00b7 C-101, days 13 to 15");
+  assert.equal(screen.headline, "Hold A-101 x 3 cases at Supplier A. This covers through day 15. Total cost $276.00.");
+  assert.equal(screen.costLine, "Costs $24.00 more than the usual price");
+  assert.equal(screen.bar, "On hand, days 1 to 12 \u00b7 A-101, days 13 to 15");
   assert.deepEqual(screen.holdButtons, [
-    { id: "hold-c", ghost: false, disabled: true, label: "Hold 2 cases at Supplier C" },
+    { id: "hold-a", ghost: false, disabled: true, label: "Hold 3 cases at Supplier A" },
   ]);
 });
 
@@ -596,19 +595,22 @@ test("math: gloves size L: exact plan, total and delta", async () => {
   // C-201 arrives on day 2. A case is 2,000 gloves = 4 days, so
   // 4 + 4c >= 13 needs 3 cases: day 16. 3 x $190.00 = $570.00.
   // B-201 does not state powder and is blocked.
+  // A-201 is on contract, C-201 is not. C-201 x 1 covers to day 8, then
+  // A-201 x 3 (1,000 each, 2 days a case) covers to day 14. Only 1 case is
+  // off contract. 3 x $88.00 + $190.00 = $454.00.
   const plan = planFor(session);
-  assert.deepEqual(plan.lines, [{ itemId: "C-201", supplierId: "c", cases: 3 }]);
-  assert.equal(plan.totalCents, 57000);
-  assert.equal(plan.reach, 16);
-  // Same count at the usual price: 3 x $84.00 = $252.00. Delta $318.00 more.
+  assert.deepEqual(plan.lines, [{ itemId: "A-201", supplierId: "a", cases: 3 }, { itemId: "C-201", supplierId: "c", cases: 1 }]);
+  assert.equal(plan.totalCents, 45400);
+  assert.equal(plan.reach, 14);
+  // Same count at the usual price: 4 x $84.00 = $336.00. Delta $118.00 more.
   assert.deepEqual(planCostDelta(plan, 8400), {
-    cases: 3,
-    totalCents: 57000,
-    usualCents: 25200,
-    deltaCents: 31800,
+    cases: 4,
+    totalCents: 45400,
+    usualCents: 33600,
+    deltaCents: 11800,
     direction: "more",
   });
-  assert.equal(buildPlanSummary(plan), "Hold C-201 x 3 cases at Supplier C. This covers through day 16. Total cost $570.00.");
+  assert.equal(buildPlanSummary(plan), "Hold A-201 x 3 cases at Supplier A and C-201 x 1 case at Supplier C. This covers through day 14. Total cost $454.00.");
 });
 
 // ---------------------------------------------------------------------------
