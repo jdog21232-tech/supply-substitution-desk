@@ -12,3 +12,6 @@ vendor/agentify-website/runtime/README.md. nsdeploy is also Apache-2.0.
 
 Sample suppliers and sample items in this repository are fictional.
 They are labelled sample data.
+
+Inter and JetBrains Mono latin variable fonts are self-hosted under
+shared/fonts/. Both are licensed under the SIL Open Font License 1.1.

@@ -42,6 +42,78 @@
       "casesAvailable": 20,
       "priceCentsPerCase": 6000,
       "arrivalDays": 1
+    },
+    {
+      "itemId": "B-301",
+      "name": "Sample IV start kit, contains latex",
+      "spec": {
+        "category": "iv_start_kit",
+        "sterility": "sterile",
+        "latex": "contains_latex",
+        "singleUse": "yes",
+        "contents": "tourniquet_dressing_gauze",
+        "size": "std"
+      },
+      "color": "clear",
+      "eachesPerBox": 50,
+      "boxesPerCase": 10,
+      "casesAvailable": 10,
+      "priceCentsPerCase": 9000,
+      "arrivalDays": 1
+    },
+    {
+      "itemId": "B-401",
+      "name": "Sample saline flush syringe, not sterile",
+      "spec": {
+        "category": "saline_flush",
+        "size": "10_ml",
+        "sterility": "non_sterile",
+        "latex": "not_made_with_latex",
+        "singleUse": "yes",
+        "preservative": "preservative_free"
+      },
+      "color": "clear",
+      "eachesPerBox": 50,
+      "boxesPerCase": 2,
+      "casesAvailable": 8,
+      "priceCentsPerCase": 3500,
+      "arrivalDays": 1
+    },
+    {
+      "itemId": "B-501",
+      "name": "Sample surgical mask, latex not stated",
+      "spec": {
+        "category": "surgical_mask",
+        "level": "level_1",
+        "fastener": "ear_loops",
+        "fluidResistant": "yes",
+        "latex": "not_stated",
+        "size": "std"
+      },
+      "color": "blue",
+      "eachesPerBox": 100,
+      "boxesPerCase": 10,
+      "casesAvailable": 10,
+      "priceCentsPerCase": 2500,
+      "arrivalDays": 1
+    },
+    {
+      "itemId": "B-601",
+      "name": "Sample foam wound dressing, not sterile",
+      "spec": {
+        "category": "wound_dressing",
+        "material": "foam",
+        "size": "10_cm",
+        "sterility": "non_sterile",
+        "adhesiveBorder": "yes",
+        "latex": "not_made_with_latex"
+      },
+      "color": "white",
+      "eachesPerBox": 50,
+      "boxesPerCase": 10,
+      "casesAvailable": 8,
+      "priceCentsPerCase": 7000,
+      "arrivalDays": 1
     }
   ]
 }

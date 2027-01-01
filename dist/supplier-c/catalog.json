@@ -42,6 +42,78 @@
       "casesAvailable": 4,
       "priceCentsPerCase": 19000,
       "arrivalDays": 2
+    },
+    {
+      "itemId": "C-301",
+      "name": "Sample IV start kit, standard, later arrival",
+      "spec": {
+        "category": "iv_start_kit",
+        "sterility": "sterile",
+        "latex": "not_made_with_latex",
+        "singleUse": "yes",
+        "contents": "tourniquet_dressing_gauze",
+        "size": "std"
+      },
+      "color": "clear",
+      "eachesPerBox": 50,
+      "boxesPerCase": 10,
+      "casesAvailable": 4,
+      "priceCentsPerCase": 15000,
+      "arrivalDays": 3
+    },
+    {
+      "itemId": "C-401",
+      "name": "Sample saline flush syringe, 10 ml, later arrival",
+      "spec": {
+        "category": "saline_flush",
+        "size": "10_ml",
+        "sterility": "sterile",
+        "latex": "not_made_with_latex",
+        "singleUse": "yes",
+        "preservative": "preservative_free"
+      },
+      "color": "clear",
+      "eachesPerBox": 50,
+      "boxesPerCase": 2,
+      "casesAvailable": 1,
+      "priceCentsPerCase": 4500,
+      "arrivalDays": 18
+    },
+    {
+      "itemId": "C-501",
+      "name": "Sample surgical mask, standard, later arrival",
+      "spec": {
+        "category": "surgical_mask",
+        "level": "level_1",
+        "fastener": "ear_loops",
+        "fluidResistant": "yes",
+        "latex": "not_made_with_latex",
+        "size": "std"
+      },
+      "color": "blue",
+      "eachesPerBox": 100,
+      "boxesPerCase": 10,
+      "casesAvailable": 3,
+      "priceCentsPerCase": 3200,
+      "arrivalDays": 4
+    },
+    {
+      "itemId": "C-601",
+      "name": "Sample foam wound dressing, 10 cm, later arrival",
+      "spec": {
+        "category": "wound_dressing",
+        "material": "foam",
+        "size": "10_cm",
+        "sterility": "sterile",
+        "adhesiveBorder": "yes",
+        "latex": "not_made_with_latex"
+      },
+      "color": "white",
+      "eachesPerBox": 50,
+      "boxesPerCase": 10,
+      "casesAvailable": 4,
+      "priceCentsPerCase": 8500,
+      "arrivalDays": 3
     }
   ]
 }

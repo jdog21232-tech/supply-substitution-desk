@@ -68,3 +68,13 @@ Field names follow `shared/spec-fields.mjs` and the sample files in `data/`.
 - `message` is null when the target is met, otherwise `Short of the target by 1 day` or `Short of the target by N days`
 
 Money in results is whole cents in `totalCents`. The section 3.2 dollar strings match `totalCents / 100`.
+
+## Page tests in a real browser
+
+`browser-flow.test.mjs` serves the four assembled sites from `dist/` on four free ports in a row, starting at 24100, and opens them in headless Chrome. It needs no packages: `tests/support/browser.mjs` speaks the DevTools protocol over the WebSocket that Node ships with, and `tests/support/sites.mjs` starts and stops the site servers. The local demo ports 8081 to 8084 are never used.
+
+The tests skip when Chrome is not installed or does not start. Set `CHROME_PATH` to use a Chrome or Chromium binary in another place. No AI key is used. The assistant's consent step is started by calling the engine's consent hook, the same way the site runtime starts it.
+
+## Exact-number tests
+
+`math-exact.test.mjs` asserts exact values for coverage days, gap days, case counts, unit conversions, prices, totals and cost differences. Each expected value is worked out by hand from the sample data, and the working is in a comment next to it.

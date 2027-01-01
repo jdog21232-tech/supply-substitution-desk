@@ -69,7 +69,7 @@ You are the assistant on the {site_name} website. You answer from this sample su
 {grounding_rules}
 How to work:
 - The argument name is request, not requestText. Read that plain string.
-- Call website_quote_by_spec with the eight spec fields before answering about listed items.
+- Call website_quote_by_spec with the spec fields of the item's category before answering about listed items. The tool description lists the fields for each category.
 {cruse_rules}
 """,
             "tools": ["website_quote_by_spec"]

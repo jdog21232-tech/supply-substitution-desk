@@ -1,10 +1,25 @@
 // Supplier quote_by_spec. Pure catalog lookup: no match judgment.
 // The supplier returns every listed item in the requested category and size.
 
-import { CLINICAL_FIELDS, requestValueAllowed } from "./spec-fields.mjs";
+import { ALLOWED_VALUES, CATEGORY_FIELDS, fieldsFor, requestValueAllowed } from "./spec-fields.mjs";
 import { dateFromDayNumber } from "./dates.mjs";
 
-export const QUOTE_FIELDS = CLINICAL_FIELDS;
+export const QUOTE_FIELDS = [
+  "category",
+  "latex",
+  "sterility",
+  "singleUse",
+  "material",
+  "grade",
+  "powder",
+  "size",
+  "contents",
+  "preservative",
+  "level",
+  "fastener",
+  "fluidResistant",
+  "adhesiveBorder",
+];
 
 /**
  * Local calendar date as YYYY-MM-DD.
@@ -20,7 +35,9 @@ export function localToday(now = new Date()) {
 }
 
 /**
- * Reject a quote request that is not exactly the eight clinical fields.
+ * Reject a quote request that is not exactly the fields of its category.
+ * quoteInputSchema describes the same rule: its required list holds the fields
+ * every category needs, and its description lists the fields per category.
  *
  * :param args: Candidate arguments.
  * :return: The same object when it is valid.
@@ -34,12 +51,18 @@ export function requireQuoteArgs(args) {
       throw new Error("Unexpected arguments." + key + ".");
     }
   }
-  for (const field of QUOTE_FIELDS) {
+  const needed = fieldsFor(args.category);
+  for (const field of needed) {
     if (!Object.hasOwn(args, field)) {
       throw new Error("Missing arguments." + field + ".");
     }
-    if (!requestValueAllowed(field, args[field])) {
+    if (!requestValueAllowed(field, args[field], args.category)) {
       throw new Error("Invalid arguments." + field + ".");
+    }
+  }
+  for (const key of Object.keys(args)) {
+    if (!needed.includes(key)) {
+      throw new Error("Unexpected arguments." + key + ".");
     }
   }
   return args;
@@ -47,7 +70,7 @@ export function requireQuoteArgs(args) {
 
 function quoteItem(item, today) {
   const spec = {};
-  for (const field of QUOTE_FIELDS) {
+  for (const field of fieldsFor(item.spec.category)) {
     spec[field] = item.spec[field];
   }
   return {
@@ -67,7 +90,7 @@ function quoteItem(item, today) {
 /**
  * Return every catalog item in the requested category and size.
  *
- * :param args: The eight clinical fields.
+ * :param args: The clinical fields of one category.
  * :param catalog: Supplier catalog with supplierId and items.
  * :param options: Optional today and now values.
  * :return: Quote answer with supplierId, quotedAt and items.
@@ -87,24 +110,55 @@ export function quoteBySpec(args, catalog, options = {}) {
 }
 
 /**
+ * Fields that every category needs, in QUOTE_FIELDS order.
+ *
+ * :return: Field names.
+ */
+export function quoteRequiredFields() {
+  const lists = Object.values(CATEGORY_FIELDS);
+  return QUOTE_FIELDS.filter((field) => lists.every((fields) => fields.includes(field)));
+}
+
+/**
+ * Say in words which fields each category needs.
+ *
+ * :return: One sentence per category.
+ */
+export function quoteFieldsByCategoryText() {
+  return Object.entries(CATEGORY_FIELDS)
+    .map(([category, fields]) => category + ": " + fields.join(", ") + ".")
+    .join(" ");
+}
+
+/**
  * Input schema for quote_by_spec. Extra fields are rejected.
+ *
+ * The runtime accepts a small JSON Schema subset with no per-category rules,
+ * so required holds only the fields every category needs. The description and
+ * each field say which categories need the rest. requireQuoteArgs enforces it.
  *
  * :return: JSON Schema object.
  */
 export function quoteInputSchema() {
   const properties = {};
   for (const field of QUOTE_FIELDS) {
+    const categories = Object.entries(CATEGORY_FIELDS)
+      .filter(([, fields]) => fields.includes(field))
+      .map(([category]) => category);
     properties[field] = {
       type: "string",
       minLength: 1,
       maxLength: 40,
-      description: "Spec field " + field + ".",
+      enum: [...ALLOWED_VALUES[field]],
+      description: "Spec field " + field + ". Needed for: " + categories.join(", ") + ".",
     };
   }
   return {
     type: "object",
+    description: "Send exactly the spec fields of the category, and no others. "
+      + quoteFieldsByCategoryText(),
     additionalProperties: false,
-    required: [...QUOTE_FIELDS],
+    required: quoteRequiredFields(),
     properties,
   };
 }

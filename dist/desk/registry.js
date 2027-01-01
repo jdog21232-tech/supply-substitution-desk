@@ -28,7 +28,7 @@ export function proposedRequestText(proposed) {
 /**
  * Replace caller arguments with the code-built spec.
  *
- * :param spec: The eight clinical fields.
+ * :param spec: The clinical fields of one category.
  * :return: quote_by_spec arguments.
  */
 export function codeBuiltArgs(spec) {

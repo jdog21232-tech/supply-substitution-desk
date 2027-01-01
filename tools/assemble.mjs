@@ -298,7 +298,7 @@ You are the assistant on the {site_name} website. You answer from this sample su
 {grounding_rules}
 How to work:
 - The argument name is request, not requestText. Read that plain string.
-- Call website_quote_by_spec with the eight spec fields before answering about listed items.
+- Call website_quote_by_spec with the spec fields of the item's category before answering about listed items. The tool description lists the fields for each category.
 {cruse_rules}
 """,
             "tools": ["website_quote_by_spec"]
@@ -435,6 +435,7 @@ How to work:
     await cp(path.join(ROOT, "sites", "desk"), deskDest, { recursive: true });
     await Assemble.copyRuntimeAndShared(deskDest);
     await Assemble.copyIfPresent(path.join(ROOT, "data", "scenarios.json"), path.join(deskDest, "scenarios.json"));
+    await Assemble.copyIfPresent(path.join(ROOT, "data", "internal-sites.json"), path.join(deskDest, "internal-sites.json"));
     await mkdir(path.join(deskDest, "saved"), { recursive: true });
     for (const letter of ["a", "b", "c"]) {
       await Assemble.copyIfPresent(

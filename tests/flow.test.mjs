@@ -56,6 +56,9 @@ test("request_text_exact", () => {
 });
 
 test("request_text_under_140", () => {
+  // Glove requests: 4 materials x 5 glove sizes x 2 x 2 x 2 x 2 x 2
+  // (latex, sterility, single use, grade, powder) = 640. Sizes that belong
+  // to other categories (std, 10 ml, 10 cm) are not glove requests.
   const specs = allRequestSpecs();
   assert.equal(specs.length, 640);
   let longest = 0;
@@ -64,6 +67,9 @@ test("request_text_under_140", () => {
     longest = Math.max(longest, text.length);
     assert.ok(text.length <= 140, text);
   }
+  // The longest glove request uses the longest word of each field.
+  const longestText = "Exam glove: chloroprene, contains latex, non-sterile, no single use, size XS, powder-free, medical exam grade. Specs only, no quantity.";
+  assert.equal(longestText.length, 135);
   assert.equal(longest, 135);
 });
 
@@ -207,7 +213,7 @@ test("consent_same_card_both_modes", () => {
   assert.equal(ai.requestText, nokey.requestText);
   assert.deepEqual(ai.buttons, nokey.buttons);
   assert.equal(ai.title, "Contact Supplier A on your behalf?");
-  assert.deepEqual(ai.buttons.map((button) => button.label), ["Allow", "Decline"]);
+  assert.deepEqual(ai.buttons.map((button) => button.label), ["Allow", "Skip"]);
 });
 
 test("consent_decline_shows_not_asked", async () => {

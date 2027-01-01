@@ -19,6 +19,23 @@ npm run assemble
 npm run serve-four
 ```
 
+## Run it locally
+
+From a fresh clone, with Node installed:
+
+```shell
+npm run demo:local
+```
+
+That starts the desk and the three sample supplier sites. No key is needed. Open the desk at http://127.0.0.1:8081
+
+- Desk: http://127.0.0.1:8081
+- Sample Supplier A: http://localhost:8082
+- Sample Supplier B: http://localhost:8083
+- Sample Supplier C: http://localhost:8084
+
+Bar colors use one set of thresholds in `shared/bars.mjs`. Days left at or under 3 is Critical. A value under 40% of its target is Critical, under 70% is Low, and otherwise OK. Supplier stock uses the largest cases-available count on that page as the target. Each bar shows its number, a status word, and an aria-label. Healthy bars use #1F6B4A. Amber is #9A3412 in light mode and #FB923C in dark mode. Red is #9F1239 in light mode and #FB7185 in dark mode.
+
 ## Scans
 
 `npm test` runs the files in `tests/`. `npm run scan:public` checks tracked files for content that must not be public. `npm run scan:wording` checks public wording. `npm run check` runs all three. CI runs the tests and both scans on every pull request and on pushes to `main`.

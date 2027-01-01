@@ -1,6 +1,6 @@
 // Page actions for the buyer desk. Later tasks fill in the real desk reads.
 
-import { COPY } from "./shared/copy.mjs";
+import { COPY, countEntry } from "./shared/copy.mjs";
 import { gateItem } from "./shared/gate.mjs";
 import { buildRequestText } from "./shared/request.mjs";
 import { formatDollarsFromCents } from "./shared/units.mjs";
@@ -213,7 +213,7 @@ export function buildPlanSummary(plan) {
   if (lines.length === 0) {
     return copyText(copy.planSummaryNoPlan);
   }
-  const parts = lines.map((line) => fill(copyText(copy.planSummaryLine), {
+  const parts = lines.map((line) => fill(copyText(countEntry(copy.planSummaryLine, copy.planSummaryLineOne, line.cases)), {
     item: line.itemId,
     cases: line.cases,
     supplier: supplierLabel(line.supplierId),

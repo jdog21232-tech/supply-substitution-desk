@@ -4,6 +4,7 @@
     "M": {
       "size": "M",
       "regularItem": {
+        "itemNumber": "H-101",
         "name": "Blue nitrile exam glove, size M",
         "spec": {
           "category": "exam_glove",
@@ -26,11 +27,18 @@
       "safetyMarginDays": 3,
       "targetDay": 15,
       "usualPriceCentsPerCase": 8400,
-      "editable": ["onHandEaches", "dailyUseEaches", "restockDay", "safetyMarginDays"]
+      "usualSupplier": "Sample Supplier A",
+      "editable": [
+        "onHandEaches",
+        "dailyUseEaches",
+        "restockDay",
+        "safetyMarginDays"
+      ]
     },
     "L": {
       "size": "L",
       "regularItem": {
+        "itemNumber": "H-201",
         "name": "Blue nitrile exam glove, size L",
         "spec": {
           "category": "exam_glove",
@@ -53,7 +61,127 @@
       "safetyMarginDays": 3,
       "targetDay": 13,
       "usualPriceCentsPerCase": 8400,
-      "editable": ["onHandEaches", "dailyUseEaches", "restockDay", "safetyMarginDays"]
+      "editable": [
+        "onHandEaches",
+        "dailyUseEaches",
+        "restockDay",
+        "safetyMarginDays"
+      ]
     }
-  }
+  },
+  "examples": [
+    {
+      "id": "gloves",
+      "preset": "M",
+      "labelKey": "gloves"
+    },
+    {
+      "id": "iv",
+      "itemNumber": "H-301",
+      "name": "Sample IV start kit, standard",
+      "labelKey": "ivStartKit",
+      "headingKey": "ivHeading",
+      "regularKey": "ivRegular",
+      "blockedKey": "ivBlocked",
+      "blockedItem": "B-301",
+      "spec": {
+        "category": "iv_start_kit",
+        "sterility": "sterile",
+        "latex": "not_made_with_latex",
+        "singleUse": "yes",
+        "contents": "tourniquet_dressing_gauze",
+        "size": "std"
+      },
+      "color": "clear",
+      "eachesPerBox": 50,
+      "boxesPerCase": 10,
+      "onHandEaches": 14000,
+      "dailyUseEaches": 1000,
+      "restockDay": 12,
+      "safetyMarginDays": 3,
+      "usualPriceCentsPerCase": 11000,
+      "usualSupplier": "Sample Supplier A"
+    },
+    {
+      "id": "saline",
+      "itemNumber": "H-401",
+      "name": "Sample saline flush syringe, 10 ml",
+      "labelKey": "salineFlush",
+      "headingKey": "salineHeading",
+      "regularKey": "salineRegular",
+      "blockedKey": "salineBlocked",
+      "blockedItem": "B-401",
+      "spec": {
+        "category": "saline_flush",
+        "size": "10_ml",
+        "sterility": "sterile",
+        "latex": "not_made_with_latex",
+        "singleUse": "yes",
+        "preservative": "preservative_free"
+      },
+      "color": "clear",
+      "eachesPerBox": 50,
+      "boxesPerCase": 2,
+      "onHandEaches": 2000,
+      "dailyUseEaches": 1000,
+      "restockDay": 20,
+      "safetyMarginDays": 3,
+      "usualPriceCentsPerCase": 4000,
+      "usualSupplier": "Sample Supplier A"
+    },
+    {
+      "id": "masks",
+      "itemNumber": "H-501",
+      "name": "Sample surgical mask, standard",
+      "labelKey": "surgicalMask",
+      "headingKey": "maskHeading",
+      "regularKey": "maskRegular",
+      "blockedKey": "maskBlocked",
+      "blockedItem": "B-501",
+      "spec": {
+        "category": "surgical_mask",
+        "level": "level_1",
+        "fastener": "ear_loops",
+        "fluidResistant": "yes",
+        "latex": "not_made_with_latex",
+        "size": "std"
+      },
+      "color": "blue",
+      "eachesPerBox": 100,
+      "boxesPerCase": 10,
+      "onHandEaches": 4000,
+      "dailyUseEaches": 500,
+      "restockDay": 12,
+      "safetyMarginDays": 3,
+      "usualPriceCentsPerCase": 3000,
+      "usualSupplier": "Sample Supplier A"
+    },
+    {
+      "id": "wound",
+      "itemNumber": "H-601",
+      "name": "Sample foam wound dressing, 10 cm",
+      "labelKey": "woundDressing",
+      "headingKey": "woundHeading",
+      "regularKey": "woundRegular",
+      "blockedKey": "woundBlocked",
+      "blockedItem": "B-601",
+      "spec": {
+        "category": "wound_dressing",
+        "material": "foam",
+        "size": "10_cm",
+        "sterility": "sterile",
+        "adhesiveBorder": "yes",
+        "latex": "not_made_with_latex"
+      },
+      "color": "white",
+      "eachesPerBox": 50,
+      "boxesPerCase": 10,
+      "onHandEaches": 1500,
+      "dailyUseEaches": 500,
+      "restockDay": 10,
+      "safetyMarginDays": 3,
+      "usualPriceCentsPerCase": 7500,
+      "usualSupplier": "Sample Supplier A"
+    }
+  ]
 }

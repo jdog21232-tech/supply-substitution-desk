@@ -12,6 +12,7 @@
     "check": "npm test && npm run scan:public && npm run scan:wording",
     "assemble": "node tools/assemble.mjs",
     "set-origins": "node tools/set-origins.mjs",
-    "serve-four": "node tools/serve-four.mjs"
+    "serve-four": "node tools/serve-four.mjs",
+    "demo:local": "node tools/demo-local.mjs"
   }
 }

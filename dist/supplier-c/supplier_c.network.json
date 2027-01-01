@@ -39,7 +39,7 @@
           ]
         }
       },
-      "instructions": "\nYou are the assistant on the {site_name} website. You answer from this sample supplier catalog.\n{grounding_rules}\nHow to work:\n- The argument name is request, not requestText. Read that plain string.\n- Call website_quote_by_spec with the eight spec fields before answering about listed items.\n{cruse_rules}\n",
+      "instructions": "\nYou are the assistant on the {site_name} website. You answer from this sample supplier catalog.\n{grounding_rules}\nHow to work:\n- The argument name is request, not requestText. Read that plain string.\n- Call website_quote_by_spec with the spec fields of the item's category before answering about listed items. The tool description lists the fields for each category.\n{cruse_rules}\n",
       "tools": [
         "website_quote_by_spec"
       ]
