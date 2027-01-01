@@ -1,0 +1,465 @@
+// Page tests in a real browser. They serve the four assembled sites on free
+// ports (never the local demo ports 8081 to 8084), open the desk and a
+// supplier page in headless Chrome, and use the pages the way a visitor does.
+//
+// The tests skip when Chrome is not installed. No AI key is used: the
+// assistant's consent step is started the same way the site runtime starts
+// it, by calling the engine's consent hook, and the quotes go through the
+// real browser-to-browser bridge to the sample supplier sites.
+
+import assert from "node:assert/strict";
+import test, { after, before } from "node:test";
+import { findChrome, launchBrowser } from "./support/browser.mjs";
+import { startSites } from "./support/sites.mjs";
+
+const skip = findChrome() ? false : "Chrome is not installed";
+
+const GLOVE_REQUEST =
+  "Exam glove: nitrile, no latex, non-sterile, single use, size M, powder-free, medical exam grade. Specs only, no quantity.";
+const DEFAULT_SUMMARY =
+  "Hold A-101 x 5 cases at Supplier A and C-101 x 3 cases at Supplier C. This covers through day 15. Total cost $1,030.00.";
+const NO_PLAN =
+  "No plan reaches the target. Items that passed the spec check cannot cover the gap.";
+
+let sites = null;
+let browser = null;
+
+before(async () => {
+  if (skip) return;
+  sites = await startSites();
+  browser = await launchBrowser();
+  if (!browser) {
+    // Chrome is there but did not start, for example in a locked-down
+    // container. Each test then reports itself as skipped with this reason.
+    sites.stop();
+    sites = null;
+  }
+});
+
+const NOT_STARTED = "Chrome is installed but did not start";
+
+after(async () => {
+  if (browser) await browser.close();
+  if (sites) sites.stop();
+});
+
+async function openDesk() {
+  const page = await browser.newPage(sites.desk);
+  await page.waitFor(
+    "document.querySelector('#plan-headline') && document.querySelector('[data-supplier-card]')"
+      + " && window.__nsweb && window.__nsweb.engine && typeof window.__nsweb.engine.onConsent === 'function'",
+  );
+  return page;
+}
+
+const dialogOpen = "document.querySelector('#consent-dialog').open";
+const dialogText = "document.querySelector('#consent-dialog').innerText";
+const planText = "document.querySelector('#screen-plan').innerText";
+const headline = "document.querySelector('#plan-headline').textContent";
+const barText = "document.querySelector('#screen-plan .sr-only').textContent";
+
+// Start the assistant's consent step for one supplier, as the runtime does.
+async function startAssistantConsent(page, supplierIndex, requestText) {
+  const origin = sites.suppliers[supplierIndex].replace(/\/$/, "");
+  await page.evaluate(
+    "window.__consentAnswer = null;"
+      + "window.__nsweb.engine.onConsent(" + JSON.stringify({ peerOrigin: origin, peerLabel: origin, requestText }) + ")"
+      + ".then((answer) => { window.__consentAnswer = answer; }); true",
+  );
+  await page.waitFor(dialogOpen + " && document.querySelector('#consent-dialog .ns-consent-actions button')");
+}
+
+async function waitForCard(page, letter) {
+  await page.waitFor(
+    "(() => { const title = document.querySelector('#consent-dialog .ns-consent-title');"
+      + " return title && title.textContent.includes('Supplier " + letter + "')"
+      + " && document.querySelector('#consent-dialog .ns-consent-actions button'); })()",
+  );
+}
+
+// Click through the three no-key consent cards with the given answers.
+async function askSuppliers(page, answers) {
+  await page.evaluate("document.querySelector('#ask-suppliers-button').click()");
+  for (const [index, letter] of ["A", "B", "C"].entries()) {
+    await waitForCard(page, letter);
+    assert.equal(await page.evaluate(dialogOpen), true);
+    const answer = answers[index];
+    if (answer === "escape") await page.press("Escape");
+    else await page.evaluate("document.querySelector('#consent-dialog button[data-d=" + answer + "]').click()");
+  }
+  await page.waitFor("document.querySelector('#consent-dialog [data-consent-done]')");
+}
+
+async function pickScenario(page, id) {
+  await page.evaluate(
+    "(() => { const picker = document.querySelector('#scenario-picker'); picker.value = " + JSON.stringify(id) + ";"
+      + " picker.dispatchEvent(new Event('change', { bubbles: true })); })()",
+  );
+  await page.waitFor("document.querySelector('#scenario-picker').value === " + JSON.stringify(id));
+}
+
+test("bug 1: in assistant mode the consent dialog closes after Allow and after Skip", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await openDesk();
+  try {
+    await startAssistantConsent(page, 0, GLOVE_REQUEST);
+    assert.match(await page.evaluate(dialogText), /Supplier A/);
+    assert.equal(await page.evaluate("document.querySelector('#consent-dialog').matches(':modal')"), true);
+    await page.evaluate("document.querySelector('#consent-dialog button[data-d=allow]').click()");
+    await page.waitFor("window.__consentAnswer !== null");
+    assert.equal(await page.evaluate("window.__consentAnswer"), "allow");
+    // The modal is closed, so the page and the chat behind it work again.
+    assert.equal(await page.evaluate(dialogOpen), false);
+    assert.equal(await page.evaluate("document.querySelector('#consent-dialog').matches(':modal')"), false);
+
+    await startAssistantConsent(page, 1, GLOVE_REQUEST);
+    assert.match(await page.evaluate(dialogText), /Supplier B/);
+    await page.evaluate("document.querySelector('#consent-dialog button[data-d=decline]').click()");
+    await page.waitFor("window.__consentAnswer !== null");
+    assert.equal(await page.evaluate("window.__consentAnswer"), "decline");
+    assert.equal(await page.evaluate(dialogOpen), false);
+
+    // Two requests back to back: the first card's late close event must not
+    // answer the second card.
+    await startAssistantConsent(page, 0, GLOVE_REQUEST);
+    await page.evaluate(
+      "window.__second = null;"
+        + "document.querySelector('#consent-dialog button[data-d=decline]').click();"
+        + "window.__nsweb.engine.onConsent(" + JSON.stringify({ peerOrigin: sites.suppliers[1].replace(/\/$/, ""), requestText: GLOVE_REQUEST }) + ")"
+        + ".then((answer) => { window.__second = answer; }); true",
+    );
+    await waitForCard(page, "B");
+    await page.evaluate("new Promise((resolve) => setTimeout(resolve, 150))");
+    assert.equal(await page.evaluate("window.__second"), null);
+    assert.equal(await page.evaluate(dialogOpen), true);
+    await page.evaluate("document.querySelector('#consent-dialog button[data-d=allow]').click()");
+    await page.waitFor("window.__second !== null");
+    assert.equal(await page.evaluate("window.__second"), "allow");
+    assert.equal(await page.evaluate(dialogOpen), false);
+
+    // A request that does not match the approved words is held back. Its
+    // single button also closes the dialog.
+    await startAssistantConsent(page, 2, GLOVE_REQUEST + " Send 40 cases.");
+    assert.equal(await page.evaluate("document.querySelectorAll('#consent-dialog .ns-consent-actions button').length"), 1);
+    await page.evaluate("document.querySelector('#consent-dialog .ns-consent-actions button').click()");
+    await page.waitFor("window.__consentAnswer !== null");
+    assert.equal(await page.evaluate("window.__consentAnswer"), "decline");
+    assert.equal(await page.evaluate(dialogOpen), false);
+  } finally {
+    await page.close();
+  }
+});
+
+test("bug 2: Escape on an assistant consent card counts as Skip and closes the dialog", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await openDesk();
+  try {
+    await startAssistantConsent(page, 0, GLOVE_REQUEST);
+    await page.press("Escape");
+    await page.waitFor("window.__consentAnswer !== null");
+    assert.equal(await page.evaluate("window.__consentAnswer"), "decline");
+    assert.equal(await page.evaluate(dialogOpen), false);
+  } finally {
+    await page.close();
+  }
+});
+
+test("bug 2: Escape in the no-key flow skips that supplier and the flow finishes", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await openDesk();
+  try {
+    await askSuppliers(page, ["escape", "allow", "allow"]);
+    const summary = await page.evaluate(dialogText);
+    assert.match(summary, /Allowed: B, C/);
+    assert.match(summary, /Skipped: A/);
+    await page.evaluate("document.querySelector('#consent-dialog [data-consent-done]').click()");
+    assert.equal(await page.evaluate(dialogOpen), false);
+    // Results and plan were drawn again. Without Supplier A only C-101
+    // passes: 3 cases x 2,000 = 6,000 gloves = 6 days, 4 + 6 = day 10, and
+    // 3 x $190.00 = $570.00. That is 5 days short of day 15, and the page
+    // says so.
+    assert.equal(await page.evaluate(headline), "Hold C-101 x 3 cases at Supplier C. This covers through day 10. Total cost $570.00.");
+    assert.ok((await page.evaluate(planText)).includes("Short of the target by 5 days"));
+    assert.equal(await page.evaluate(barText), "On hand, days 1 to 4 \u00b7 C-101, days 5 to 10 \u00b7 Not covered, days 11 to 15");
+    assert.deepEqual(
+      await page.evaluate("[...document.querySelectorAll('#hold-actions button')].map((button) => button.textContent)"),
+      ["Hold 3 cases at Supplier C"],
+    );
+
+    // Escape on every card: nothing is sent and the summary still appears.
+    await askSuppliers(page, ["escape", "escape", "escape"]);
+    const none = await page.evaluate(dialogText);
+    assert.match(none, /Allowed: Not asked/);
+    assert.match(none, /Skipped: A, B, C/);
+    // The summary is on screen, in the open dialog.
+    assert.equal(await page.evaluate(dialogOpen), true);
+    assert.equal(await page.evaluate(headline), NO_PLAN);
+    await page.evaluate("document.querySelector('#consent-dialog [data-consent-done]').click()");
+    assert.equal(await page.evaluate(dialogOpen), false);
+  } finally {
+    await page.close();
+  }
+});
+
+test("bug 14: each consent card shows the supplier's own step", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await openDesk();
+  try {
+    // Assistant mode, Supplier C first: it is supplier 3 of 3, not 1 of 3.
+    await startAssistantConsent(page, 2, GLOVE_REQUEST);
+    assert.match(await page.evaluate(dialogText), /Supplier 3 of 3/);
+    await page.press("Escape");
+    await page.waitFor("!" + dialogOpen);
+    await startAssistantConsent(page, 1, GLOVE_REQUEST);
+    assert.match(await page.evaluate(dialogText), /Supplier 2 of 3/);
+    await page.press("Escape");
+    await page.waitFor("!" + dialogOpen);
+    // A no-key run does not change what the assistant cards show afterwards.
+    await askSuppliers(page, ["decline", "decline", "decline"]);
+    await page.evaluate("document.querySelector('#consent-dialog [data-consent-done]').click()");
+    await startAssistantConsent(page, 0, GLOVE_REQUEST);
+    assert.match(await page.evaluate(dialogText), /Supplier 1 of 3/);
+    await page.press("Escape");
+    await page.waitFor("!" + dialogOpen);
+    // In the no-key flow the cards count 1, 2, 3.
+    await page.evaluate("document.querySelector('#ask-suppliers-button').click()");
+    for (const [index, letter] of ["A", "B", "C"].entries()) {
+      await waitForCard(page, letter);
+      assert.match(await page.evaluate(dialogText), new RegExp("Supplier " + (index + 1) + " of 3"));
+      await page.evaluate("document.querySelector('#consent-dialog button[data-d=decline]').click()");
+    }
+    await page.waitFor("document.querySelector('#consent-dialog [data-consent-done]')");
+  } finally {
+    await page.close();
+  }
+});
+
+test("bugs 7, 10, 13, 15: Allow three times gives the exact plan for all five scenarios over the real bridge", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await openDesk();
+  try {
+    // Before any supplier answers there are no hold buttons.
+    assert.equal(await page.evaluate("document.querySelector('#hold-actions')"), null);
+    assert.equal(await page.evaluate("document.querySelector('#hold-a-button, #hold-c-button')"), null);
+    // Expected values are worked out by hand in tests/math-exact.test.mjs.
+    const expected = [
+      {
+        id: "gloves",
+        headline: DEFAULT_SUMMARY,
+        cost: "Costs $358.00 more than the usual price",
+        bar: "On hand, days 1 to 4 \u00b7 A-101, days 5 to 9 \u00b7 C-101, days 10 to 15",
+        holds: ["Hold 5 cases at Supplier A", "Hold 3 cases at Supplier C"],
+      },
+      {
+        id: "iv",
+        headline: "Hold A-301 x 2 cases at Supplier A. This covers through day 15. Total cost $240.00.",
+        cost: "Costs $20.00 more than the usual price",
+        bar: "On hand, days 1 to 14 \u00b7 A-301, days 15 to 15",
+        holds: ["Hold 2 cases at Supplier A"],
+      },
+      {
+        id: "saline",
+        headline: NO_PLAN,
+        cost: null,
+        bar: "On hand, days 1 to 2 \u00b7 Not covered, days 3 to 23",
+        holds: [],
+      },
+      {
+        id: "masks",
+        headline: "Hold A-501 x 4 cases at Supplier A. This covers through day 16. Total cost $120.00.",
+        cost: "Costs the same as the usual price",
+        bar: "On hand, days 1 to 8 \u00b7 A-501, days 9 to 15",
+        holds: ["Hold 4 cases at Supplier A"],
+      },
+      {
+        id: "wound",
+        headline: "Hold A-601 x 6 cases at Supplier A and C-601 x 4 cases at Supplier C. This covers through day 13. Total cost $820.00.",
+        cost: "Costs $70.00 more than the usual price",
+        bar: "On hand, days 1 to 3 \u00b7 A-601, days 4 to 9 \u00b7 C-601, days 10 to 13",
+        holds: ["Hold 6 cases at Supplier A", "Hold 4 cases at Supplier C"],
+      },
+    ];
+    for (const scenario of expected) {
+      await pickScenario(page, scenario.id);
+      await askSuppliers(page, ["allow", "allow", "allow"]);
+      const summary = await page.evaluate(dialogText);
+      assert.match(summary, /Allowed: A, B, C/, scenario.id);
+      await page.evaluate("document.querySelector('#consent-dialog [data-consent-done]').click()");
+      assert.equal(await page.evaluate(dialogOpen), false, scenario.id);
+      // All three suppliers answered through the bridge. A refused schema or
+      // refused arguments would leave a supplier without an answer.
+      assert.equal(
+        await page.evaluate("['a', 'b', 'c'].every((id) => Boolean(window.__deskStore ? window.__deskStore.raw.get(id) : true))"),
+        true,
+      );
+      assert.equal(await page.evaluate(headline), scenario.headline, scenario.id);
+      assert.equal(
+        await page.evaluate("document.querySelector('#plan-cost-line') ? document.querySelector('#plan-cost-line').textContent : null"),
+        scenario.cost,
+        scenario.id,
+      );
+      assert.equal(await page.evaluate(barText), scenario.bar, scenario.id);
+      assert.deepEqual(
+        await page.evaluate("[...document.querySelectorAll('#hold-actions button')].map((button) => button.textContent)"),
+        scenario.holds,
+        scenario.id,
+      );
+      // The hold buttons are shown as not available: holds are not built.
+      assert.equal(
+        await page.evaluate("[...document.querySelectorAll('#hold-actions button')].every((button) => button.disabled)"),
+        true,
+        scenario.id,
+      );
+      const text = await page.evaluate(planText);
+      assert.equal(text.includes("$0.00 more"), false, scenario.id);
+      assert.equal(text.includes("1 cases"), false, scenario.id);
+    }
+  } finally {
+    await page.close();
+  }
+});
+
+test("bug 3: Reset keeps the chosen scenario whole", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await openDesk();
+  try {
+    await pickScenario(page, "saline");
+    const before = await page.evaluate(
+      "JSON.stringify({ heading: document.querySelector('#block-heading').textContent,"
+        + " block: document.querySelector('#screen-block').innerText,"
+        + " onHand: document.querySelector('#on-hand').value, daily: document.querySelector('#daily-use').value,"
+        + " restock: document.querySelector('#restock-day').value, plan: document.querySelector('#plan-headline').textContent })",
+    );
+    assert.match(before, /A-401/);
+    // Saline sample numbers: 2,000 on hand, 1,000 a day, restock day 20.
+    assert.deepEqual(
+      await page.evaluate("['#on-hand', '#daily-use', '#restock-day', '#safety-margin'].map((id) => document.querySelector(id).value)"),
+      ["2000", "1000", "20", "3"],
+    );
+    // Start the walkthrough, which shows the Reset button. Change a number,
+    // then Reset: the saline sample comes back, not gloves.
+    await page.evaluate("document.querySelector('#walkthrough-button').click()");
+    assert.equal(await page.evaluate("document.querySelector('#walkthrough-bar').hidden"), false);
+    await page.evaluate(
+      "(() => { const input = document.querySelector('#on-hand'); input.value = '9000';"
+        + " input.dispatchEvent(new Event('change', { bubbles: true })); })()",
+    );
+    await page.evaluate("document.querySelector('#walkthrough-reset').click()");
+    const afterReset = await page.evaluate(
+      "JSON.stringify({ heading: document.querySelector('#block-heading').textContent,"
+        + " block: document.querySelector('#screen-block').innerText,"
+        + " onHand: document.querySelector('#on-hand').value, daily: document.querySelector('#daily-use').value,"
+        + " restock: document.querySelector('#restock-day').value, plan: document.querySelector('#plan-headline').textContent })",
+    );
+    assert.equal(afterReset, before);
+    assert.equal(await page.evaluate("document.querySelector('#scenario-picker').value"), "saline");
+    assert.equal(await page.evaluate("document.querySelector('#screen-block').innerText.includes('A-101')"), false);
+    // Gloves size L also survives Reset.
+    await pickScenario(page, "gloves");
+    await page.evaluate("document.querySelector('#size-l').click()");
+    const headingL = await page.evaluate("document.querySelector('#block-heading').textContent");
+    await page.evaluate("document.querySelector('#walkthrough-reset').click()");
+    assert.equal(await page.evaluate("document.querySelector('#block-heading').textContent"), headingL);
+    // Size L sample numbers: 2,000 on hand, 500 a day, restock day 10.
+    assert.deepEqual(
+      await page.evaluate("['#on-hand', '#daily-use', '#restock-day'].map((id) => document.querySelector(id).value)"),
+      ["2000", "500", "10"],
+    );
+  } finally {
+    await page.close();
+  }
+});
+
+test("bug 4: Enter or Space on a button inside a supplier card does not open the card", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await openDesk();
+  try {
+    assert.equal(await page.evaluate("document.querySelectorAll('[data-supplier-card][role=button]').length"), 0);
+    assert.equal(
+      await page.evaluate("document.querySelector('[data-supplier-card]').getAttribute('aria-label')"),
+      "View supplier detail: Sample Supplier A A-101",
+    );
+    const supplierOpen = "document.querySelector('#supplier-dialog').open";
+    // Focus the Ask button inside the first card and press Enter, then Space.
+    await page.evaluate("document.querySelector('[data-supplier-card] button[data-ask-supplier]').focus()");
+    await page.press("Enter");
+    assert.equal(await page.evaluate(supplierOpen), false);
+    // The button did its own job: it put a question in the chat box.
+    assert.notEqual(await page.evaluate("(document.querySelector('#ns-input') || {}).value || ''"), "");
+    await page.evaluate("document.querySelector('[data-supplier-card] button[data-ask-supplier]').focus()");
+    await page.press("Space");
+    assert.equal(await page.evaluate(supplierOpen), false);
+    // On the card itself, Enter opens the detail. Space does too.
+    await page.evaluate("document.querySelector('[data-supplier-card]').focus()");
+    await page.press("Enter");
+    assert.equal(await page.evaluate(supplierOpen), true);
+    await page.evaluate("document.querySelector('#supplier-dialog').close()");
+    await page.evaluate("document.querySelector('[data-supplier-card]').focus()");
+    await page.press("Space");
+    assert.equal(await page.evaluate(supplierOpen), true);
+  } finally {
+    await page.close();
+  }
+});
+
+test("bug 5: editing the shortage numbers updates every screen that shows them", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await openDesk();
+  try {
+    assert.match(await page.evaluate("document.querySelector('#screen-block').innerText"), /4 days left\nCritical/);
+    await page.evaluate(
+      "(() => { const input = document.querySelector('#on-hand'); input.value = '12000';"
+        + " input.dispatchEvent(new Event('change', { bubbles: true })); })()",
+    );
+    // 12,000 / 1,000 = 12 days. 12 / 15 = 0.80, so the status is OK.
+    const block = await page.evaluate("document.querySelector('#screen-block').innerText");
+    assert.match(block, /12 days left\nOK/);
+    assert.equal(block.includes("4 days left\nCritical"), false);
+    // The first-screen recommendation is the 12,000 plan: C-101 x 2, $380.00.
+    assert.ok(block.includes("Hold C-101 x 2 cases at Supplier C. This covers through day 16. Total cost $380.00."));
+    assert.match(await page.evaluate("document.querySelector('#screen-shortage').innerText"), /12 days left/);
+    // The in-house screen no longer marks a transfer source that is not needed
+    // the old way: it is drawn from the same numbers as the plan screen.
+    const internal = await page.evaluate("document.querySelector('#screen-internal').innerText");
+    const planStep = await page.evaluate("document.querySelector('#recommendation .step-list li p').textContent");
+    assert.ok(planStep.length > 0);
+    assert.equal(internal.includes("covers through day 6"), false);
+    // Before quotes the day bar shows on hand days 1 to 12, then the in-house
+    // transfer: Central Warehouse 2 cases = 2,000 gloves = 2 days, 13 to 14.
+    assert.equal(await page.evaluate(barText), "On hand, days 1 to 12 \u00b7 Transfer, days 13 to 14 \u00b7 Not covered, days 15 to 15");
+  } finally {
+    await page.close();
+  }
+});
+
+test("bug 11: the supplier page shows the spec table with status words and Why buttons", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await browser.newPage(sites.suppliers[0]);
+  try {
+    await page.waitFor("document.querySelector('.table-wrap table tbody tr')");
+    assert.deepEqual(
+      await page.evaluate("[...document.querySelectorAll('.table-wrap thead th')].map((th) => th.textContent + '|' + th.scope)"),
+      [
+        "Item|col", "Size|col", "Material|col", "Latex|col", "Sterility|col", "Single use|col", "Grade|col", "Powder|col",
+        "Color|col", "Eaches per box|col", "Boxes per case|col", "Cases available|col", "Price per case|col",
+        "Cost per each|col", "Arrives|col",
+      ],
+    );
+    // Supplier A lists 7 sample items, one row and one card each.
+    assert.equal(await page.evaluate("document.querySelectorAll('.table-wrap tbody tr').length"), 7);
+    assert.equal(await page.evaluate("document.querySelectorAll('.supplier-card-grid .item-card').length"), 7);
+    const first = await page.evaluate("[...document.querySelector('.table-wrap tbody tr').cells].map((cell) => cell.innerText.trim())");
+    assert.deepEqual(first.slice(0, 11), ["A-101", "M", "nitrile", "not made with latex", "non-sterile", "yes", "medical exam grade", "powder-free", "blue", "100", "10"]);
+    // 5 of the page's largest count 12: 5 / 12 = 0.4167, under 0.70: Low.
+    assert.match(first[11], /5 cases left\s+Low\s+Why\?/);
+    assert.deepEqual(first.slice(12), ["$92.00", "$0.0920", "day 2"]);
+    assert.equal(await page.evaluate("document.querySelector('.table-wrap [role=img]').getAttribute('aria-label')"), "5 cases left. Low");
+    // The Why button opens the Why dialog.
+    await page.evaluate("document.querySelector('.table-wrap button[data-why]').click()");
+    assert.equal(await page.evaluate("document.querySelector('#why-dialog').open"), true);
+    // The wide table scrolls inside its own box, not the page.
+    assert.equal(await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), true);
+  } finally {
+    await page.close();
+  }
+});
