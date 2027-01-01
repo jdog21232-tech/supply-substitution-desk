@@ -13,8 +13,7 @@ import {
   peakStock,
   searchEntries,
   specCounts,
-  stockByDay,
-} from "../shared/dashboard.mjs";
+  stockByDay, watchGroups } from "../shared/dashboard.mjs";
 import { buildSupplyPlan } from "../shared/plan.mjs";
 import { supplierRows } from "../shared/supply-detail.mjs";
 import { loadSampleData } from "./core-fixtures.mjs";
@@ -169,4 +168,13 @@ test("dashboard: search matches every word in any order", () => {
   assert.deepEqual(searchEntries(entries, "h-201"), [entries[1]]);
   assert.deepEqual(searchEntries(entries, "  "), entries);
   assert.deepEqual(searchEntries(entries, "gloves masks"), []);
+});
+
+test("the status list shows at most two items each, keeps its order, and always includes the current item", () => {
+  const item = (id, status, current = false) => ({ id, status, daysLeft: 2, current });
+  const rows = [item("gloves", "critical", true), item("iv", "ok"), item("saline", "critical"), item("masks", "low"), item("wound", "critical")];
+  const ids = (items) => watchGroups(items).map((group) => [group.status, group.total, group.items.map((row) => row.id)]);
+  assert.deepEqual(ids(rows), [["critical", 3, ["gloves", "saline"]], ["low", 1, ["masks"]], ["ok", 1, ["iv"]]]);
+  assert.deepEqual(ids(rows.map((row) => ({ ...row, current: row.id === "wound" })))[0], ["critical", 3, ["gloves", "wound"]]);
+  assert.deepEqual(ids([])[0], ["critical", 0, []]);
 });

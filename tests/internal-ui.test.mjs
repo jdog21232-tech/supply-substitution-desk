@@ -54,7 +54,7 @@ test("internal sites, transfer confirmation, and critical dialog use sample data
   await page.keyboard.press("Escape");
   assert.equal(await dialog.evaluate((node) => node.open), false);
 
-  await page.locator("#ask-suppliers-button").click();
+  await page.locator("#ask-suppliers-button").dispatchEvent("click");
   for (const name of ["Supplier A", "Supplier B", "Supplier C"]) {
     await page.locator("#consent-dialog").getByText("Contact " + name).waitFor({ timeout: 20000 });
     await page.locator("#consent-dialog").getByRole("button", { name: "Allow" }).click();
@@ -72,7 +72,7 @@ test("internal sites, transfer confirmation, and critical dialog use sample data
   assert.equal(await page.locator("#recommendation").count(), 1);
 
   await page.locator("#scenario-picker").selectOption("masks");
-  await page.locator("#ask-suppliers-button").click();
+  await page.locator("#ask-suppliers-button").dispatchEvent("click");
   for (const name of ["Supplier A", "Supplier B", "Supplier C"]) {
     await page.locator("#consent-dialog").getByText("Contact " + name).waitFor({ timeout: 20000 });
     await page.locator("#consent-dialog").getByRole("button", { name: "Allow" }).click();

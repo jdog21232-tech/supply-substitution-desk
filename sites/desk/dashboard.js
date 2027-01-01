@@ -8,12 +8,12 @@ import { reveal } from "./sections.js";
 import { COPY, countEntry } from "./shared/copy.mjs";
 import { groupBriefs } from "./shared/briefs.mjs";
 import { BAR_THRESHOLDS, barStatus } from "./shared/bars.mjs";
-import { casesForEaches, coverageFigures, gaugeSegments, peakStock, searchEntries, specCounts } from "./shared/dashboard.mjs";
+import { casesForEaches, coverageFigures, gaugeSegments, peakStock, searchEntries, specCounts, watchGroups } from "./shared/dashboard.mjs";
 import { transferArrivalDays } from "./shared/inhouse.mjs";
 import { planCostDelta } from "./shared/plan-cost.mjs";
 import { supplierRows } from "./shared/supply-detail.mjs";
 import { casesToEaches, formatDollarsFromCents } from "./shared/units.mjs";
-import { SCENE, dayTower, project, sceneSvg } from "./scene.js";
+import { SCENE, project, sceneSvg } from "./scene.js";
 
 const DASH = COPY["desk.dash"];
 const GAUGE_SEGMENTS = 27;
@@ -156,6 +156,7 @@ export class Dashboard {
       spec: specCounts(rows),
       changes: desk.changes(),
       status: desk.daysLeftStatus(),
+      watch: watchGroups(desk.watchItems()),
     };
   }
 
@@ -211,8 +212,8 @@ export class Dashboard {
       const text = (flag) => sayCount(copy[flag.key], copy[flag.key + "One"] || copy[flag.key], flag.n);
       group.querySelector(".group-hint").textContent = lines[id];
       group.querySelector(".group-flags").innerHTML = brief.flags
-        .map((flag) => `<span class="flag" data-level="${flag.level}">${esc(text(flag))}</span>`).join("")
-        + `<span class="group-step"><span class="step-word">${esc(say(copy.next))} </span>${esc(step).replace(brief.item || /$^/, `<span class="item-code">${esc(brief.item)}</span>`)}</span>`;
+        .map((flag) => `<span class="flag" data-level="${flag.level}">${esc(text(flag))}</span>`).join("");
+      group.querySelector("summary").classList.toggle("has-flags", brief.flags.length > 0);
       const act = brief.next === "none" ? "" : brief.to ? `data-jump="${esc(brief.to)}"` : "data-ask";
       group.querySelector(".group-bar").innerHTML = brief.flags
         .map((flag) => `<button type="button" class="flag" data-level="${flag.level}" data-jump="${flag.to}">${esc(text(flag))}</button>`).join("")
@@ -308,8 +309,11 @@ export class Dashboard {
   static gaugeCard(data) {
     const { scenario, none, status } = data;
     const target = scenario.targetDay;
-    const legend = [["critical", DASH.gaugeCritical], ["low", DASH.gaugeLow], ["ok", DASH.gaugeOk]]
-      .map(([id, entry]) => `<li class="key key-${id}"${status.status === id ? ' aria-current="true"' : ""}>${say(entry)}</li>`).join("");
+    const words = { critical: say(DASH.gaugeCritical), low: say(DASH.gaugeLow), ok: say(DASH.gaugeOk) };
+    const watch = data.watch.map((group) => `<div class="watch-group">
+        <p class="key key-${group.status}"${status.status === group.status ? ' aria-current="true"' : ""}>${say(DASH.watchGroup, { status: words[group.status], n: group.total })}</p>
+        ${group.items.map((item) => `<button type="button" class="watch-item" data-watch="${esc(item.id)}" data-size="${esc(item.size)}"${item.current ? ' aria-current="true"' : ""} aria-label="${esc(say(DASH.watchAria, { name: item.name, status: words[group.status], value: sayCount(COPY["desk.bars"].daysLeftValue, COPY["desk.bars"].daysLeftValueOne, item.daysLeft) }))}"><span>${esc(item.name)}</span><b>${say(DASH.watchDays, { n: item.daysLeft })}</b></button>`).join("")}
+      </div>`).join("");
     return `
       <div class="gauge-main">
         <div class="gauge-head"><h2 class="tile-title">${say(DASH.gaugeHeading)}</h2>${status.why}</div>
@@ -317,9 +321,8 @@ export class Dashboard {
           ${gauge(gaugeSegments(scenario.onHandEaches / scenario.dailyUseEaches, target, GAUGE_SEGMENTS), none.percent, status.status)}
         </div>
         <p class="gauge-days">${say(DASH.gaugeDays, { n: none.coveredDays, day: target })}</p>
-        <ul class="keys">${legend}</ul>
       </div>
-      <div class="gauge-art">${dayTower(none.coveredDays, target)}<p>${say(DASH.towerCaption)}</p></div>`;
+      <section class="watch" aria-label="${say(DASH.watchHeading)}"><h2 class="tile-title">${say(DASH.watchHeading)}</h2>${watch}</section>`;
   }
 
   // ---------- Trend card ----------
@@ -596,15 +599,18 @@ export class Dashboard {
       : `<li class="alerts-none">${say(DASH.searchNone)}</li>`;
   }
 
-  static openFound(row) {
+  /** Switch the whole desk to another sample item. */
+  static showItem(scenarioId, size) {
     const desk = Dashboard.desk;
+    if (scenarioId === desk.scenarioId && size === desk.size) return;
+    document.querySelector("#scenario-picker").value = scenarioId;
+    desk.applyExample(scenarioId);
+    if (size === "L") document.querySelector("#size-l").click();
+  }
+
+  static openFound(row) {
     document.querySelector("#search-dialog").close();
-    if (row.scenarioId && (row.scenarioId !== desk.scenarioId || row.size !== desk.size)) {
-      const picker = document.querySelector("#scenario-picker");
-      picker.value = row.scenarioId;
-      desk.applyExample(row.scenarioId);
-      if (row.size === "L") document.querySelector("#size-l").click();
-    }
+    if (row.scenarioId) Dashboard.showItem(row.scenarioId, row.size);
     if (row.itemId) Dashboard.openItem(row.itemId);
     else jump(row.to || "#overview");
   }
@@ -630,6 +636,12 @@ export class Dashboard {
       if (go) {
         document.querySelector("#alerts-panel").hidePopover?.();
         jump(go.dataset.jump);
+        return;
+      }
+      const watch = event.target.closest("[data-watch]");
+      if (watch) {
+        Dashboard.showItem(watch.dataset.watch, watch.dataset.size);
+        document.querySelector(`[data-watch="${watch.dataset.watch}"]`)?.focus();
         return;
       }
       const open = event.target.closest("[data-open-item]");

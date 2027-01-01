@@ -263,35 +263,3 @@ export function sceneSvg(view) {
     ${storeroom({ onHandCases: view.onHandCases, transferCases: view.transferCases, label: view.labels[0] })}
   </svg>`;
 }
-
-/**
- * A tower of cubes, one for each target day. Days already covered are solid.
- *
- * :param covered: Days covered.
- * :param target: Target days.
- * :return: SVG markup, hidden from assistive technology. The gauge beside it
- *   says the same thing in text.
- */
-export function dayTower(covered, target) {
-  const size = 19;
-  const dx = size * COS;
-  const dy = size * SIN;
-  const rise = 17;
-  const perLayer = 4;
-  const layers = Math.ceil(target / perLayer);
-  const height = layers * rise + dy * 4 + 6;
-  const spots = [[0, 0], [1, 0], [0, 1], [1, 1]];
-  const cubes = Array.from({ length: target }, (_, index) => {
-    const [cx, cy] = spots[index % perLayer];
-    const layer = Math.floor(index / perLayer);
-    const x = dx * 2 + 3 + (cx - cy) * dx;
-    const y = height - dy * 4 - 3 + (cx + cy) * dy - layer * rise;
-    const on = index < covered ? "on" : "off";
-    const face = (points, side) => `<path class="tw-${on}-${side}" d="M${points.map((p) => p.map((v) => Math.round(v * 10) / 10).join(" ")).join("L")}Z"/>`;
-    return face([[x - dx, y + dy], [x, y + dy * 2], [x, y + dy * 2 - rise], [x - dx, y + dy - rise]], "l")
-      + face([[x + dx, y + dy], [x, y + dy * 2], [x, y + dy * 2 - rise], [x + dx, y + dy - rise]], "r")
-      + face([[x, y - rise], [x + dx, y + dy - rise], [x, y + dy * 2 - rise], [x - dx, y + dy - rise]], "t");
-  }).join("");
-  const width = dx * 4 + 6;
-  return `<svg class="tower" viewBox="0 0 ${Math.round(width)} ${Math.round(height)}" aria-hidden="true">${cubes}</svg>`;
-}

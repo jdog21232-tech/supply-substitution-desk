@@ -155,3 +155,22 @@ export function searchEntries(entries, query) {
     return words.every((word) => text.includes(word));
   });
 }
+
+/**
+ * The one or two items to show for each status. The list keeps its order, so
+ * rows do not move when another item is picked. A current item past the cut
+ * takes the last place. total is the full count.
+ *
+ * :param items: [{ id, status, daysLeft, current }, ...].
+ * :param most: Most items to show per status.
+ * :return: [{ status, total, items }] for critical, low and ok.
+ */
+export function watchGroups(items, most = 2) {
+  return ["critical", "low", "ok"].map((status) => {
+    const found = items.filter((item) => item.status === status);
+    const shown = found.slice(0, most);
+    const current = found.slice(most).find((item) => item.current);
+    if (current) shown[most - 1] = current;
+    return { status, total: found.length, items: shown };
+  });
+}

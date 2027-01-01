@@ -486,8 +486,10 @@ test("dashboard: the first screen shows the exact glove figures and follows the 
     // 4 / 15 = 27%, and 7 of 27 segments.
     assert.equal(await page.evaluate("document.querySelector('.gauge-number').textContent"), "27%");
     assert.equal(await page.evaluate("document.querySelectorAll('.gauge-on').length"), 7);
-    // The tower has 15 blocks, 4 of them solid. Each has one top face.
-    assert.deepEqual(await page.evaluate("[document.querySelectorAll('.tw-on-t').length, document.querySelectorAll('.tw-off-t').length]"), [4, 11]);
+    // One or two sample items for each status. Days left: gloves 4, saline 2,
+    // wound 3 (critical, two shown), masks 8 of 15 (low), IV kits 14 of 15 (OK).
+    const watch = "[...document.querySelectorAll('.watch-group')].map((group) => group.innerText.replace(/\\s+/g, ' ').trim())";
+    assert.deepEqual(await page.evaluate(watch), ["Critical 3 Exam gloves, size M 4d Saline flush syringes 2d", "Low 1 Surgical masks 8d", "OK 1 IV start kits 14d"]);
     const pins = "[...document.querySelectorAll('#room-pins .pin')].map((pin) => pin.textContent)";
     assert.deepEqual(await page.evaluate(pins), ["On hand, 4 cases", "Transfer, 2 cases", "A-101, 5 cases", "C-101, 3 cases", "2 blocked"]);
     assert.equal(await page.evaluate("document.querySelectorAll('#room-art .sc-hand-t').length"), 4);
@@ -573,7 +575,7 @@ test("four groups hold all ten sections, and each opens from a real click anywhe
     assert.deepEqual(await page.evaluate("[...document.querySelectorAll('#sections > details.group')].map((group) => group.id)"), ids);
     assert.equal(await page.evaluate("document.querySelectorAll('details.group .screen').length"), 10);
     assert.deepEqual(await page.evaluate(open), []);
-    assert.ok(await page.evaluate("document.querySelector('#sections').offsetHeight") < 160);
+    assert.ok(await page.evaluate("document.querySelector('#sections').offsetHeight") < 90);
     // Share of the tile's width and height to click: title, top edge, bottom right.
     for (const [across, down] of [[0.1, 0.3], [0.5, 0.05], [0.95, 0.95]]) {
       for (const id of ids) {
@@ -634,9 +636,10 @@ test("the whole dashboard fits in a full-size window", { skip }, async (t) => {
   if (!browser) return t.skip(NOT_STARTED);
   const page = await openDesk({ folded: true });
   try {
-    for (const [width, height] of [[1920, 940], [1920, 860], [1728, 900], [1440, 800]]) {
+    for (const [width, height] of [[1920, 940], [1920, 860], [1728, 900], [1440, 800], [1440, 770]]) {
       await page.connection.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }, page.sessionId);
-      await page.waitFor(`innerHeight === ${height} && document.querySelector('#dashboard').getBoundingClientRect().bottom + scrollY <= innerHeight`);
+      // The dashboard, the four closed tiles and the page end: nothing to scroll.
+      await page.waitFor(`innerHeight === ${height} && document.documentElement.scrollHeight <= innerHeight`);
       assert.equal(await page.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
     }
   } finally {
@@ -668,7 +671,13 @@ test("each group says what needs attention and its next step works", { skip }, a
     assert.deepEqual(await levels("item"), ["critical: 4 days left", "low: 2 blocked"]);
     assert.deepEqual(await levels("plan"), ["low: Plan on hold"]);
     assert.deepEqual(await levels("changes"), ["critical: 1 not replaced", "low: 4 to update"]);
-    assert.equal(await page.evaluate("[...document.querySelectorAll('.group-step')].every((step) => step.textContent.startsWith('Next: '))"), true);
+    // Every section title has its short underline, on the tiles and inside.
+    assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.group-title, .group-body > .screen > h2:not(.sr-only), .gauge-head h2, .watch > h2, .trend-head h2')]
+      .filter((title) => { const line = getComputedStyle(title, '::after'); return !(parseFloat(line.width) >= 30) || !(parseFloat(line.height) >= 1.5) || line.backgroundColor === 'rgba(0, 0, 0, 0)'; }).map((title) => title.textContent)`), []);
+    // A sample item in the status list switches the whole desk to it.
+    await page.evaluate("document.querySelector('[data-watch=masks]').click()");
+    assert.equal(await page.evaluate("document.querySelector('#item-number').textContent"), "H-501");
+    await page.evaluate("document.querySelector('[data-watch=gloves]').click()");
     await page.evaluate("document.querySelector('#group-assistant').open = true; document.querySelector('#group-assistant .group-go').click()");
     await page.waitFor("document.querySelector('#agent-app .ns-settings')?.open");
     await page.evaluate("document.querySelector('#group-item').open = true; document.querySelector('#group-item .group-go').click()");
@@ -745,7 +754,7 @@ test("no table scrolls sideways and no price splits, before and after answers", 
     }
     return found; })()`;
   const sizes = async (page) => {
-    for (const width of [1920, 1440, 1100, 900, 390, 360]) {
+    for (const width of [1920, 1440, 1245, 1100, 900, 390, 360]) {
       await page.connection.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false }, page.sessionId);
       await page.waitFor(`innerWidth === ${width}`);
       await page.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))");
