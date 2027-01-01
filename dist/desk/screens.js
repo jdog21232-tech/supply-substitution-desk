@@ -511,7 +511,12 @@ export class DeskScreens {
     session.scenario.safetyMarginDays = Number(document.querySelector("#safety-margin").value);
     session.scenario.targetDay = session.scenario.restockDay + session.scenario.safetyMarginDays;
     SiteActions.scenario = session.scenario;
+    // Every screen that shows a number computed from the form is drawn again:
+    // the days-left card and plan teaser on the first screen, the transfer
+    // source on the in-house screen, then results and plan.
+    DeskScreens.renderBlock();
     DeskScreens.renderShortage();
+    DeskScreens.renderInternal();
     DeskScreens.renderResults();
     DeskScreens.renderPlan();
   }
