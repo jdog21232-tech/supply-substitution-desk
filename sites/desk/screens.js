@@ -11,11 +11,12 @@ import { askSupplier } from "./registry.js";
 import { ActionBridgeClient } from "./runtime/action-transport.js";
 import { SiteActions, buildPlanSummary } from "./site-actions.js";
 import { QuoteStore } from "./quotes.js";
-import { barRule, barStatus, meterMarkup, statusWord } from "./shared/bars.mjs";
+import { barRule, barStatus, meterMarkup, statusWord, whyButton } from "./shared/bars.mjs";
 import { bindWhyDialog } from "./shared/why-dialog.mjs";
 import { inHouseCover, transferArrivalDays } from "./shared/inhouse.mjs";
 import { productDetail, supplierRows } from "./shared/supply-detail.mjs";
 import { planCostDelta } from "./shared/plan-cost.mjs";
+import { Dashboard } from "./dashboard.js";
 
 function escapeHtml(text) {
   return String(text)
@@ -146,41 +147,40 @@ function ruleText(rule) {
   return copyText(bars.ruleCritical);
 }
 
-function deskMeter({ label, valueText, value, target, start = 0, end, daysLeft = false, targetText }) {
+function meterDetail({ label, valueText, value, target, daysLeft = false, targetText }) {
+  const bars = COPY["desk.bars"];
   const status = barStatus(value, target, { daysLeft });
   const statusText = statusWord(status, barWords());
-  const ariaLabel = fill(copyText(COPY["desk.bars"].ariaLabel), { value: valueText, status: statusText });
   const rule = barRule(value, target, { daysLeft });
-  const whyLabel = status === "low" ? copyText(COPY["desk.bars"].whyLow) : copyText(COPY["desk.bars"].whyCritical);
-  return meterMarkup({
-    label,
-    valueText,
+  return {
     status,
     statusText,
-    ariaLabel,
-    start,
-    end,
-    target,
-    whyLabel,
+    whyLabel: status === "low" ? copyText(bars.whyLow) : copyText(bars.whyCritical),
     detail: {
-      bar: fill(copyText(COPY["desk.bars"].triggeredBy), { bar: label }),
-      value: fill(copyText(COPY["desk.bars"].valueVsTarget), { value: valueText, day: targetText }),
+      bar: fill(copyText(bars.triggeredBy), { bar: label }),
+      value: fill(copyText(bars.valueVsTarget), { value: valueText, day: targetText }),
       target: "",
       rule: ruleText(rule),
       statusWord: statusText,
       statusLine: whyStatusLine(label, valueText, targetText, statusText, rule, daysLeft),
     },
-  });
+  };
+}
+
+function deskMeter({ label, valueText, value, target, start = 0, end, daysLeft = false, targetText }) {
+  const { status, statusText, whyLabel, detail } = meterDetail({ label, valueText, value, target, daysLeft, targetText });
+  const ariaLabel = fill(copyText(COPY["desk.bars"].ariaLabel), { value: valueText, status: statusText });
+  return meterMarkup({ label, valueText, status, statusText, ariaLabel, start, end, target, whyLabel, detail });
 }
 
 function icon(kind) {
   if (kind === "stop") {
-    return '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#143D2B"/><rect x="4" y="7" width="8" height="2" fill="#F2C14E"/></svg>';
+    return '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><rect x="4" y="7" width="8" height="2" class="icon-cut"/></svg>';
   }
   if (kind === "check") {
-    return '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#1F6B4A"/><path d="M4.5 8.2 7 10.6 11.6 5.4" fill="none" stroke="#fff" stroke-width="1.8"/></svg>';
+    return '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.5 8.2 7 10.6 11.6 5.4" fill="none" class="icon-stroke" stroke-width="1.8"/></svg>';
   }
-  return '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#1F6B4A"/><rect x="7.2" y="4" width="1.6" height="5.2" fill="#F2C14E"/><rect x="7.2" y="10.4" width="1.6" height="1.6" fill="#F2C14E"/></svg>';
+  return '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><rect x="7.2" y="4" width="1.6" height="5.2" class="icon-cut"/><rect x="7.2" y="10.4" width="1.6" height="1.6" class="icon-cut"/></svg>';
 }
 
 function supplierOrigin(id) {
@@ -213,6 +213,7 @@ export class DeskScreens {
     );
     DeskScreens.bindTransferDialog();
     DeskScreens.bindV5();
+    Dashboard.bind(DeskScreens);
   }
 
   static nextStepText() {
@@ -222,18 +223,54 @@ export class DeskScreens {
   }
 
   static computedPlanSummary() {
+    const current = DeskScreens.currentPlan();
+    if (!current) return "";
+    if (current.fromAnswers) return SiteActions.readComparison().planSummary;
+    return buildPlanSummary(current.plan);
+  }
+
+  /**
+   * The plan to show before the visitor opens the plan screen. Supplier
+   * answers are used once there are any. Until then the plan is worked out
+   * from the saved sample catalogs.
+   *
+   * :return: { plan, items, fromAnswers }, or null when there is no data.
+   */
+  static currentPlan() {
     const session = DeskScreens.session;
-    const quoted = session && session.store && session.store.usableItems().length > 0;
-    if (quoted) return SiteActions.readComparison().planSummary;
-    if (!DeskScreens.catalogs || !session) return "";
-    const store = new QuoteStore();
-    for (const letter of ["a", "b", "c"]) {
-      const catalog = DeskScreens.catalogs[letter];
-      if (!catalog) return "";
-      store.keep(letter, quoteBySpec(session.request.spec, catalog), session.request.spec);
+    if (!session || !session.store) return null;
+    const fromAnswers = session.store.usableItems().length > 0;
+    let store = session.store;
+    if (!fromAnswers) {
+      if (!DeskScreens.catalogs) return null;
+      store = new QuoteStore();
+      for (const letter of ["a", "b", "c"]) {
+        const catalog = DeskScreens.catalogs[letter];
+        if (!catalog) return null;
+        store.keep(letter, quoteBySpec(session.request.spec, catalog), session.request.spec);
+      }
     }
-    const decisions = store.decisions({ request: session.request, scenario: session.scenario });
-    return buildPlanSummary(decisions.plan);
+    const { plan } = store.decisions({ request: session.request, scenario: session.scenario });
+    return { plan, items: store.usableItems(), fromAnswers };
+  }
+
+  /**
+   * Status of the days-left figure, with its Why button.
+   *
+   * :return: { status, statusText, why }.
+   */
+  static daysLeftStatus() {
+    const { onHandEaches, dailyUseEaches, targetDay } = DeskScreens.session.scenario;
+    const value = onHandEaches / dailyUseEaches;
+    const { status, statusText, whyLabel, detail } = meterDetail({
+      label: copyText(COPY["desk.shortage"].daysLeft),
+      valueText: daysLeftValue(Math.floor(value)),
+      value,
+      target: targetDay,
+      daysLeft: true,
+      targetText: String(targetDay),
+    });
+    return { status, statusText, why: whyButton(status, whyLabel, detail) };
   }
 
   static bindScenarioPicker() {
@@ -352,6 +389,8 @@ export class DeskScreens {
     if (consentHeading) {
       consentHeading.textContent = copyText(COPY["desk.consent"].heading);
     }
+    const consentIntro = document.querySelector("#consent-intro");
+    if (consentIntro) consentIntro.textContent = copyText(COPY["desk.dash"].consentIntro);
     DeskScreens.renderBlock();
     DeskScreens.renderShortage();
     DeskScreens.renderInternal();
@@ -359,6 +398,7 @@ export class DeskScreens {
     DeskScreens.renderPlan();
     DeskScreens.renderHolds();
     DeskScreens.renderPrivacy();
+    Dashboard.render(DeskScreens);
   }
 
   static renderBlock() {
@@ -393,9 +433,9 @@ export class DeskScreens {
           ${DeskScreens.sideSummary()}
         </div>
       </div>
-      <h3>${copyText(COPY["desk.v5"].suppliersHeading)}</h3>
+      <h3 id="supplier-list">${copyText(COPY["desk.v5"].suppliersHeading)}</h3>
       <div class="supplier-card-grid">${DeskScreens.supplierCards()}</div>
-      <p class="quiet">${copyText(block.savedExample)}</p>
+      <p class="quiet" id="saved-example"${DeskScreens.session.store.log.length ? " hidden" : ""}>${copyText(block.savedExample)}</p>
       <div class="actions">
         <button type="button" id="walkthrough-button">${copyText(block.walkthroughButton)}</button>
         <button type="button" id="ask-suppliers-button" class="ghost">${copyText(block.askSuppliersButton)}</button>
@@ -433,15 +473,15 @@ export class DeskScreens {
         <button type="button" id="size-l" class="${DeskScreens.size === "L" ? "" : "ghost"}">${copyText(shortage.sizeL)}</button>
       </div>`}
       <div class="shortage-grid">
-        <div>
-          <label for="on-hand">${copyText(shortage.onHand)}</label>
-          <input id="on-hand" type="number" min="0" step="1" value="${scenario.onHandEaches}">
-          <label for="daily-use">${copyText(shortage.dailyUse)}</label>
-          <input id="daily-use" type="number" min="0" step="1" value="${scenario.dailyUseEaches}">
-          <label for="restock-day">${copyText(shortage.restockDay)}</label>
-          <input id="restock-day" type="number" min="0" step="1" value="${scenario.restockDay}">
-          <label for="safety-margin">${copyText(shortage.safetyMargin)}</label>
-          <input id="safety-margin" type="number" min="0" step="1" value="${scenario.safetyMarginDays}">
+        <div class="shortage-form">
+          <div><label for="on-hand">${copyText(shortage.onHand)}</label>
+          <input id="on-hand" type="number" min="0" step="1" value="${scenario.onHandEaches}"></div>
+          <div><label for="daily-use">${copyText(shortage.dailyUse)}</label>
+          <input id="daily-use" type="number" min="0" step="1" value="${scenario.dailyUseEaches}"></div>
+          <div><label for="restock-day">${copyText(shortage.restockDay)}</label>
+          <input id="restock-day" type="number" min="0" step="1" value="${scenario.restockDay}"></div>
+          <div><label for="safety-margin">${copyText(shortage.safetyMargin)}</label>
+          <input id="safety-margin" type="number" min="0" step="1" value="${scenario.safetyMarginDays}"></div>
         </div>
         <div>
           <div class="stat-grid">
@@ -512,6 +552,7 @@ export class DeskScreens {
     DeskScreens.renderInternal();
     DeskScreens.renderResults();
     DeskScreens.renderPlan();
+    Dashboard.render(DeskScreens);
   }
 
   static async askSuppliers() {
@@ -547,6 +588,9 @@ export class DeskScreens {
       DeskScreens.renderPlan();
       DeskScreens.renderHolds();
       DeskScreens.renderPrivacy();
+      Dashboard.render(DeskScreens);
+      const savedExample = document.querySelector("#saved-example");
+      if (savedExample) savedExample.hidden = session.store.log.length > 0;
       DeskScreens.renderSavedOffer();
       DeskScreens.showConsentSummary();
       document.querySelector("#screen-results").scrollIntoView({ behavior: "smooth" });
@@ -747,6 +791,7 @@ export class DeskScreens {
     }).join("");
     root.innerHTML = `
       <h2 id="results-heading">${copyText(results.heading)}</h2>
+      ${DeskScreens.waitingNote("waitingResults")}
       ${statusLines}
       <h3>${copyText(results.rankedHeading)}</h3>
       ${rankedRows ? `<div class="table-wrap"><table><thead><tr>
@@ -803,6 +848,7 @@ export class DeskScreens {
     }))).join(", ");
     root.innerHTML = `
       <h2 id="plan-heading">${copyText(planCopy.heading)}</h2>
+      ${DeskScreens.waitingNote("waitingPlan")}
       <section class="recommendation" id="recommendation">
         <p class="plan-headline" id="plan-headline">${escapeHtml(headline)}</p>
         <h3>${copyText(COPY["desk.v5"].recommendation)}</h3>
@@ -834,6 +880,17 @@ export class DeskScreens {
       DeskScreens.timelineFitBound = true;
       window.addEventListener("resize", () => DeskScreens.fitTimelineLabels());
     }
+  }
+
+  /**
+   * A line for the results and plan screens while no supplier has answered.
+   *
+   * :param key: Copy key in desk.dash.
+   * :return: HTML for the line, or an empty string.
+   */
+  static waitingNote(key) {
+    if (DeskScreens.session.store.usableItems().length > 0) return "";
+    return `<p class="waiting-note">${copyText(COPY["desk.dash"][key])}</p>`;
   }
 
   /**
@@ -880,7 +937,8 @@ export class DeskScreens {
     )).join("\n        ");
     return `<div class="actions" id="hold-actions">
         ${buttons}
-      </div>`;
+      </div>
+      <p class="quiet">${copyText(COPY["desk.dash"].holdsOff)}</p>`;
   }
 
   static fitTimelineLabels() {
@@ -1096,19 +1154,23 @@ export class DeskScreens {
     </dl>`;
   }
 
-  static usageText() {
-    const session = DeskScreens.session;
-    const boxes = session.request.eachesPerBox > 0 ? session.scenario.dailyUseEaches / session.request.eachesPerBox : 0;
+  static unitWord() {
     const unitKey = {
       exam_glove: "unitGloves",
       iv_start_kit: "unitKits",
       saline_flush: "unitSyringes",
       surgical_mask: "unitMasks",
       wound_dressing: "unitDressings",
-    }[session.request.spec.category] || "unitGloves";
+    }[DeskScreens.session.request.spec.category] || "unitGloves";
+    return copyText(COPY["desk.whyDetail"][unitKey]);
+  }
+
+  static usageText() {
+    const session = DeskScreens.session;
+    const boxes = session.request.eachesPerBox > 0 ? session.scenario.dailyUseEaches / session.request.eachesPerBox : 0;
     return fill(copyText(COPY["desk.v5"].usageLine), {
       n: formatCount(session.scenario.dailyUseEaches),
-      unit: copyText(COPY["desk.whyDetail"][unitKey]),
+      unit: DeskScreens.unitWord(),
       boxes: formatCount(boxes),
     });
   }
@@ -1271,15 +1333,15 @@ export class DeskScreens {
       return `<span class="source-seg day-${tone}" style="flex:${width}" data-full="${escapeHtml(text)}" data-short="${escapeHtml(short)}" title="${escapeHtml(text)}" aria-label="${escapeHtml(text)}">${escapeHtml(text)}</span>`;
     }).join("");
     const ticks = Array.from({ length: target }, (_, index) => `<span>${index + 1}</span>`).join("");
-    const legendBits = [`<span class="swatch day-onhand"></span>${copyText(copy.sourceOnHand)}`];
+    const legendBits = [`<span class="legend-item"><span class="swatch day-onhand"></span>${copyText(copy.sourceOnHand)}</span>`];
     if (spans.some((span) => span.kind === "inhouse")) {
-      legendBits.push(`<span class="swatch day-inhouse"></span>${copyText(copy.sourceInHouse)}`);
+      legendBits.push(`<span class="legend-item"><span class="swatch day-inhouse"></span>${copyText(copy.sourceInHouse)}</span>`);
     }
     const supplierKinds = new Set(spans.filter((span) => span.kind === "supplier").map((span) => String(span.label)[0]));
-    if (supplierKinds.has("A")) legendBits.push(`<span class="swatch day-supplier-a"></span>${copyText(copy.sourceSupplierA)}`);
-    if (supplierKinds.has("B")) legendBits.push(`<span class="swatch day-supplier-b"></span>${copyText(copy.sourceSupplierB)}`);
-    if (supplierKinds.has("C")) legendBits.push(`<span class="swatch day-supplier-c"></span>${copyText(copy.sourceSupplierC)}`);
-    legendBits.push(`<span class="swatch day-gap"></span>${copyText(copy.sourceGap)}`);
+    if (supplierKinds.has("A")) legendBits.push(`<span class="legend-item"><span class="swatch day-supplier-a"></span>${copyText(copy.sourceSupplierA)}</span>`);
+    if (supplierKinds.has("B")) legendBits.push(`<span class="legend-item"><span class="swatch day-supplier-b"></span>${copyText(copy.sourceSupplierB)}</span>`);
+    if (supplierKinds.has("C")) legendBits.push(`<span class="legend-item"><span class="swatch day-supplier-c"></span>${copyText(copy.sourceSupplierC)}</span>`);
+    legendBits.push(`<span class="legend-item"><span class="swatch day-gap"></span>${copyText(copy.sourceGap)}</span>`);
     return `<div class="timeline-bar-wrap">
       <span class="today-flag">${copyText(copy.todayMarker)}</span>
       <div class="bar-with-marker">
@@ -1385,7 +1447,12 @@ export class DeskScreens {
   static openSupplierCard(card) {
     const dialog = document.querySelector("#supplier-dialog");
     const detail = dialog?.querySelector("[data-supplier-detail]");
-    if (detail) detail.textContent = card.innerText;
+    if (detail) {
+      // The card's own markup without its button: the dialog has its own.
+      const copy = card.cloneNode(true);
+      copy.querySelectorAll("button").forEach((button) => button.remove());
+      detail.replaceChildren(...copy.childNodes);
+    }
     dialog?.showModal?.();
   }
 

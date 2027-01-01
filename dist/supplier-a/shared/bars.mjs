@@ -50,7 +50,15 @@ function escapeAttr(text) {
     .replaceAll('"', "&quot;");
 }
 
-function whyButton(status, whyLabel, detail) {
+/**
+ * The Why button for a Low or Critical status. OK gives no button.
+ *
+ * :param status: ok, low or critical.
+ * :param whyLabel: Accessible name.
+ * :param detail: Text the Why dialog shows.
+ * :return: Button HTML, or an empty string.
+ */
+export function whyButton(status, whyLabel, detail) {
   if (status !== "low" && status !== "critical") return "";
   return `<button type="button" class="bar-why" data-why="1" aria-label="${escapeAttr(whyLabel)}" data-bar="${escapeAttr(detail.bar)}" data-value="${escapeAttr(detail.value)}" data-target="${escapeAttr(detail.target)}" data-rule="${escapeAttr(detail.rule)}" data-status="${status}" data-status-word="${escapeAttr(detail.statusWord || "")}" data-status-line="${escapeAttr(detail.statusLine || "")}">Why?</button>`;
 }

@@ -7,8 +7,7 @@
     <script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
     <style>
 /* Shared JustGreen look for the desk and the three sample supplier sites.
-   Tokens and component cues come from justgreentechnology.com
-   (app/company/styles.css colorway: gold CTA, Inter, JetBrains Mono, dotted ground). */
+   Ink, greys and one green that is only used on things to click. */
 
 @font-face {
   font-family: "Inter";
@@ -45,22 +44,22 @@
   color-scheme: dark;
   --jg-font-head: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, Menlo, Consolas, monospace;
   --jg-font-text: "Inter", "Inter Fallback", system-ui, sans-serif;
-  --jg-gold: #f2c14e;
-  --jg-bg: #0a0f0c;
-  --jg-bg-2: #0e1c15;
-  --jg-solid: #11261c;
-  --jg-solid-2: #163223;
-  --jg-border: rgba(140, 194, 166, 0.22);
-  --jg-ink: #f3f8f5;
-  --jg-ink-soft: #d9e7df;
-  --jg-muted: #b6ccc0;
-  --jg-accent: #8cc2a6;
-  --jg-deep: #143d2b;
-  --jg-focus: #f2c14e;
-  --jg-warn: #f2c14e;
-  --jg-warn-bg: rgba(242, 193, 78, 0.12);
-  --jg-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.6);
-  --jg-r: 16px;
+  --jg-gold: #1f6b4a;
+  --jg-bg: #121418;
+  --jg-bg-2: #343c45;
+  --jg-solid: #1b1f25;
+  --jg-solid-2: #242a31;
+  --jg-border: #343c45;
+  --jg-ink: #f2f4f6;
+  --jg-ink-soft: #d3d9df;
+  --jg-muted: #a8b1bb;
+  --jg-accent: #82cfab;
+  --jg-deep: #1b1f25;
+  --jg-focus: #559f7f;
+  --jg-warn: #f2f4f6;
+  --jg-warn-bg: #242a31;
+  --jg-shadow: 0 16px 34px -18px rgba(0, 0, 0, 0.6);
+  --jg-r: 26px;
   --jg-pill: 999px;
   --jg-tap: 44px;
 }
@@ -68,38 +67,38 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     color-scheme: light;
-    --jg-bg: #f4f8f5;
-    --jg-bg-2: #eaf2ed;
+    --jg-bg: #f4f6f8;
+    --jg-bg-2: #dde2e7;
     --jg-solid: #ffffff;
-    --jg-solid-2: #f0f6f2;
-    --jg-border: rgba(31, 107, 74, 0.2);
-    --jg-ink: #0a0f0c;
-    --jg-ink-soft: #1d2b24;
-    --jg-muted: #46594f;
+    --jg-solid-2: #f1f3f6;
+    --jg-border: #dde2e7;
+    --jg-ink: #14181d;
+    --jg-ink-soft: #333b44;
+    --jg-muted: #59626c;
     --jg-accent: #1f6b4a;
-    --jg-deep: #143d2b;
+    --jg-deep: #ffffff;
     --jg-focus: #1f6b4a;
-    --jg-warn: #8a6a12;
-    --jg-warn-bg: #f8f1d8;
-    --jg-shadow: 0 10px 24px -14px rgba(17, 40, 26, 0.4);
+    --jg-warn: #14181d;
+    --jg-warn-bg: #f1f3f6;
+    --jg-shadow: 0 14px 34px -18px rgba(20, 24, 29, 0.16);
   }
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --jg-bg: #f4f8f5;
-  --jg-bg-2: #eaf2ed;
+  --jg-bg: #f4f6f8;
+  --jg-bg-2: #dde2e7;
   --jg-solid: #ffffff;
-  --jg-solid-2: #f0f6f2;
-  --jg-border: rgba(31, 107, 74, 0.2);
-  --jg-ink: #0a0f0c;
-  --jg-ink-soft: #1d2b24;
-  --jg-muted: #46594f;
+  --jg-solid-2: #f1f3f6;
+  --jg-border: #dde2e7;
+  --jg-ink: #14181d;
+  --jg-ink-soft: #333b44;
+  --jg-muted: #59626c;
   --jg-accent: #1f6b4a;
-  --jg-deep: #143d2b;
+  --jg-deep: #ffffff;
   --jg-focus: #1f6b4a;
-  --jg-warn: #8a6a12;
-  --jg-warn-bg: #f8f1d8;
-  --jg-shadow: 0 10px 24px -14px rgba(17, 40, 26, 0.4);
+  --jg-warn: #14181d;
+  --jg-warn-bg: #f1f3f6;
+  --jg-shadow: 0 14px 34px -18px rgba(20, 24, 29, 0.16);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -707,6 +706,34 @@ body > dialog button { margin-right: 8px; }
   .screen, .panel { padding: 16px; }
   .site-header { margin-left: -12px; margin-right: -12px; }
 }
+
+/* Same look as the desk dashboard: no dots, no bands, grey status marks. */
+body { max-width: 1240px; }
+.screen, .panel { margin-top: 12px; }
+.item-card .mini-bar { margin: 4px 0 8px; }
+body::after { display: none; }
+h2::before { display: none; }
+body[data-supplier] .site-header { background: transparent; border: 0; color: var(--jg-ink); padding: 24px 16px 8px; }
+.site-header h1, .site-header .sample-line, .site-header a, .site-kicker { color: var(--jg-ink); }
+.site-header .sample-line, .site-kicker { color: var(--jg-muted); }
+.site-kicker { letter-spacing: 0; text-transform: none; }
+.site-logo { background: var(--jg-ink); color: var(--jg-bg); border-radius: 50%; }
+.theme-toggle { background: var(--jg-solid); color: var(--jg-ink); border-color: var(--jg-border); }
+button, .button, .skip { color: #ffffff; }
+button.ghost, .button.ghost, .bar-why { color: var(--jg-accent); border: 1px solid var(--jg-focus); background: transparent; }
+.why-dialog [data-why-close], :root[data-theme="dark"] .why-dialog [data-why-close] { background: transparent; color: var(--jg-accent); border: 1px solid var(--jg-focus); }
+.screen, .panel, .card, .stat-card { border-color: transparent; }
+.timeline-bar.bar-ok, .timeline-bar.bar-low, .timeline-bar.bar-critical,
+:root .timeline-bar.bar-ok, :root .timeline-bar.bar-low, :root .timeline-bar.bar-critical { background: var(--jg-ink) !important; box-shadow: none !important; }
+.bar-status-ok, .bar-status-low, .bar-status-critical { color: var(--jg-ink) !important; }
+.mini-bar span, .mini-bar span.bar-ok, .mini-bar span.bar-low, .mini-bar span.bar-critical { background: var(--jg-ink); }
+.timeline-track { background: var(--jg-border); }
+.latex-chip, .chip, :root[data-theme="dark"] .latex-chip, .chip-passed, .result-pass { background: var(--jg-solid); color: var(--jg-ink); border: 1px solid var(--jg-muted); }
+.chip-blocked, .chip-diff, :root[data-theme="dark"] .chip-blocked, :root[data-theme="dark"] .chip-diff { background: var(--jg-ink); color: var(--jg-bg); }
+#agent-app a, #agent-app a > span:first-child { color: var(--jg-accent) !important; }
+#agent-app .ns-llmbadge.error { background: var(--jg-solid-2); color: var(--jg-ink); border-color: var(--jg-muted); }
+#agent-app .ns-hint.warn { color: var(--jg-ink); }
+#agent-app .ns-anode, body .ns-modal-card, body .ns-modal-card pre, #agent-app .ns-w-choice, #agent-app .ns-w-choice:hover, #agent-app .ns-widget, #agent-app .ns-row pre, #agent-app .ns-tbox, #agent-app .ns-key-help, #agent-app .ns-key-providers a { background: var(--jg-solid); color: var(--jg-ink); }
 
 </style>
     <link rel="preload" href="shared/fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin>

@@ -347,7 +347,7 @@ How to work:
         reason: "This is a static bundle; a public MCP facade requires an application host.",
       },
       theme: {
-        primary: "#1F4FA3",
+        primary: "#1F6B4A",
       },
       linking: {
         protocol: "nsdeploy-link/v1",
