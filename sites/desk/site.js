@@ -75,6 +75,9 @@ export class AssistantMount {
           store: DeskSession.store,
         });
       }
+      // The settings start closed to keep the section short. The status line
+      // says where to add a key.
+      document.querySelector("#agent-app .ns-settings")?.removeAttribute("open");
       const needsKey = AssistantMount.needsKey(booted.engine);
       status.textContent = needsKey
         ? copyText(common.assistantNeedsKey)

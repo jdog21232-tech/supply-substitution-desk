@@ -1,7 +1,7 @@
 // Collapsible sections, and the dashboard fit. Every section starts closed;
 // the dashboard is not a section, so it is always open.
 
-const sections = () => [...document.querySelectorAll("main > .screen")];
+const sections = () => [...document.querySelectorAll("#sections > .screen")];
 
 function sync(section) {
   const heading = section.querySelector(":scope > h2");
@@ -21,13 +21,18 @@ function sync(section) {
 export function setSection(section, open) {
   section.classList.toggle("is-folded", !open);
   sync(section);
+  if (!open) return;
+  // One section at a time keeps the page short.
+  for (const other of sections()) {
+    if (other !== section && !other.classList.contains("is-folded")) setSection(other, false);
+  }
 }
 
 /** Open the section that holds an element, then scroll to it. */
 export function reveal(target) {
   const element = typeof target === "string" ? document.querySelector(target) : target;
   if (!element) return;
-  const section = element.closest("main > .screen");
+  const section = element.closest("#sections > .screen");
   if (section) setSection(section, true);
   element.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
@@ -42,16 +47,20 @@ export function startSections() {
     const fold = event.target.closest(".fold");
     if (fold) {
       const section = fold.closest(".screen");
-      setSection(section, section.classList.contains("is-folded"));
+      const opening = section.classList.contains("is-folded");
+      setSection(section, opening);
+      // Closing another section can move this one out of view.
+      const top = section.getBoundingClientRect().top;
+      if (opening && (top < 0 || top > innerHeight * 0.75)) reveal(section);
       return;
     }
     const link = event.target.closest('a[href^="#"]');
-    const section = link && link.hash.length > 1 && document.querySelector(link.hash)?.closest("main > .screen");
+    const section = link && link.hash.length > 1 && document.querySelector(link.hash)?.closest("#sections > .screen");
     if (section) setSection(section, true);
   });
   if (location.hash.length > 1) {
     const target = document.getElementById(location.hash.slice(1));
-    if (target?.closest("main > .screen")) reveal(target);
+    if (target?.closest("#sections > .screen")) reveal(target);
   }
 }
 

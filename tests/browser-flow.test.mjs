@@ -43,6 +43,7 @@ after(async () => {
   if (sites) sites.stop();
 });
 
+const openAll = "document.querySelectorAll('.screen.is-folded').forEach((section) => section.classList.remove('is-folded'))";
 // Most tests read the sections, so they open all of them first.
 async function openDesk({ folded = false } = {}) {
   const page = await browser.newPage(sites.desk);
@@ -50,7 +51,7 @@ async function openDesk({ folded = false } = {}) {
     "document.querySelector('#plan-headline') && document.querySelector('[data-supplier-card]')"
       + " && window.__nsweb && window.__nsweb.engine && typeof window.__nsweb.engine.onConsent === 'function'",
   );
-  if (!folded) await page.evaluate("document.querySelectorAll('.fold[aria-expanded=false]').forEach((button) => button.click())");
+  if (!folded) await page.evaluate(openAll);
   return page;
 }
 
@@ -181,6 +182,7 @@ test("bug 2: Escape in the no-key flow skips that supplier and the flow finishes
     // 3 x $190.00 = $570.00. That is 5 days short of day 15, and the page
     // says so.
     assert.equal(await page.evaluate(headline), "Hold C-101 x 3 cases at Supplier C. This covers through day 10. Total cost $570.00.");
+    await page.evaluate(openAll);
     assert.ok((await page.evaluate(planText)).includes("Short of the target by 5 days"));
     assert.equal(await page.evaluate(barText), "On hand, days 1 to 4 \u00b7 C-101, days 5 to 10 \u00b7 Not covered, days 11 to 15");
     assert.deepEqual(
@@ -388,9 +390,12 @@ test("bug 4: Enter or Space on a button inside a supplier card does not open the
     assert.equal(await page.evaluate(supplierOpen), false);
     // The button did its own job: it put a question in the chat box.
     assert.notEqual(await page.evaluate("(document.querySelector('#ns-input') || {}).value || ''"), "");
+    // Asking opened the assistant section and closed this one.
+    await page.evaluate(openAll);
     await page.evaluate("document.querySelector('[data-supplier-card] button[data-ask-supplier]').focus()");
     await page.press("Space");
     assert.equal(await page.evaluate(supplierOpen), false);
+    await page.evaluate(openAll);
     // On the card itself, Enter opens the detail. Space does too.
     await page.evaluate("document.querySelector('[data-supplier-card]').focus()");
     await page.press("Enter");
@@ -563,7 +568,7 @@ test("sections start closed, open from their heading, and open when something li
   try {
     const open = "[...document.querySelectorAll('.fold')].filter((b) => b.getAttribute('aria-expanded') === 'true').map((b) => b.closest('.screen').id)";
     assert.equal(await page.evaluate("document.querySelectorAll('.fold').length"), 10);
-    assert.equal(await page.evaluate("[...document.querySelectorAll('main > .screen')].filter((s) => s.getBoundingClientRect().height > 0).length"), 10);
+    assert.equal(await page.evaluate("[...document.querySelectorAll('#sections > .screen')].filter((s) => s.getBoundingClientRect().height > 0).length"), 10);
     assert.deepEqual(await page.evaluate(open), []);
     assert.equal(await page.evaluate("document.querySelector('.gauge').getBoundingClientRect().height > 0"), true);
     await page.evaluate("document.querySelector('#screen-changes .fold').focus()");
@@ -573,6 +578,14 @@ test("sections start closed, open from their heading, and open when something li
     assert.deepEqual(await page.evaluate(open), []);
     await page.evaluate("document.querySelector('.nav-pills a[href=\"#screen-plan\"]').click()");
     assert.deepEqual(await page.evaluate(open), ["screen-plan"]);
+    // Only one section is open at a time.
+    await page.evaluate("document.querySelector('#screen-holds .fold').click()");
+    assert.deepEqual(await page.evaluate(open), ["screen-holds"]);
+    await page.evaluate("document.querySelector('#screen-plan .fold').click()");
+    // Everything under the dashboard is short while it is closed.
+    await page.evaluate("document.querySelector('#screen-plan .fold').click()");
+    assert.ok(await page.evaluate("document.querySelector('#sections').offsetHeight") < 260);
+    await page.evaluate("document.querySelector('#screen-plan .fold').click()");
     // A redraw keeps the section open and keeps one button.
     await page.evaluate("(() => { const s = document.querySelector('#scenario-picker'); s.value = 'masks'; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
     await page.waitFor("document.querySelectorAll('.fold').length === 10");

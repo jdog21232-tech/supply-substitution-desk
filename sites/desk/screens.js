@@ -907,12 +907,12 @@ export class DeskScreens {
       </div>
       <div class="table-wrap"><table class="supply-table change-table"><thead><tr>${[copy.colOld, copy.colReason, copy.colNew, copy.colUsage, copy.colPo, copy.colPar, copy.colState]
         .map((label) => `<th scope="col">${copyText(label)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>
-      <h3>${copyText(copy.noticeLabel)}</h3>
+      <details class="notice-fold"><summary>${copyText(copy.noticeLabel)}</summary>
       <pre class="notice" id="change-notice" tabindex="0">${escapeHtml(DeskScreens.noticeText(rows))}</pre>
       <div class="actions">
         <button type="button" class="ghost" id="copy-notice">${copyText(copy.copyNotice)}</button>
         <p class="quiet" id="copy-notice-status" role="status"></p>
-      </div>`;
+      </div></details>`;
     root.querySelector("#copy-notice").addEventListener("click", async () => {
       const status = root.querySelector("#copy-notice-status");
       try {
