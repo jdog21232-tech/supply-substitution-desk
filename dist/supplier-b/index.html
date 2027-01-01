@@ -730,7 +730,7 @@ button.ghost, .button.ghost, .bar-why { color: var(--jg-accent); border: 1px sol
 :root .timeline-bar.bar-low { background: var(--st-low) !important; box-shadow: inset 0 0 0 1.5px var(--st-low-edge) !important; }
 :root .timeline-bar.bar-critical { background: var(--st-bad) !important; box-shadow: none !important; }
 .bar-status-ok, .bar-status-low, .bar-status-critical { color: var(--jg-ink) !important; }
-.mini-bar span, .mini-bar span.bar-ok, .mini-bar span.bar-low, .mini-bar span.bar-critical { background: var(--jg-ink); }
+.mini-bar span, .mini-bar span.bar-ok { background: var(--st-ok); } .mini-bar span.bar-low { background: var(--st-low); box-shadow: inset 0 0 0 1.5px var(--st-low-edge); } .mini-bar span.bar-critical { background: var(--st-bad); }
 .timeline-track { background: var(--jg-border); }
 .latex-chip, .chip, :root[data-theme="dark"] .latex-chip, .chip-passed, .result-pass { background: var(--jg-solid); color: var(--jg-ink); border: 1px solid var(--jg-muted); }
 .chip-blocked, .chip-diff, :root[data-theme="dark"] .chip-blocked, :root[data-theme="dark"] .chip-diff { background: var(--jg-ink); color: var(--jg-bg); }
@@ -768,6 +768,20 @@ button.ghost, .button.ghost, .bar-why { color: var(--jg-accent); border: 1px sol
 .item-more table { width: 100%; min-width: 0; border-collapse: collapse; font-size: 13px; }
 .item-more th, .item-more td { padding: 6px 8px 6px 0; min-width: 0; border-bottom: 1px solid var(--jg-border); text-align: left; background: transparent; color: inherit; font-size: 13px; }
 @media (max-width: 640px) { .store-facts { grid-template-columns: 1fr 1fr; } }
+.table-wrap td:first-child { white-space: nowrap; }
+#agent-app .ns-anode .ns-aname { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+/* On a phone each row is a card: item code, then the stock bar, then the specs. */
+@media (max-width: 720px) {
+  .table-wrap > table { display: block; min-width: 0; width: 100%; } .table-wrap > table > thead { display: none; }
+  .table-wrap > table > tbody { display: grid; gap: 12px; }
+  .table-wrap > table > tbody > tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; padding: 14px; border: 1px solid var(--jg-border); border-radius: 16px; }
+  .table-wrap > table > tbody > tr > td { display: flex; flex-direction: column; justify-content: space-between; min-width: 0 !important; padding: 0; border: 0; overflow-wrap: anywhere; font-size: 14px; }
+  .table-wrap > table > tbody > tr > td::before { content: attr(data-label); color: var(--jg-muted); font-size: 12px; line-height: 1.35; }
+  .table-wrap > table > tbody > tr > td:empty { display: none; }
+  .table-wrap > table > tbody > tr > td:first-child { order: -2; grid-column: 1 / -1; font: 700 16px/1.3 "JetBrains Mono", monospace; }
+  .table-wrap > table > tbody > tr > td:nth-child(12) { order: -1; grid-column: 1 / -1; display: block; }
+  .table-wrap > table > tbody > tr > td:first-child::before, .table-wrap > table > tbody > tr > td:nth-child(12)::before { content: none; }
+}
 .card:hover { box-shadow: 0 0 0 1px var(--jg-border), 0 14px 34px -18px rgba(20, 24, 29, 0.3); }
 button:active:not(:disabled) { box-shadow: inset 0 0 0 99px rgba(20, 24, 29, 0.12); }
 @media (prefers-reduced-motion: no-preference) {

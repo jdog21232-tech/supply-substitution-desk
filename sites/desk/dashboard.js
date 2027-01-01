@@ -6,6 +6,7 @@
 import { isOnContract } from "./shared/contracts.mjs";
 import { reveal } from "./sections.js";
 import { COPY, countEntry } from "./shared/copy.mjs";
+import { groupBriefs } from "./shared/briefs.mjs";
 import { BAR_THRESHOLDS, barStatus } from "./shared/bars.mjs";
 import { casesForEaches, coverageFigures, gaugeSegments, peakStock, searchEntries, specCounts } from "./shared/dashboard.mjs";
 import { transferArrivalDays } from "./shared/inhouse.mjs";
@@ -178,6 +179,45 @@ export class Dashboard {
     Dashboard.renderTrend();
     Dashboard.renderRoom();
     Dashboard.renderAlerts();
+    Dashboard.renderBriefs();
+  }
+
+  /** The summary line, flags and next step on each group under the dashboard. */
+  static renderBriefs() {
+    const { rows, none, withPlan, status, plan, scenario, store, spec, changes, deliveries, fromAnswers, cost } = Dashboard.data;
+    const copy = COPY["desk.briefs"];
+    const briefs = groupBriefs({
+      daysLeft: none.daysLeft,
+      status: status.status,
+      rows,
+      unanswered: LETTERS.filter((id) => ["unreachable", "bad"].includes(store.supplierState(id).status)).length,
+      answered: fromAnswers,
+      hasPlan: deliveries.length > 0 || Boolean(plan.message),
+      shortDays: withPlan.shortDays,
+      changes,
+    });
+    const lines = {
+      item: say(copy.item, { passed: spec.passed, listed: spec.listed }),
+      plan: deliveries.length
+        ? say(fromAnswers ? copy.plan : copy.planSaved, { day: Math.min(withPlan.reachDay, scenario.targetDay), target: scenario.targetDay, cost: formatDollarsFromCents(cost.totalCents) })
+        : say(copy.planNone, { target: scenario.targetDay }),
+      changes: say(copy.changes, { old: changes.length, contract: changes.filter((row) => row.onContract).length }),
+      assistant: say(copy.assistant),
+    };
+    for (const [id, brief] of Object.entries(briefs)) {
+      const group = document.querySelector("#group-" + id);
+      if (!group) continue;
+      const step = say(copy.steps[brief.next], { item: brief.item });
+      const text = (flag) => sayCount(copy[flag.key], copy[flag.key + "One"] || copy[flag.key], flag.n);
+      group.querySelector(".group-hint").textContent = lines[id];
+      group.querySelector(".group-flags").innerHTML = brief.flags
+        .map((flag) => `<span class="flag" data-level="${flag.level}">${esc(text(flag))}</span>`).join("")
+        + `<span class="group-step">${esc(say(copy.next, { step })).replace(brief.item || /$^/, `<span class="item-code">${esc(brief.item)}</span>`)}</span>`;
+      const act = brief.next === "none" ? "" : brief.to ? `data-jump="${esc(brief.to)}"` : "data-ask";
+      group.querySelector(".group-bar").innerHTML = brief.flags
+        .map((flag) => `<button type="button" class="flag" data-level="${flag.level}" data-jump="${flag.to}">${esc(text(flag))}</button>`).join("")
+        + (act ? `<button type="button" class="group-go" ${act}>${esc(step)}</button>` : `<span class="quiet">${esc(step)}</span>`);
+    }
   }
 
   static itemName(desk) {
@@ -582,6 +622,10 @@ export class Dashboard {
     root.dataset.bound = "1";
     Dashboard.desk = desk;
     document.body.addEventListener("click", (event) => {
+      if (event.target.closest("[data-ask]")) {
+        document.querySelector("#ask-suppliers-button").click();
+        return;
+      }
       const go = event.target.closest("[data-jump]");
       if (go) {
         document.querySelector("#alerts-panel").hidePopover?.();

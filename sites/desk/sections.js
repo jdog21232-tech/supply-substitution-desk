@@ -10,6 +10,7 @@ export function reveal(target) {
   if (!element) return;
   const group = element.closest("details.group");
   if (group) group.open = true;
+  if (element.matches("details")) element.open = true;
   element.scrollIntoView({ behavior: scrollMode() });
 }
 

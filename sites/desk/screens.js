@@ -434,7 +434,7 @@ export class DeskScreens {
           <p class="latex-chip">${copyText(reasons.fields.latex)}: ${copyText(reasons.values.latex.not_made_with_latex)}</p>
         </article>
         <div class="desk-side">
-          <div class="card days-card">
+          <div class="card days-card" data-level="${DeskScreens.daysLeftStatus().status}">
             <div class="timeline">${deskMeter({
               label: copyText(COPY["desk.shortage"].daysLeft),
               valueText: daysLeftValue(Math.floor(DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches)),
@@ -500,7 +500,6 @@ export class DeskScreens {
         </div>
         <div>
           <div class="stat-grid">
-            <div class="stat-card"><span class="stat-label">${copyText(shortage.daysLeft)}</span><b>${Math.floor(runOut)}</b></div>
             <div class="stat-card"><span class="stat-label">${copyText(shortage.runOutDay)}</span><b>${Math.floor(runOut)}</b></div>
             <div class="stat-card"><span class="stat-label">${copyText(shortage.targetDay)}</span><b>${target}</b></div>
             <div class="stat-card"><span class="stat-label">${copyText(shortage.usualPrice)}</span><b>${moneyFromCents(scenario.usualPriceCentsPerCase)}</b></div>
@@ -518,9 +517,6 @@ export class DeskScreens {
           <p id="daily-use-error" class="card-blocked" hidden>${copyText(shortage.dailyUseError)}</p>
         </div>
       </div>
-      <div class="actions">
-        <button type="button" id="shortage-ask-button">${copyText(COPY["desk.block"].askSuppliersButton)}</button>
-      </div>
     `;
     root.querySelector("#size-m")?.addEventListener("click", () => {
       DeskScreens.size = "M";
@@ -533,11 +529,6 @@ export class DeskScreens {
       DeskScreens.scenarioId = "gloves";
       DeskScreens.applyPreset("L");
       DeskScreens.renderAll();
-    });
-    root.querySelector("#shortage-ask-button").addEventListener("click", () => {
-      DeskScreens.useSaved = false;
-      DeskScreens.session.savedAnswers = false;
-      DeskScreens.askSuppliers();
     });
     for (const id of ["on-hand", "daily-use", "restock-day", "safety-margin"]) {
       root.querySelector("#" + id).addEventListener("change", () => DeskScreens.readShortageForm());
@@ -809,7 +800,7 @@ export class DeskScreens {
       <h2 id="results-heading">${copyText(results.heading)}</h2>
       ${DeskScreens.waitingNote("waitingResults")}
       ${statusLines}
-      <h3>${copyText(results.rankedHeading)}</h3>
+      ${session.store.usableItems().length ? `<h3>${copyText(results.rankedHeading)}</h3>
       <p class="quiet">${copyText(COPY["desk.contract"].ranking)}</p>
       ${rankedRows ? `<div class="table-wrap"><table><thead><tr>
         <th>${copyText(results.colItem)}</th>
@@ -838,9 +829,9 @@ export class DeskScreens {
       </tr></thead><tbody>${blockedRows}</tbody></table></div>` : `<p>${copyText(results.emptyBlocked)}</p>`}
       <div class="actions">
         <button type="button" id="see-plan-button">${copyText(results.seePlan)}</button>
-      </div>
+      </div>` : ""}
     `;
-    root.querySelector("#see-plan-button").addEventListener("click", () => {
+    root.querySelector("#see-plan-button")?.addEventListener("click", () => {
       reveal("#screen-plan");
     });
   }
@@ -893,13 +884,13 @@ export class DeskScreens {
         [copy.colUsage, formatCount(row.usageEaches)],
         [copy.colPo, row.openPos],
         [copy.colPar, row.parPlaces],
-        [copy.colState, `<span class="chip ${row.next && row.places === 0 ? "chip-passed" : "chip-diff"}">${state}</span>`],
+        [copy.colState, row.next && row.places === 0 ? `<span class="chip chip-passed">${state}</span>` : `<span class="flag" data-level="${row.next ? "low" : "critical"}">${state}</span>`],
       ];
-      return `<tr>${cells.map(([label, html]) => `<td data-label="${copyText(label)}">${html}</td>`).join("")}</tr>`;
+      const level = !row.next ? "critical" : row.places > 0 ? "low" : "";
+      return `<tr${level ? ` data-level="${level}"` : ""}>${cells.map(([label, html]) => `<td data-label="${copyText(label)}">${html}</td>`).join("")}</tr>`;
     }).join("");
     root.innerHTML = `
-      <h2 id="changes-heading">${copyText(copy.heading)}</h2>
-      <p>${copyText(copy.intro)}</p>
+      <h2 id="changes-heading" class="sr-only">${copyText(copy.heading)}</h2>
       <div class="change-stats">
         ${stat(copy.statOld, rows.length)}
         ${stat(copy.statContract, rows.filter((row) => row.onContract).length)}
@@ -936,6 +927,7 @@ export class DeskScreens {
     SiteActions.store = session.store;
     SiteActions.request = session.request;
     SiteActions.scenario = session.scenario;
+    const waiting = session.store.usableItems().length === 0;
     const headline = SiteActions.readComparison().planSummary;
     const cost = planCostDelta(plan, session.scenario.usualPriceCentsPerCase);
     const lines = plan.lines.map((line) => escapeHtml(fill(copyText(countEntry(planCopy.planCases, planCopy.planCasesOne, line.cases)), {
@@ -945,13 +937,13 @@ export class DeskScreens {
     root.innerHTML = `
       <h2 id="plan-heading">${copyText(planCopy.heading)}</h2>
       ${DeskScreens.waitingNote("waitingPlan")}
-      <section class="recommendation" id="recommendation">
+      <section class="recommendation" id="recommendation"${plan.message && session.store.usableItems().length ? ' data-level="critical"' : ""}>
         <p class="plan-headline" id="plan-headline">${escapeHtml(headline)}</p>
         <h3>${copyText(COPY["desk.v5"].recommendation)}</h3>
         <ol class="step-list">
-          <li><span class="step-badge">1</span><div><b>${copyText(COPY["desk.v5"].stepTransfer)}</b><p>${DeskScreens.inHouseSentence()}</p></div></li>
+          <li><span class="step-badge">1</span><div><b>${copyText(COPY["desk.v5"].stepTransfer)}</b><p>${DeskScreens.inHouseSentence()}</p></div></li>${waiting ? "" : `
           <li><span class="step-badge">2</span><div><b>${copyText(COPY["desk.v5"].stepHold)}</b><p>${lines || copyText(planCopy.noPlan)}</p></div></li>
-          <li><span class="step-badge">3</span><div><b>${copyText(COPY["desk.v5"].stepTotal)}</b><p class="stat-card"><b>${moneyFromCents(cost.totalCents)}</b></p></div></li>
+          <li><span class="step-badge">3</span><div><b>${copyText(COPY["desk.v5"].stepTotal)}</b><p class="stat-card"><b>${moneyFromCents(cost.totalCents)}</b></p></div></li>`}
         </ol>
       </section>
       <section class="card" id="timeline-card">
@@ -959,12 +951,11 @@ export class DeskScreens {
         <div class="day-strip" id="day-strip">${DeskScreens.dayStrip()}</div>
         <p class="quiet">${copyText(COPY["desk.v5"].timelineCaption)}</p>
       </section>
-      ${DeskScreens.scenarioId && DeskScreens.scenarioId !== "gloves" ? "" : `<p>${copyText(planCopy.aloneSummary)}</p>`}
-      <p>${lines || copyText(planCopy.noPlan)}</p>
-      <div class="stat-grid">
+      ${waiting || (DeskScreens.scenarioId && DeskScreens.scenarioId !== "gloves") ? "" : `<p>${copyText(planCopy.aloneSummary)}</p>`}
+      ${session.store.usableItems().length ? `<div class="stat-grid">
         <div class="stat-card"><span class="stat-label">${copyText(planCopy.totalCost)}</span><b>${moneyFromCents(cost.totalCents)}</b></div>
         <div class="stat-card"><span class="stat-label">${copyText(planCopy.usualPriceCost)}</span><b>${moneyFromCents(cost.usualCents)}</b></div>
-      </div>
+      </div>` : ""}
       ${DeskScreens.costLine(cost)}
       ${plan.message ? `<p>${plan.message}</p>` : ""}
       ${DeskScreens.session.savedAnswers ? `<p class="quiet">${copyText(COPY["desk.walkthrough"].savedLabel)}</p>` : ""}
@@ -1293,17 +1284,19 @@ export class DeskScreens {
     const copy = COPY["desk.v5"];
     const rows = contractFirst(supplierRows(DeskScreens.requestContext(), DeskScreens.catalogs));
     const maxCases = Math.max(...rows.map((row) => row.casesAvailable), 1);
+    const daysLeft = Math.floor(DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches);
     return rows.map((row) => {
       const width = Math.max(8, Math.round((row.casesAvailable / maxCases) * 100));
       const status = row.blocked
         ? `<span class="chip chip-blocked">${copyText(copy.specBlocked)}: ${escapeHtml((row.blockReason || "").split(", ")[0])}</span>`
         : `<span class="chip chip-passed">${copyText(copy.specPassed)}</span>`;
-      return `<article class="card supplier-card" data-supplier-card="${escapeHtml(row.itemId)}" tabindex="0" aria-label="${escapeHtml(copyText(copy.openDetail) + ": " + row.supplierName + " " + row.itemId)}">
+      const late = !row.blocked && row.arrivalDays > daysLeft;
+      return `<article class="card supplier-card"${row.blocked || late ? ' data-level="low"' : ""} data-supplier-card="${escapeHtml(row.itemId)}" tabindex="0" aria-label="${escapeHtml(copyText(copy.openDetail) + ": " + row.supplierName + " " + row.itemId)}">
       <p class="supplier-title"><b>${escapeHtml(row.supplierName)}</b> <span class="item-code">${escapeHtml(row.itemId)}</span></p>
-      <div class="mini-bar" aria-hidden="true"><span style="width:${width}%"></span></div>
+      <div class="mini-bar" aria-hidden="true"><span class="bar-${barStatus(row.casesAvailable, maxCases)}" style="width:${width}%"></span></div>
       <p>${fill(copyText(countEntry(copy.casesAvailable, copy.casesAvailableOne, row.casesAvailable)), { n: row.casesAvailable })}</p>
       <p><span class="label-chip"><span>${copyText(copy.readyLabel)}</span> ${row.arrivalDays}</span> <span class="label-chip"><span>${copyText(copy.priceLabel)}</span> ${fill(copyText(copy.priceSlash), { price: moneyFromCents(row.priceCentsPerCase) })}</span></p>
-      <p>${contractChip(row.itemId)} ${status}</p>
+      <p>${contractChip(row.itemId)} ${status}${late ? ` <span class="flag" data-level="low">${copyText(COPY["desk.briefs"].cardLate)}</span>` : ""}</p>
       ${replacesLine(row.itemId)}
       <button type="button" class="ghost" data-ask-supplier="${escapeHtml(row.supplierName)}">${copyText(copy.askAssistant)}</button>
     </article>`;

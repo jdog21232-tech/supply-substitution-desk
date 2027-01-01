@@ -577,9 +577,17 @@ test("four groups hold all ten sections, and each opens from a real click anywhe
     // Share of the tile's width and height to click: title, top edge, bottom right.
     for (const [across, down] of [[0.1, 0.3], [0.5, 0.05], [0.95, 0.95]]) {
       for (const id of ids) {
-        const spot = await page.evaluate(`(() => { document.querySelectorAll("details.group").forEach((g) => { g.open = false; });
-          const g = document.querySelector("#${id}"); g.scrollIntoView({ block: "center" }); const r = g.getBoundingClientRect();
-          return { x: r.x + r.width * ${across}, y: r.y + r.height * ${down} }; })()`);
+        // Opening a group scrolls it into view. Aim only once the page is still.
+        const spot = await page.evaluate(`(async () => { document.querySelectorAll("details.group").forEach((g) => { g.open = false; });
+          const g = document.querySelector("#${id}"); let last = null, still = 0, r;
+          for (let i = 0; i < 100 && still < 4; i += 1) {
+            g.scrollIntoView({ block: "center", behavior: "instant" }); await new Promise((done) => setTimeout(done, 20));
+            r = g.getBoundingClientRect(); still = r.y === last ? still + 1 : 0; last = r.y;
+          }
+          const x = r.x + r.width * ${across}, y = r.y + r.height * ${down};
+          return { x, y, hit: document.elementFromPoint(x, y)?.closest("summary")?.parentElement.id }; })()`);
+        assert.equal(spot.hit, id);
+        delete spot.hit;
         for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, ...spot, button: "left", clickCount: 1 });
         await page.waitFor(`document.querySelector("#${id}").open && document.querySelector("#${id} .screen").getBoundingClientRect().height > 50`);
         assert.deepEqual(await page.evaluate(open), [id]);
@@ -649,5 +657,58 @@ test("supplier pages list contract items first and filter the cards", { skip }, 
     assert.equal(await page.evaluate("document.querySelector('.store-filter [role=status]').textContent"), "1 item shown");
   } finally {
     await page.close();
+  }
+});
+
+test("each group says what needs attention and its next step works", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await openDesk({ folded: true });
+  try {
+    const levels = (id) => page.evaluate(`[...document.querySelectorAll('#group-${id} summary .flag')].map((flag) => flag.dataset.level + ': ' + flag.textContent)`);
+    assert.deepEqual(await levels("item"), ["critical: 4 days left", "low: 2 blocked"]);
+    assert.deepEqual(await levels("plan"), ["low: Plan on hold"]);
+    assert.deepEqual(await levels("changes"), ["critical: 1 not replaced", "low: 4 to update"]);
+    assert.equal(await page.evaluate("[...document.querySelectorAll('.group-step')].every((step) => step.textContent.startsWith('Next: '))"), true);
+    await page.evaluate("document.querySelector('#group-assistant').open = true; document.querySelector('#group-assistant .group-go').click()");
+    await page.waitFor("document.querySelector('#agent-app .ns-settings')?.open");
+    await page.evaluate("document.querySelector('#group-item').open = true; document.querySelector('#group-item .group-go').click()");
+    await page.waitFor("document.querySelector('#consent-dialog')?.open");
+  } finally {
+    await page.close();
+  }
+});
+
+test("phone: stock bar first, whole item codes, numbers in line, nothing cut off", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const phone = (page) => page.connection.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: false }, page.sessionId);
+  const supplier = await browser.newPage(sites.suppliers[0]);
+  try {
+    await phone(supplier);
+    await supplier.waitFor("innerWidth === 390 && document.querySelector('.table-wrap tbody tr') && document.querySelector('#agent-app .ns-settings')");
+    assert.equal(await supplier.evaluate("document.querySelector('#agent-app .ns-settings').open"), false);
+    assert.deepEqual(await supplier.evaluate(`[...document.querySelectorAll('.table-wrap > table > tbody > tr')].filter((row) => {
+      const box = row.getBoundingClientRect(), bar = row.querySelector('.timeline-bar').getBoundingClientRect();
+      const specs = [...row.children].filter((td, i) => i !== 0 && i !== 11 && td.textContent);
+      return bar.left < 0 || bar.right > innerWidth || specs.some((td) => td.getBoundingClientRect().top < bar.bottom || td.scrollWidth > td.clientWidth + 1)
+        || row.children[0].getBoundingClientRect().height > 30 || box.right > innerWidth;
+    }).map((row) => row.children[0].textContent)`), []);
+    assert.equal(await supplier.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+  } finally {
+    await supplier.close();
+  }
+  const desk = await openDesk({ folded: true });
+  try {
+    await phone(desk);
+    await desk.evaluate("document.querySelector('#group-changes').open = true");
+    await desk.waitFor("innerWidth === 390 && document.querySelector('.change-table tbody tr')");
+    assert.equal(await desk.evaluate(`[...document.querySelectorAll('.change-table tbody tr')].every((row) => {
+      const bottoms = [3, 4, 5].map((i) => { const range = document.createRange(); range.selectNodeContents(row.children[i]); return Math.round(range.getBoundingClientRect().bottom); });
+      return new Set(bottoms).size === 1;
+    })`), true);
+    await desk.evaluate("document.querySelector('#group-assistant').open = true");
+    await desk.waitFor("document.querySelector('#agent-app .ns-aname')");
+    assert.equal(await desk.evaluate("[...document.querySelectorAll('#agent-app .ns-aname')].every((name) => name.scrollWidth <= name.clientWidth + 1)"), true);
+  } finally {
+    await desk.close();
   }
 });

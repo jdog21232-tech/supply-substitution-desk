@@ -273,6 +273,7 @@ export class CatalogPage {
         cell(formatCostPerEach(item.priceCentsPerCase, eaches)),
         cell(fill(copyText(common.arrivesDay), { day: item.arrivalDays })),
       );
+      [...row.children].forEach((td, index) => { td.dataset.label = copyText(columns[index]); });
       body.append(row);
     }
     table.append(body);
@@ -345,6 +346,8 @@ export class AssistantMount {
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
       AssistantMount.engine = booted.engine;
+      // Settings start closed, the same as on the desk. The status line says where to add a key.
+      document.querySelector("#agent-app .ns-settings")?.removeAttribute("open");
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
