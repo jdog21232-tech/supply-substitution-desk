@@ -1,7 +1,6 @@
 // Desk screens 1 to 5. Decisions come from shared gate, units, coverage and plan.
 
 import { COPY, countEntry } from "./shared/copy.mjs";
-import { CLINICAL_FIELDS } from "./shared/spec-fields.mjs";
 import { gateItem } from "./shared/gate.mjs";
 import { coverSupply, coverageSpans } from "./shared/coverage.mjs";
 import { casesToEaches, formatCostPerEach, formatDollarsFromCents } from "./shared/units.mjs";
@@ -86,11 +85,6 @@ function copyText(entry) {
 function daysLeftValue(n) {
   const bars = COPY["desk.bars"];
   return fill(copyText(countEntry(bars.daysLeftValue, bars.daysLeftValueOne, n)), { n });
-}
-
-function daysLeftLine(n, day) {
-  const scenarios = COPY["desk.scenarios"];
-  return fill(copyText(countEntry(scenarios.daysLeftLine, scenarios.daysLeftLineOne, n)), { n, day });
 }
 
 function displayValue(field, value) {
@@ -376,9 +370,7 @@ export class DeskScreens {
     const heading = custom
       ? copyText(COPY["desk.scenarios"][example.headingKey])
       : copyText(DeskScreens.size === "L" ? block.headingL : block.heading);
-    const existingHeading = root.querySelector("#block-heading");
-    const reuse = false;
-    if (!reuse) root.innerHTML = `
+    root.innerHTML = `
       <h2 id="block-heading">${heading}</h2>
       <div class="desk-split">
         <article class="card">
@@ -791,18 +783,6 @@ export class DeskScreens {
     });
   }
 
-  static timelineBar(label, start, end, target, valueText, value) {
-    return deskMeter({
-      label,
-      valueText,
-      value,
-      target,
-      start,
-      end,
-      targetText: String(target),
-    });
-  }
-
   static renderPlan() {
     const planCopy = COPY["desk.plan"];
     const session = DeskScreens.session;
@@ -982,7 +962,6 @@ export class DeskScreens {
     DeskScreens.walkStep = 1;
     DeskScreens.useSaved = false;
     DeskScreens.session.savedAnswers = false;
-    DeskScreens.session.store = DeskScreens.session.store;
     DeskScreens.showWalkthroughStep();
   }
 
@@ -1064,19 +1043,6 @@ export class DeskScreens {
     const alternate = product.alternates.length
       ? product.alternates.map((item) => fill(copyText(copy.listedAlternateValue), { item: item.itemId, name: item.name })).join("; ")
       : copyText(copy.noAlternate);
-    const boxes = product.eachesPerBox > 0 ? product.dailyUseEaches / product.eachesPerBox : 0;
-    const unitKey = {
-      exam_glove: "unitGloves",
-      iv_start_kit: "unitKits",
-      saline_flush: "unitSyringes",
-      surgical_mask: "unitMasks",
-      wound_dressing: "unitDressings",
-    }[product.category] || "unitGloves";
-    const usage = fill(copyText(countEntry(copy.usageValue, copy.usageValueOne, boxes)), {
-      n: formatCount(product.dailyUseEaches),
-      unit: copyText(copy[unitKey]),
-      boxes: formatCount(boxes),
-    });
     wrap.innerHTML = `
       <h3>${copyText(copy.productHeading)}</h3>
       <dl class="product-block">
@@ -1120,7 +1086,6 @@ export class DeskScreens {
       const tag = cover && cover.siteId === site.id ? ` <span class="chip">${copyText(copy.transferSource)}</span>` : "";
       return `<li><span>${copyText(COPY["desk.internal"][site.nameKey])}</span><span>${count}${tag}</span></li>`;
     }).join("");
-    const example = (DeskScreens.examples || []).find((item) => item.id === DeskScreens.scenarioId);
     const usual = copyText(copy.usualSupplierValue);
     return `<dl class="product-block">
       <div><dt>${copyText(copy.internalNumber)}</dt><dd>${escapeHtml(DeskScreens.productNumber || "")}</dd></div>
@@ -1473,25 +1438,6 @@ export class DeskScreens {
         boxesPerCase: session.request.boxesPerCase,
       },
     });
-  }
-
-  static inHouseCard() {
-    const copy = COPY["desk.plan"];
-    const internal = COPY["desk.internal"];
-    const cover = DeskScreens.inHouseCoverResult();
-    if (!cover) return "";
-    const site = copyText(internal[cover.nameKey]);
-    let line = copyText(copy.inHouseFull);
-    if (!cover.coversTarget && cover.gap > 0) {
-      line = fill(copyText(copy.inHouseGap), { site });
-    } else if (!cover.coversTarget) {
-      line = fill(copyText(countEntry(copy.inHousePartial, copy.inHousePartialOne, cover.cases)), {
-        cases: cover.cases,
-        site,
-        day: cover.reachDay,
-      });
-    }
-    return `<article class="card" id="inhouse-card"><h3>${copyText(copy.inHouseHeading)}</h3><p>${line}</p></article>`;
   }
 }
 

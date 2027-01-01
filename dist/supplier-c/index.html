@@ -199,76 +199,7 @@ a { color: var(--jg-accent); }
 
 .sample-line, .quiet { color: var(--jg-muted); }
 
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(180px, 0.8fr);
-  gap: 24px;
-  align-items: center;
-  margin: 8px 0 28px;
-}
-.hero-visual {
-  min-height: 180px;
-  display: grid;
-  place-items: center;
-}
-.hero-fallback { display: block; width: min(100%, 280px); height: 160px; }
-.iso-scene {
-  display: none;
-  width: 220px;
-  height: 180px;
-  perspective: 700px;
-}
-.hero-live .iso-scene { display: block; }
-.hero-live .hero-fallback { display: none; }
-.iso-world {
-  width: 100%;
-  height: 100%;
-  position: relative;
-  transform-style: preserve-3d;
-  transform: rotateX(-18deg) rotateY(-28deg);
-}
-.hero-live .iso-world {
-  animation: iso-spin 18s linear infinite;
-}
-.iso-node, .iso-desk {
-  position: absolute;
-  width: 54px;
-  height: 54px;
-  border-radius: 12px;
-  background: var(--jg-accent);
-  box-shadow: var(--jg-shadow);
-}
-.iso-desk {
-  left: 83px;
-  top: 63px;
-  width: 64px;
-  height: 64px;
-  background: var(--jg-gold);
-}
-.iso-a { left: 18px; top: 18px; }
-.iso-b { left: 148px; top: 18px; background: var(--jg-deep); border: 1px solid var(--jg-gold); }
-.iso-c { left: 83px; top: 118px; }
-.iso-link {
-  position: absolute;
-  height: 3px;
-  background: var(--jg-gold);
-  transform-origin: left center;
-  opacity: 0.9;
-}
-.iso-link-a { left: 62px; top: 52px; width: 48px; transform: rotate(28deg); }
-.iso-link-b { left: 128px; top: 52px; width: 48px; transform: rotate(152deg); }
-.iso-link-c { left: 108px; top: 118px; width: 42px; transform: rotate(90deg); }
-@keyframes iso-spin {
-  from { transform: rotateX(-18deg) rotateY(-28deg); }
-  to { transform: rotateX(-18deg) rotateY(332deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-live .iso-scene { display: none; }
-  .iso-world { animation: none; }
-  .hero-fallback, .hero-live .hero-fallback { display: block; }
-}
 @media (max-width: 720px) {
-  .hero { grid-template-columns: 1fr; }
   .supply-table thead { display: none; }
   .supply-table, .supply-table tbody, .supply-table tr, .supply-table td { display: block; width: 100%; }
   .supply-table tr { padding: 10px 0; border-bottom: 1px solid var(--jg-border); }
@@ -295,7 +226,6 @@ a { color: var(--jg-accent); }
 #screen-plan { min-height: 180px; }
 #screen-holds { min-height: 112px; }
 #screen-privacy { min-height: 140px; }
-.hero, .hero-visual { min-height: 180px; }
 .stat-card { min-height: 76px; }
 .stepper { min-height: 44px; }
 #agent-app { min-height: 720px; }
