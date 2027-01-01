@@ -37,8 +37,20 @@ function fill(template, values) {
   ));
 }
 
+// Catalog text goes through this before it is written as HTML.
+function escapeHtml(text) {
+  return String(text ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
 function valueLabel(field, value) {
   const values = COPY["desk.reasons"].values;
+  if (value === undefined || value === null) {
+    return "";
+  }
   if (field === "size") {
     if (value === "std") return "standard";
     if (value === "10_ml") return "10 ml";
@@ -115,6 +127,38 @@ export class CatalogPage {
     }
   }
 
+  /**
+   * Build one item card. Catalog text is escaped before it becomes HTML.
+   *
+   * :param item: Catalog item.
+   * :param common: COPY["supplier.common"].
+   * :param stockTarget: Largest cases-available count on the page.
+   * :return: HTML for the card.
+   */
+  static cardHtml(item, common, stockTarget) {
+    const eaches = casesToEaches(1, item.eachesPerBox, item.boxesPerCase);
+    const cases = Number(item.casesAvailable) || 0;
+    const status = barStatus(cases, stockTarget);
+    const width = Math.max(8, Math.round((cases / stockTarget) * 100));
+    const size = item.spec && (item.spec.size === "m" || item.spec.size === "l" || item.spec.size === "M" || item.spec.size === "L")
+      ? String(item.spec.size).toUpperCase()
+      : "";
+    const latex = item.spec && item.spec.latex ? valueLabel("latex", item.spec.latex) : "";
+    const drawing = item.spec.category === "exam_glove" && size
+      ? itemDrawing(item.spec.category, item.itemId).replace("</svg>", `<text x="68" y="58" font-size="14" font-weight="700" fill="#143d2b">${size}</text></svg>`)
+      : itemDrawing(item.spec.category, item.itemId);
+    return `<article class="card item-card">
+        ${drawing}
+        <p><b class="item-code">${escapeHtml(item.itemId)}</b></p>
+        <p>${escapeHtml(item.name)}</p>
+        <div class="mini-bar" aria-hidden="true"><span class="bar-${status}" style="width:${width}%"></span></div>
+        <p>${escapeHtml(fill(copyText(countEntry(common.casesLeft, common.casesLeftOne, cases)), { n: cases }))}</p>
+        <p>${escapeHtml(fill(copyText(common.priceLine), { price: moneyFromCents(item.priceCentsPerCase), each: formatCostPerEach(item.priceCentsPerCase, eaches) }))}</p>
+        <p>${escapeHtml(fill(copyText(common.readyDay), { day: item.arrivalDays }))}</p>
+        ${latex ? `<p><span class="chip">${escapeHtml(fill(copyText(common.specLatex), { value: latex }))}</span></p>` : ""}
+      </article>`;
+  }
+
   static render(root, catalog, common) {
     const items = catalog.items || [];
     if (!items.length) {
@@ -122,6 +166,7 @@ export class CatalogPage {
       return;
     }
     const table = document.createElement("table");
+    table.setAttribute("aria-labelledby", "items-heading");
     const head = document.createElement("thead");
     const headRow = document.createElement("tr");
     const columns = [
@@ -143,6 +188,7 @@ export class CatalogPage {
     ];
     for (const column of columns) {
       const th = document.createElement("th");
+      th.scope = "col";
       th.textContent = copyText(column);
       headRow.append(th);
     }
@@ -198,33 +244,16 @@ export class CatalogPage {
       body.append(row);
     }
     table.append(body);
+    const tableWrap = document.createElement("div");
+    tableWrap.className = "table-wrap";
+    tableWrap.append(table);
     const cards = document.createElement("div");
     cards.className = "supplier-card-grid";
     const cardStockTarget = Math.max(...items.map((item) => Number(item.casesAvailable) || 0), 1);
-    cards.innerHTML = items.map((item) => {
-      const eaches = casesToEaches(1, item.eachesPerBox, item.boxesPerCase);
-      const cases = Number(item.casesAvailable) || 0;
-      const status = barStatus(cases, cardStockTarget);
-      const width = Math.max(8, Math.round((cases / cardStockTarget) * 100));
-      const size = item.spec && (item.spec.size === "m" || item.spec.size === "l" || item.spec.size === "M" || item.spec.size === "L")
-        ? String(item.spec.size).toUpperCase()
-        : "";
-      const latex = item.spec && item.spec.latex ? valueLabel("latex", item.spec.latex) : "";
-      const drawing = item.spec.category === "exam_glove" && size
-        ? itemDrawing(item.spec.category, item.itemId).replace("</svg>", `<text x="68" y="58" font-size="14" font-weight="700" fill="#143d2b">${size}</text></svg>`)
-        : itemDrawing(item.spec.category, item.itemId);
-      return `<article class="card item-card">
-        ${drawing}
-        <p><b class="item-code">${item.itemId}</b></p>
-        <p>${item.name}</p>
-        <div class="mini-bar" aria-hidden="true"><span class="bar-${status}" style="width:${width}%"></span></div>
-        <p>${fill(copyText(countEntry(common.casesLeft, common.casesLeftOne, cases)), { n: cases })}</p>
-        <p>${fill(copyText(common.priceLine), { price: moneyFromCents(item.priceCentsPerCase), each: formatCostPerEach(item.priceCentsPerCase, eaches) })}</p>
-        <p>${fill(copyText(common.readyDay), { day: item.arrivalDays })}</p>
-        ${latex ? `<p><span class="chip">${fill(copyText(common.specLatex), { value: latex })}</span></p>` : ""}
-      </article>`;
-    }).join("");
-    root.replaceChildren(cards);
+    cards.innerHTML = items.map((item) => CatalogPage.cardHtml(item, common, cardStockTarget)).join("");
+    // The cards give the quick view. The table under them keeps the spec
+    // columns and the stock bars with their status word and Why button.
+    root.replaceChildren(cards, tableWrap);
   }
 }
 

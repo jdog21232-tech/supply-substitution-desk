@@ -714,8 +714,8 @@ export class DeskScreens {
       const gate = gateItem(session.request, item);
       const eaches = casesToEaches(item.casesAvailable, item.eachesPerBox, item.boxesPerCase);
       return `<tr>
-        <td><span class="item-code">${item.itemId}</span>${DeskScreens.fieldChips(item, gate)}</td>
-        <td>${item.supplierId.toUpperCase()}</td>
+        <td><span class="item-code">${escapeHtml(item.itemId)}</span>${DeskScreens.fieldChips(item, gate)}</td>
+        <td>${escapeHtml(item.supplierId.toUpperCase())}</td>
         <td class="result-${gate.result === "meets_all_listed_specs" ? "pass" : "note"}">${DeskScreens.resultIcon(gate)}${DeskScreens.resultLabel(gate)}</td>
         <td>${gate.nonclinical && gate.nonclinical.length ? gate.nonclinical.map((note) => `<span class="chip chip-diff">${escapeHtml(note.text || note)}</span>`).join(" ") : ""}</td>
         <td>${fill(copyText(results.arrivesDay), { day: item.arrivalDays })}</td>
@@ -731,8 +731,8 @@ export class DeskScreens {
       if (!item) return "";
       const gate = gateItem(session.request, item);
       return `<tr>
-        <td><span class="item-code">${item.itemId}</span></td>
-        <td>${item.supplierId.toUpperCase()}</td>
+        <td><span class="item-code">${escapeHtml(item.itemId)}</span></td>
+        <td>${escapeHtml(item.supplierId.toUpperCase())}</td>
         <td class="result-blocked">${icon("stop")}${DeskScreens.resultLabel(gate)}</td>
         <td>${(gate.reasons || []).map((reason) => `<span class="chip chip-blocked">${escapeHtml(reason.text)}</span>`).join(" ")} <span class="latex-chip">${copyText(COPY["desk.reasons"].fields.latex)}: ${copyText(COPY["desk.reasons"].values.latex.not_made_with_latex)}</span></td>
         <td>${fill(copyText(results.arrivesDay), { day: item.arrivalDays })}</td>
