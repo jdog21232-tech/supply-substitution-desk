@@ -44,8 +44,49 @@ export const ALLOWED_VALUES = {
   adhesiveBorder: ["yes", "no"],
 };
 
+// Request values that belong to one category only. A field that is not listed
+// here uses the shared ALLOWED_VALUES list. This keeps a request in its own
+// category: an exam glove request cannot ask for size 10_ml or material foam.
+export const CATEGORY_VALUES = {
+  exam_glove: {
+    material: ["nitrile", "vinyl", "chloroprene", "latex"],
+    size: ["XS", "S", "M", "L", "XL"],
+  },
+  iv_start_kit: {
+    size: ["std"],
+  },
+  saline_flush: {
+    size: ["10_ml"],
+  },
+  surgical_mask: {
+    size: ["std"],
+  },
+  wound_dressing: {
+    material: ["plastic", "foam"],
+    size: ["10_cm"],
+  },
+};
+
 export function fieldsFor(category) {
   return CATEGORY_FIELDS[category] || CLINICAL_FIELDS;
+}
+
+/**
+ * List the request values one category may use in a field.
+ *
+ * :param category: Category name.
+ * :param field: Clinical field name.
+ * :return: Allowed values. Empty when the field is unknown.
+ */
+export function requestValuesFor(category, field) {
+  if (field === "category") {
+    return Object.hasOwn(CATEGORY_FIELDS, category) ? [category] : [];
+  }
+  const scoped = Object.hasOwn(CATEGORY_VALUES, category) ? CATEGORY_VALUES[category] : null;
+  if (scoped && Object.hasOwn(scoped, field)) {
+    return scoped[field];
+  }
+  return Object.hasOwn(ALLOWED_VALUES, field) ? ALLOWED_VALUES[field] : [];
 }
 
 export const REQUEST_FORBIDDEN = NOT_STATED;
@@ -69,11 +110,16 @@ export function supplierValueAllowed(field, value) {
 
 /**
  * Tell whether a request may use this value. A request never uses not_stated.
+ * With a category, the value must also belong to that category.
  *
  * :param field: Clinical field name.
  * :param value: Field value.
+ * :param category: Optional category that scopes the allowed list.
  * :return: True when the value is in the allowed list.
  */
-export function requestValueAllowed(field, value) {
-  return (ALLOWED_VALUES[field] || []).includes(value);
+export function requestValueAllowed(field, value, category) {
+  if (category === undefined) {
+    return (ALLOWED_VALUES[field] || []).includes(value);
+  }
+  return requestValuesFor(category, field).includes(value);
 }

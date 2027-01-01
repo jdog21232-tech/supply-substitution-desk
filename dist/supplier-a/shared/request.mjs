@@ -1,7 +1,7 @@
-// Builds the supplier request text from the eight clinical fields.
+// Builds the supplier request text from the clinical fields of the item's category.
 // Nobody types this text and the AI does not write it.
 
-import { ALLOWED_VALUES, CLINICAL_FIELDS, fieldsFor, requestValueAllowed } from "./spec-fields.mjs";
+import { CATEGORY_FIELDS, fieldsFor, requestValueAllowed, requestValuesFor } from "./spec-fields.mjs";
 
 const REQUEST_WORDS = {
   category: {
@@ -39,10 +39,40 @@ const REQUEST_WORDS = {
     medical_exam: "medical exam grade",
     general_purpose: "general purpose",
   },
+  size: {
+    std: "standard",
+    "10_ml": "10 ml",
+    "10_cm": "10 cm",
+  },
+  contents: {
+    tourniquet_dressing_gauze: "tourniquet dressing gauze",
+  },
+  preservative: {
+    preservative_free: "preservative-free",
+    with_preservative: "with preservative",
+  },
+  level: {
+    level_1: "level 1",
+    level_2: "level 2",
+    level_3: "level 3",
+  },
+  fastener: {
+    ear_loops: "ear loops",
+    ties: "ties",
+  },
+  fluidResistant: {
+    yes: "fluid resistant",
+    no: "not fluid resistant",
+  },
+  adhesiveBorder: {
+    yes: "adhesive border",
+    no: "no adhesive border",
+  },
 };
 
 /**
- * Tell whether a spec has exactly the eight allowed request values.
+ * Tell whether a spec has exactly the fields of its category, each with a
+ * value that category allows.
  *
  * :param spec: Candidate spec object.
  * :return: True when every clinical field is an allowed request value.
@@ -51,15 +81,18 @@ export function requestSpecAllowed(spec) {
   if (!spec || typeof spec !== "object") {
     return false;
   }
+  if (!Object.hasOwn(CATEGORY_FIELDS, spec.category)) {
+    return false;
+  }
   const fields = fieldsFor(spec.category);
-  return fields.every((field) => requestValueAllowed(field, spec[field]))
+  return fields.every((field) => requestValueAllowed(field, spec[field], spec.category))
     && Object.keys(spec).every((key) => fields.includes(key));
 }
 
 /**
  * Build the consent-card request sentence from a spec.
  *
- * :param spec: The eight clinical fields.
+ * :param spec: The clinical fields of one category.
  * :return: The exact request text.
  */
 export function buildRequestText(spec) {
@@ -81,29 +114,44 @@ export function buildRequestText(spec) {
 }
 
 function categoryRequestText(spec) {
-  const size = spec.size === "10_ml" ? "10 ml" : spec.size === "10_cm" ? "10 cm" : spec.size === "std" ? "standard" : spec.size;
-  const latex = spec.latex === "contains_latex" ? "contains latex" : "no latex";
+  const size = REQUEST_WORDS.size[spec.size];
+  const latex = REQUEST_WORDS.latex[spec.latex];
   if (spec.category === "iv_start_kit") {
-    return "IV kit: " + spec.sterility + ", " + latex + ", single use, tourniquet dressing gauze, size " + size + ". Specs only, no quantity.";
+    return "IV kit: " + REQUEST_WORDS.sterility[spec.sterility]
+      + ", " + latex
+      + ", " + REQUEST_WORDS.singleUse[spec.singleUse]
+      + ", " + REQUEST_WORDS.contents[spec.contents]
+      + ", size " + size
+      + ". Specs only, no quantity.";
   }
   if (spec.category === "saline_flush") {
-    const preservative = spec.preservative === "with_preservative" ? "with preservative" : "preservative-free";
-    return "Saline: " + size + ", " + spec.sterility + ", " + latex + ", single use, " + preservative + ". Specs only, no quantity.";
+    return "Saline: " + size
+      + ", " + REQUEST_WORDS.sterility[spec.sterility]
+      + ", " + latex
+      + ", " + REQUEST_WORDS.singleUse[spec.singleUse]
+      + ", " + REQUEST_WORDS.preservative[spec.preservative]
+      + ". Specs only, no quantity.";
   }
   if (spec.category === "surgical_mask") {
-    const level = String(spec.level || "").replace("level_", "level ");
-    const fastener = spec.fastener === "ties" ? "ties" : "ear loops";
-    const fluid = spec.fluidResistant === "yes" ? "fluid resistant" : "not fluid resistant";
-    return "Mask: " + level + ", " + fastener + ", " + fluid + ", " + latex + ", size " + size + ". Specs only, no quantity.";
+    return "Mask: " + REQUEST_WORDS.level[spec.level]
+      + ", " + REQUEST_WORDS.fastener[spec.fastener]
+      + ", " + REQUEST_WORDS.fluidResistant[spec.fluidResistant]
+      + ", " + latex
+      + ", size " + size
+      + ". Specs only, no quantity.";
   }
-  const border = spec.adhesiveBorder === "yes" ? "adhesive border" : "no adhesive border";
-  return "Dressing: " + spec.material + ", " + size + ", " + spec.sterility + ", " + border + ", " + latex + ". Specs only, no quantity.";
+  return "Dressing: " + REQUEST_WORDS.material[spec.material]
+    + ", " + size
+    + ", " + REQUEST_WORDS.sterility[spec.sterility]
+    + ", " + REQUEST_WORDS.adhesiveBorder[spec.adhesiveBorder]
+    + ", " + latex
+    + ". Specs only, no quantity.";
 }
 
 /**
- * Build the eight bridge arguments from a spec. Specs only.
+ * Build the bridge arguments from a spec. Specs only.
  *
- * :param spec: The eight clinical fields.
+ * :param spec: The clinical fields of one category.
  * :return: quote_by_spec arguments.
  */
 export function buildQuoteArgs(spec) {
@@ -121,7 +169,7 @@ export function buildQuoteArgs(spec) {
  * Check an AI-proposed request against the code-built text, word for word.
  *
  * :param proposed: Text the AI or caller proposed.
- * :param spec: The eight clinical fields.
+ * :param spec: The clinical fields of one category.
  * :return: True only when the texts match exactly.
  */
 export function requestTextMatches(proposed, spec) {
@@ -129,20 +177,26 @@ export function requestTextMatches(proposed, spec) {
 }
 
 /**
- * List every allowed request spec. There are 640 combinations.
+ * List every allowed request spec for one category.
+ * Exam gloves have 640 combinations, IV start kits 8, saline flush syringes 16,
+ * surgical masks 24 and wound dressings 16.
  *
+ * :param category: Category name. Defaults to exam_glove.
  * :return: Array of spec objects.
  */
-export function allRequestSpecs() {
+export function allRequestSpecs(category = "exam_glove") {
+  const fields = Object.hasOwn(CATEGORY_FIELDS, category) ? CATEGORY_FIELDS[category] : [];
   const specs = [];
+  if (fields.length === 0) {
+    return specs;
+  }
   const walk = (index, current) => {
-    if (index === CLINICAL_FIELDS.length) {
+    if (index === fields.length) {
       specs.push({ ...current });
       return;
     }
-    const field = CLINICAL_FIELDS[index];
-    const values = field === "category" ? ["exam_glove"] : ALLOWED_VALUES[field];
-    for (const value of values) {
+    const field = fields[index];
+    for (const value of requestValuesFor(category, field)) {
       current[field] = value;
       walk(index + 1, current);
     }

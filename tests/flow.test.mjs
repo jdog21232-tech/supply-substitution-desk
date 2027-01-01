@@ -56,15 +56,21 @@ test("request_text_exact", () => {
 });
 
 test("request_text_under_140", () => {
+  // Glove requests: 4 materials x 5 glove sizes x 2 x 2 x 2 x 2 x 2
+  // (latex, sterility, single use, grade, powder) = 640. Sizes that belong
+  // to other categories (std, 10 ml, 10 cm) are not glove requests.
   const specs = allRequestSpecs();
-  assert.equal(specs.length, 1536);
+  assert.equal(specs.length, 640);
   let longest = 0;
   for (const spec of specs) {
     const text = buildRequestText(spec);
     longest = Math.max(longest, text.length);
     assert.ok(text.length <= 140, text);
   }
-  assert.equal(longest, 138);
+  // The longest glove request uses the longest word of each field.
+  const longestText = "Exam glove: chloroprene, contains latex, non-sterile, no single use, size XS, powder-free, medical exam grade. Specs only, no quantity.";
+  assert.equal(longestText.length, 135);
+  assert.equal(longest, 135);
 });
 
 test("request_has_no_private_numbers", () => {
