@@ -16,6 +16,7 @@ import { barRule, barStatus, meterMarkup, statusWord } from "./shared/bars.mjs";
 import { bindWhyDialog } from "./shared/why-dialog.mjs";
 import { inHouseCover, transferArrivalDays } from "./shared/inhouse.mjs";
 import { productDetail, supplierRows } from "./shared/supply-detail.mjs";
+import { planCostDelta } from "./shared/plan-cost.mjs";
 
 function escapeHtml(text) {
   return String(text)
@@ -815,14 +816,11 @@ export class DeskScreens {
     SiteActions.request = session.request;
     SiteActions.scenario = session.scenario;
     const headline = SiteActions.readComparison().planSummary;
-    const target = session.scenario.targetDay;
-    const onHandReach = session.scenario.onHandEaches / session.scenario.dailyUseEaches;
-    const usual = plan.lines.reduce((sum, line) => sum + line.cases, 0) * session.scenario.usualPriceCentsPerCase;
-    const diff = plan.totalCents - usual;
-    const lines = plan.lines.map((line) => fill(copyText(planCopy.planCases), {
+    const cost = planCostDelta(plan, session.scenario.usualPriceCentsPerCase);
+    const lines = plan.lines.map((line) => escapeHtml(fill(copyText(countEntry(planCopy.planCases, planCopy.planCasesOne, line.cases)), {
       item: line.itemId,
       cases: line.cases,
-    })).join(", ");
+    }))).join(", ");
     root.innerHTML = `
       <h2 id="plan-heading">${copyText(planCopy.heading)}</h2>
       <section class="recommendation" id="recommendation">
@@ -831,7 +829,7 @@ export class DeskScreens {
         <ol class="step-list">
           <li><span class="step-badge">1</span><div><b>${copyText(COPY["desk.v5"].stepTransfer)}</b><p>${DeskScreens.inHouseSentence()}</p></div></li>
           <li><span class="step-badge">2</span><div><b>${copyText(COPY["desk.v5"].stepHold)}</b><p>${lines || copyText(planCopy.noPlan)}</p></div></li>
-          <li><span class="step-badge">3</span><div><b>${copyText(COPY["desk.v5"].stepTotal)}</b><p class="stat-card"><b>${moneyFromCents(plan.totalCents || 0)}</b></p></div></li>
+          <li><span class="step-badge">3</span><div><b>${copyText(COPY["desk.v5"].stepTotal)}</b><p class="stat-card"><b>${moneyFromCents(cost.totalCents)}</b></p></div></li>
         </ol>
       </section>
       <section class="card" id="timeline-card">
@@ -839,62 +837,16 @@ export class DeskScreens {
         <div class="day-strip" id="day-strip">${DeskScreens.dayStrip()}</div>
         <p class="quiet">${copyText(COPY["desk.v5"].timelineCaption)}</p>
       </section>
-      <div class="timeline" hidden>
-        ${DeskScreens.timelineBar(
-          copyText(planCopy.timelineOnHand),
-          0,
-          onHandReach,
-          target,
-          daysLeftValue(Math.floor(onHandReach)),
-          onHandReach,
-        )}
-        ${plan.lines.map((line) => {
-          const item = DeskScreens.itemById(line.itemId);
-          const start = item ? item.arrivalDays : 0;
-          const reachDay = Math.floor(plan.reach);
-          return DeskScreens.timelineBar(
-            line.itemId,
-            start,
-            reachDay,
-            target,
-            fill(copyText(planCopy.reachesDay), { day: reachDay }),
-            reachDay,
-          );
-        }).join("")}
-        ${DeskScreens.timelineBar(
-          copyText(planCopy.timelineRestock),
-          session.scenario.restockDay,
-          session.scenario.restockDay + 0.2,
-          target,
-          fill(copyText(COPY["desk.bars"].restockDayValue), { day: session.scenario.restockDay }),
-          session.scenario.restockDay,
-        )}
-        ${DeskScreens.timelineBar(
-          copyText(planCopy.timelineMargin),
-          session.scenario.restockDay,
-          target,
-          target,
-          fill(copyText(planCopy.reachesDay), { day: target }),
-          target,
-        )}
-      </div>
       ${DeskScreens.scenarioId && DeskScreens.scenarioId !== "gloves" ? "" : `<p>${copyText(planCopy.aloneSummary)}</p>`}
       <p>${lines || copyText(planCopy.noPlan)}</p>
       <div class="stat-grid">
-        <div class="stat-card"><span class="stat-label">${copyText(planCopy.totalCost)}</span><b>${moneyFromCents(plan.totalCents || 0)}</b></div>
-        <div class="stat-card"><span class="stat-label">${copyText(planCopy.usualPriceCost)}</span><b>${moneyFromCents(usual)}</b></div>
+        <div class="stat-card"><span class="stat-label">${copyText(planCopy.totalCost)}</span><b>${moneyFromCents(cost.totalCents)}</b></div>
+        <div class="stat-card"><span class="stat-label">${copyText(planCopy.usualPriceCost)}</span><b>${moneyFromCents(cost.usualCents)}</b></div>
       </div>
-      <p>${diff >= 0
-        ? fill(copyText(planCopy.costsMore), { amount: moneyFromCents(diff) })
-        : fill(copyText(planCopy.costsMore), { amount: moneyFromCents(diff) })}</p>
+      ${DeskScreens.costLine(cost)}
       ${plan.message ? `<p>${plan.message}</p>` : ""}
       ${DeskScreens.session.savedAnswers ? `<p class="quiet">${copyText(COPY["desk.walkthrough"].savedLabel)}</p>` : ""}
-      <div class="actions">
-        ${DeskScreens.scenarioId && DeskScreens.scenarioId !== "gloves"
-          ? plan.lines.map((line, index) => `<button type="button" id="hold-${line.supplierId || index}" class="${index ? "ghost" : ""}">${fill(copyText(planCopy.holdButton), { cases: line.cases, supplier: copyText(COPY["desk.common"]["supplier" + String(line.supplierId || "").toUpperCase()]) })}</button>`).join("")
-          : `<button type="button" id="hold-a">${copyText(planCopy.holdAButton)}</button>
-        <button type="button" id="hold-c" class="ghost">${copyText(planCopy.holdCButton)}</button>`}
-      </div>
+      ${DeskScreens.holdButtons(plan)}
     `;
     DeskScreens.fitTimelineLabels();
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => DeskScreens.fitTimelineLabels());
@@ -902,6 +854,53 @@ export class DeskScreens {
       DeskScreens.timelineFitBound = true;
       window.addEventListener("resize", () => DeskScreens.fitTimelineLabels());
     }
+  }
+
+  /**
+   * Say how the plan total compares with the same case count at the usual
+   * price. No plan gives no line, because there is nothing to compare.
+   *
+   * :param cost: Result of planCostDelta.
+   * :return: HTML for the line, or an empty string.
+   */
+  static costLine(cost) {
+    const planCopy = COPY["desk.plan"];
+    if (cost.direction === "none") return "";
+    if (cost.direction === "same") return `<p id="plan-cost-line">${copyText(planCopy.costsSame)}</p>`;
+    const entry = cost.direction === "less" ? planCopy.costsLess : planCopy.costsMore;
+    return `<p id="plan-cost-line">${fill(copyText(entry), { amount: moneyFromCents(Math.abs(cost.deltaCents)) })}</p>`;
+  }
+
+  /**
+   * Label for one hold button, with "1 case" when the line has one case.
+   *
+   * :param line: Plan line with cases and supplierId.
+   * :return: Button text.
+   */
+  static holdLabel(line) {
+    const planCopy = COPY["desk.plan"];
+    return fill(copyText(countEntry(planCopy.holdButton, planCopy.holdButtonOne, line.cases)), {
+      cases: line.cases,
+      supplier: copyText(COPY["desk.common"]["supplier" + String(line.supplierId || "").toUpperCase()]),
+    });
+  }
+
+  /**
+   * One button per plan line, labeled from the plan itself.
+   * The buttons are disabled: this sample has no hold step yet, so a button
+   * that looked ready would do nothing. No plan lines gives no buttons.
+   *
+   * :param plan: Current plan.
+   * :return: HTML for the button row, or an empty string.
+   */
+  static holdButtons(plan) {
+    if (!plan.lines.length) return "";
+    const buttons = plan.lines.map((line, index) => (
+      `<button type="button" id="hold-${escapeHtml(line.supplierId || index)}" class="${index ? "ghost" : ""}" disabled>${escapeHtml(DeskScreens.holdLabel(line))}</button>`
+    )).join("\n        ");
+    return `<div class="actions" id="hold-actions">
+        ${buttons}
+      </div>`;
   }
 
   static fitTimelineLabels() {
