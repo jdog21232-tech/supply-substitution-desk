@@ -1174,7 +1174,7 @@ export class DeskScreens {
       const status = row.blocked
         ? `<span class="chip chip-blocked">${copyText(copy.specBlocked)}: ${escapeHtml((row.blockReason || "").split(", ")[0])}</span>`
         : `<span class="chip chip-passed">${copyText(copy.specPassed)}</span>`;
-      return `<article class="card supplier-card" data-supplier-card="${escapeHtml(row.itemId)}" tabindex="0" role="button">
+      return `<article class="card supplier-card" data-supplier-card="${escapeHtml(row.itemId)}" tabindex="0" aria-label="${escapeHtml(copyText(copy.openDetail) + ": " + row.supplierName + " " + row.itemId)}">
       <p class="supplier-title"><b>${escapeHtml(row.supplierName)}</b> <span class="item-code">${escapeHtml(row.itemId)}</span></p>
       <div class="mini-bar" aria-hidden="true"><span style="width:${width}%"></span></div>
       <p>${fill(copyText(countEntry(copy.casesAvailable, copy.casesAvailableOne, row.casesAvailable)), { n: row.casesAvailable })}</p>
@@ -1403,8 +1403,10 @@ export class DeskScreens {
     });
     document.body.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;
+      // Only the card itself opens the detail. A key pressed on a button
+      // inside the card belongs to that button.
       const card = event.target.closest("[data-supplier-card]");
-      if (!card) return;
+      if (!card || event.target !== card) return;
       event.preventDefault();
       DeskScreens.openSupplierCard(card);
     });
