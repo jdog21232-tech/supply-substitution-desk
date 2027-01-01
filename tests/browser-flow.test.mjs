@@ -712,3 +712,61 @@ test("phone: stock bar first, whole item codes, numbers in line, nothing cut off
     await desk.close();
   }
 });
+
+test("before anyone is asked, the Plan section shows the same sample plan as its tile, and in-house stock apart", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await openDesk({ folded: true });
+  try {
+    const both = "[document.querySelector('#group-plan .group-hint').textContent, document.querySelector('#plan-headline').textContent]";
+    assert.deepEqual(await page.evaluate(both), Array(2).fill("Sample plan: day 15, $1,030.00."));
+    assert.equal(await page.evaluate("document.querySelector('#plan-in-house').textContent"), "In-house stock only: day 6 of 15, no plan reaches the target.");
+    assert.match(await page.evaluate("document.querySelector('#recommendation').textContent"), /A-101 x 5[^]*C-101 x 3[^]*\$1,030\.00/);
+    await askSuppliers(page, ["escape", "escape", "escape"]);
+    assert.equal(await page.evaluate(headline), NO_PLAN);
+    assert.equal(await page.evaluate("document.querySelector('#plan-in-house')"), null);
+  } finally {
+    await page.close();
+  }
+});
+
+test("no table scrolls sideways and no price splits, before and after answers", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const problems = `(() => {
+    const found = [...document.querySelectorAll(".table-wrap")].filter((wrap) => wrap.scrollWidth > wrap.clientWidth + 1).map((wrap) => "table in " + wrap.parentElement.id);
+    if (document.documentElement.scrollWidth > innerWidth) found.push("page");
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const node = walk.currentNode;
+      if (node.parentElement.closest("script, style, option")) continue;
+      for (const price of node.data.matchAll(/\\$[\\d,]+\\.\\d+/g)) {
+        const range = document.createRange(); range.setStart(node, price.index); range.setEnd(node, price.index + price[0].length);
+        if (new Set([...range.getClientRects()].filter((box) => box.width > 1).map((box) => Math.round(box.top))).size > 1) found.push(price[0]);
+      }
+    }
+    return found; })()`;
+  const sizes = async (page) => {
+    for (const width of [1920, 1440, 1100, 900, 390, 360]) {
+      await page.connection.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false }, page.sessionId);
+      await page.waitFor(`innerWidth === ${width}`);
+      await page.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))");
+      assert.deepEqual([width, await page.evaluate(problems)], [width, []]);
+    }
+  };
+  const supplier = await browser.newPage(sites.suppliers[0]);
+  try {
+    await supplier.waitFor("document.querySelectorAll('.table-wrap tbody tr').length > 3");
+    await sizes(supplier);
+  } finally {
+    await supplier.close();
+  }
+  const desk = await openDesk();
+  try {
+    await sizes(desk);
+    await askSuppliers(desk, ["allow", "allow", "allow"]);
+    await desk.evaluate("document.querySelector('#consent-dialog [data-consent-done]').click()");
+    await desk.evaluate(openAll);
+    await sizes(desk);
+  } finally {
+    await desk.close();
+  }
+});

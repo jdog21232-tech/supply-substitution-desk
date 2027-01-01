@@ -446,7 +446,6 @@ dialog:not([open]) {
 .days-card .timeline-row { grid-template-columns: 1fr; }
 .days-card .timeline-track { display: block; height: 22px; width: 100%; min-width: 160px; background: #d5e4db; box-shadow: inset 0 0 0 1px #8aa898; }
 :root[data-theme="dark"] .days-card .timeline-track { background: #1c3a2c; box-shadow: inset 0 0 0 1px #8cc2a6; }
-.table-wrap td:nth-child(3), .table-wrap td:nth-child(4) { min-width: 140px; }
 .site-list li span:last-child { white-space: nowrap; }
 .price-cell { white-space: nowrap; }
 .why-dialog { max-width: 920px; }
@@ -770,13 +769,22 @@ button.ghost, .button.ghost, .bar-why { color: var(--jg-accent); border: 1px sol
 @media (max-width: 640px) { .store-facts { grid-template-columns: 1fr 1fr; } }
 .table-wrap td:first-child { white-space: nowrap; }
 #agent-app .ns-anode .ns-aname { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
-/* On a phone each row is a card: item code, then the stock bar, then the specs. */
-@media (max-width: 720px) {
+/* All 15 columns fit beside each other on a desktop: small type, wrapped headers, stock words under the bar. */
+.table-wrap > table { font-size: 13px; }
+.table-wrap > table th, .table-wrap > table td { padding: 9px 5px; vertical-align: top; }
+.table-wrap > table th { font-size: 12px; line-height: 1.3; }
+.table-wrap > table td:nth-child(n + 13):nth-child(-n + 14), .price-now, .stat-card b { white-space: nowrap; }
+@media (min-width: 1101px) {
+  .table-wrap .stock-meter { grid-template-columns: minmax(0, 1fr); min-width: 104px; } .table-wrap .bar-meta { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; }
+}
+/* In a narrower window each row is a card: item code, then the stock bar, then the specs. */
+@media (min-width: 721px) and (max-width: 1100px) { .table-wrap > table > tbody > tr { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; } }
+@media (max-width: 1100px) {
   .table-wrap > table { display: block; min-width: 0; width: 100%; } .table-wrap > table > thead { display: none; }
   .table-wrap > table > tbody { display: grid; gap: 12px; }
   .table-wrap > table > tbody > tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; padding: 14px; border: 1px solid var(--jg-border); border-radius: 16px; }
   .table-wrap > table > tbody > tr > td { display: flex; flex-direction: column; justify-content: space-between; min-width: 0 !important; padding: 0; border: 0; overflow-wrap: anywhere; font-size: 14px; }
-  .table-wrap > table > tbody > tr > td::before { content: attr(data-label); color: var(--jg-muted); font-size: 12px; line-height: 1.35; }
+  .table-wrap > table > tbody > tr > td::before { content: attr(data-label); white-space: normal; color: var(--jg-muted); font-size: 12px; line-height: 1.35; }
   .table-wrap > table > tbody > tr > td:empty { display: none; }
   .table-wrap > table > tbody > tr > td:first-child { order: -2; grid-column: 1 / -1; font: 700 16px/1.3 "JetBrains Mono", monospace; }
   .table-wrap > table > tbody > tr > td:nth-child(12) { order: -1; grid-column: 1 / -1; display: block; }

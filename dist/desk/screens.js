@@ -802,7 +802,7 @@ export class DeskScreens {
       ${statusLines}
       ${session.store.usableItems().length ? `<h3>${copyText(results.rankedHeading)}</h3>
       <p class="quiet">${copyText(COPY["desk.contract"].ranking)}</p>
-      ${rankedRows ? `<div class="table-wrap"><table><thead><tr>
+      ${rankedRows ? `<div class="table-wrap"><table class="result-table"><thead><tr>
         <th>${copyText(results.colItem)}</th>
         <th>${copyText(results.colSupplier)}</th>
         <th>${copyText(results.colResult)}</th>
@@ -815,7 +815,7 @@ export class DeskScreens {
         <th>${copyText(results.colQuotedAt)}</th>
       </tr></thead><tbody>${rankedRows}</tbody></table></div>` : `<p>${copyText(results.emptyRanked)}</p>`}
       <h3>${copyText(results.blockedHeading)}</h3>
-      ${blockedRows ? `<div class="table-wrap"><table><thead><tr>
+      ${blockedRows ? `<div class="table-wrap"><table class="result-table"><thead><tr>
         <th>${copyText(results.colItem)}</th>
         <th>${copyText(results.colSupplier)}</th>
         <th>${copyText(results.colResult)}</th>
@@ -831,6 +831,11 @@ export class DeskScreens {
         <button type="button" id="see-plan-button">${copyText(results.seePlan)}</button>
       </div>` : ""}
     `;
+    // On a phone each row is a card, so every cell carries its column name.
+    for (const table of root.querySelectorAll?.(".result-table") || []) {
+      const names = [...table.querySelectorAll("th")].map((th) => th.textContent);
+      for (const row of table.querySelectorAll("tbody tr")) [...row.children].forEach((td, index) => { td.dataset.label = names[index]; });
+    }
     root.querySelector("#see-plan-button")?.addEventListener("click", () => {
       reveal("#screen-plan");
     });
@@ -928,26 +933,36 @@ export class DeskScreens {
     SiteActions.request = session.request;
     SiteActions.scenario = session.scenario;
     const waiting = session.store.usableItems().length === 0;
-    const headline = SiteActions.readComparison().planSummary;
-    const cost = planCostDelta(plan, session.scenario.usualPriceCentsPerCase);
-    const lines = plan.lines.map((line) => escapeHtml(fill(copyText(countEntry(planCopy.planCases, planCopy.planCasesOne, line.cases)), {
+    // Before any supplier is asked, this section shows the same sample plan as
+    // the dashboard and its tile, and says what in-house stock does alone.
+    const asked = ["a", "b", "c"].some((id) => session.store.supplierState(id).status !== "idle");
+    const samplePlan = waiting && !asked ? DeskScreens.currentPlan()?.plan : null;
+    const sample = samplePlan?.lines.length ? samplePlan : null;
+    const shown = sample || plan;
+    const briefs = COPY["desk.briefs"];
+    const headline = sample
+      ? fill(copyText(briefs.planSaved), { day: Math.min(Math.floor(sample.reach), session.scenario.targetDay), cost: moneyFromCents(sample.totalCents) })
+      : SiteActions.readComparison().planSummary;
+    const cost = planCostDelta(shown, session.scenario.usualPriceCentsPerCase);
+    const lines = shown.lines.map((line) => escapeHtml(fill(copyText(countEntry(planCopy.planCases, planCopy.planCasesOne, line.cases)), {
       item: line.itemId,
       cases: line.cases,
     }))).join(", ");
     root.innerHTML = `
       <h2 id="plan-heading">${copyText(planCopy.heading)}</h2>
-      ${DeskScreens.waitingNote("waitingPlan")}
       <section class="recommendation" id="recommendation"${plan.message && session.store.usableItems().length ? ' data-level="critical"' : ""}>
         <p class="plan-headline" id="plan-headline">${escapeHtml(headline)}</p>
-        <h3>${copyText(COPY["desk.v5"].recommendation)}</h3>
+        ${sample ? `<p class="plan-headline plan-in-house" id="plan-in-house">${DeskScreens.inHouseOnlyLine()}</p>` : ""}
+        ${DeskScreens.waitingNote("waitingPlan")}
+        <h3>${copyText(sample ? briefs.sampleSteps : COPY["desk.v5"].recommendation)}</h3>
         <ol class="step-list">
-          <li><span class="step-badge">1</span><div><b>${copyText(COPY["desk.v5"].stepTransfer)}</b><p>${DeskScreens.inHouseSentence()}</p></div></li>${waiting ? "" : `
+          <li><span class="step-badge">1</span><div><b>${copyText(COPY["desk.v5"].stepTransfer)}</b><p>${DeskScreens.inHouseSentence()}</p></div></li>${waiting && !sample ? "" : `
           <li><span class="step-badge">2</span><div><b>${copyText(COPY["desk.v5"].stepHold)}</b><p>${lines || copyText(planCopy.noPlan)}</p></div></li>
           <li><span class="step-badge">3</span><div><b>${copyText(COPY["desk.v5"].stepTotal)}</b><p class="stat-card"><b>${moneyFromCents(cost.totalCents)}</b></p></div></li>`}
         </ol>
       </section>
       <section class="card" id="timeline-card">
-        <h3>${copyText(COPY["desk.v5"].timelineHeading)}</h3>
+        <h3>${copyText(sample ? briefs.timelineInHouse : COPY["desk.v5"].timelineHeading)}</h3>
         <div class="day-strip" id="day-strip">${DeskScreens.dayStrip()}</div>
         <p class="quiet">${copyText(COPY["desk.v5"].timelineCaption)}</p>
       </section>
@@ -957,7 +972,7 @@ export class DeskScreens {
         <div class="stat-card"><span class="stat-label">${copyText(planCopy.usualPriceCost)}</span><b>${moneyFromCents(cost.usualCents)}</b></div>
       </div>` : ""}
       ${DeskScreens.costLine(cost)}
-      ${plan.message ? `<p>${plan.message}</p>` : ""}
+      ${plan.message && !sample ? `<p>${plan.message}</p>` : ""}
       ${DeskScreens.session.savedAnswers ? `<p class="quiet">${copyText(COPY["desk.walkthrough"].savedLabel)}</p>` : ""}
       ${DeskScreens.holdButtons(plan)}
     `;
@@ -1301,6 +1316,15 @@ export class DeskScreens {
       <button type="button" class="ghost" data-ask-supplier="${escapeHtml(row.supplierName)}">${copyText(copy.askAssistant)}</button>
     </article>`;
     }).join("");
+  }
+
+  /** How far stock on hand plus the best in-house transfer goes with no supplier. */
+  static inHouseOnlyLine() {
+    const { onHandEaches, dailyUseEaches, targetDay } = DeskScreens.session.scenario;
+    const cover = DeskScreens.inHouseCoverResult();
+    const day = Math.max(Math.floor(onHandEaches / dailyUseEaches), cover && cover.gap === 0 ? cover.reachDay : 0);
+    const copy = COPY["desk.briefs"];
+    return fill(copyText(day >= targetDay ? copy.inHouseOnlyFull : copy.inHouseOnly), { day, target: targetDay });
   }
 
   static inHouseSentence() {

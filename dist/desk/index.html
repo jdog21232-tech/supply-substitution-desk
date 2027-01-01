@@ -471,6 +471,8 @@ button.bar-why { min-height: 32px; min-width: 48px; padding: 0 12px; background:
 button.bar-why::after { content: ""; position: absolute; inset: -7px; }
 button.bar-why:hover:not(:disabled) { background: var(--well); }
 
+.plan-headline.plan-in-house { margin: -6px 0 14px; font-size: 1rem; color: var(--muted); }
+.stat-card b, .price-cell, #plan-cost b { white-space: nowrap; }
 .plan-headline { margin: 0 0 20px; font: 700 clamp(1.15rem, 2vw, 1.5rem)/1.4 var(--head); letter-spacing: -0.03em; overflow-wrap: anywhere; }
 .recommendation { margin: 0 0 16px; }
 .step-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1.3fr 1fr 0.8fr; gap: 14px; }
@@ -699,6 +701,7 @@ button.flag { min-height: var(--tap); } button.flag:hover { background: color-mi
 @media (max-width: 820px) {
   .sections { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .group > summary { padding: 12px 30px 12px 14px; } .group-title { font-size: 14px; } .group > summary::after { right: 14px; top: 19px; }
+  #screen-shortage .stat-grid { gap: 8px; } #screen-shortage .stat-card { padding: 12px 10px; } #screen-shortage .stat-card b { font-size: 1.1rem; }
   .group-body { padding: 0 10px 10px; gap: 10px; } .sections .change-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .group-body > #screen-consent, .group-body > #screen-holds, .group-body > #screen-privacy { grid-column: 1 / -1; }
   #screen-internal .internal-grid { grid-template-columns: minmax(0, 1fr); }
   .sections .supply-table tr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px 10px; }
@@ -708,6 +711,25 @@ button.flag { min-height: var(--tap); } button.flag:hover { background: color-mi
   /* Numbers sit on one line even when a label above them wraps. */
   .sections .supply-table td:nth-child(n + 4):nth-child(-n + 6) { display: flex; flex-direction: column; justify-content: space-between; }
   .sections .internal-grid, .sections .supplier-card-grid { gap: 8px; }
+}
+
+.result-table td:nth-child(8) { white-space: nowrap; }
+@media (max-width: 380px) { .result-table tr { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@media (max-width: 1000px) {
+  .result-table, .result-table tbody { display: block; width: 100%; min-width: 0; } .result-table thead { display: none; }
+  .result-table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .result-table td { display: block; min-width: 0; padding: 0; border: 0; } .result-table td:empty { display: none; }
+  .result-table td:nth-child(1), .result-table td:nth-child(3), .result-table td:nth-child(4) { grid-column: 1 / -1; }
+  .result-table td:nth-child(n + 5)::before, .result-table td:nth-child(2)::before { content: attr(data-label); display: block; white-space: normal; font: 500 12px/1.4 var(--head); color: var(--muted); }
+}
+
+/* One slim tile per line on a phone: title, one summary line, then flags and next step together. */
+@media (max-width: 480px) {
+  .sections { grid-template-columns: minmax(0, 1fr); }
+  .group > summary { padding: 10px 36px 10px 14px; } .group-title { padding-bottom: 5px; } .group-hint { margin-top: 5px; }
+  .group-flags { margin: 7px -24px 0 0; gap: 5px; } .group-flags .flag { padding: 2px 8px; gap: 5px; font-size: 12px; }
+  .group-step { flex-basis: auto; font-size: 12px; } .group-step::after { content: " \203A"; }
+  .group-step .step-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
 
 /* ---------- Contracts and item changes ---------- */

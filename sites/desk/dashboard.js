@@ -200,7 +200,7 @@ export class Dashboard {
       item: say(copy.item, { passed: spec.passed, listed: spec.listed }),
       plan: deliveries.length
         ? say(fromAnswers ? copy.plan : copy.planSaved, { day: Math.min(withPlan.reachDay, scenario.targetDay), target: scenario.targetDay, cost: formatDollarsFromCents(cost.totalCents) })
-        : say(copy.planNone, { target: scenario.targetDay }),
+        : say(withPlan.shortDays > 0 ? copy.planNone : copy.planNotNeeded, { target: scenario.targetDay }),
       changes: say(copy.changes, { old: changes.length, contract: changes.filter((row) => row.onContract).length }),
       assistant: say(copy.assistant),
     };
@@ -212,7 +212,7 @@ export class Dashboard {
       group.querySelector(".group-hint").textContent = lines[id];
       group.querySelector(".group-flags").innerHTML = brief.flags
         .map((flag) => `<span class="flag" data-level="${flag.level}">${esc(text(flag))}</span>`).join("")
-        + `<span class="group-step">${esc(say(copy.next, { step })).replace(brief.item || /$^/, `<span class="item-code">${esc(brief.item)}</span>`)}</span>`;
+        + `<span class="group-step"><span class="step-word">${esc(say(copy.next))} </span>${esc(step).replace(brief.item || /$^/, `<span class="item-code">${esc(brief.item)}</span>`)}</span>`;
       const act = brief.next === "none" ? "" : brief.to ? `data-jump="${esc(brief.to)}"` : "data-ask";
       group.querySelector(".group-bar").innerHTML = brief.flags
         .map((flag) => `<button type="button" class="flag" data-level="${flag.level}" data-jump="${flag.to}">${esc(text(flag))}</button>`).join("")
