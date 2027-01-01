@@ -6,7 +6,15 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { COPY } from "../shared/copy.mjs";
-import { quoteBySpec, quoteInputSchema, requireQuoteArgs } from "../shared/quote.mjs";
+import {
+  quoteBySpec,
+  quoteFieldsByCategoryText,
+  quoteInputSchema,
+  quoteRequiredFields,
+  requireQuoteArgs,
+} from "../shared/quote.mjs";
+import { allRequestSpecs, buildQuoteArgs } from "../shared/request.mjs";
+import { ALLOWED_VALUES, CATEGORY_FIELDS } from "../shared/spec-fields.mjs";
 import { formatCostPerEach, casesToEaches } from "../shared/units.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,13 +34,71 @@ async function readJson(relative) {
   return JSON.parse(await readFile(path.join(ROOT, relative), "utf8"));
 }
 
-test("bridge_quote_schema_takes_exactly_eight_fields", () => {
+test("bridge_quote_schema_lists_every_spec_field_and_requires_the_shared_ones", () => {
   const schema = quoteInputSchema();
   assert.equal(schema.additionalProperties, false);
-  assert.deepEqual(schema.required, ["category", "size"]);
-  for (const field of ["latex", "sterility", "singleUse", "material", "grade", "powder", "contents", "preservative", "level", "fastener", "fluidResistant", "adhesiveBorder"]) {
-    assert.ok(schema.properties[field], field);
+  // The schema covers all 14 spec fields across the five categories.
+  assert.deepEqual(Object.keys(schema.properties), [
+    "category", "latex", "sterility", "singleUse", "material", "grade", "powder", "size",
+    "contents", "preservative", "level", "fastener", "fluidResistant", "adhesiveBorder",
+  ]);
+  // Only the fields every category has are required by the schema, because
+  // the site runtime supports one flat required list. The handler then
+  // requires the full field list of the category that was sent.
+  assert.deepEqual(schema.required, ["category", "latex", "size"]);
+  assert.deepEqual(quoteRequiredFields(), ["category", "latex", "size"]);
+  for (const field of Object.keys(schema.properties)) {
+    assert.deepEqual(schema.properties[field].enum, ALLOWED_VALUES[field], field);
   }
+  // The description lists each category's own fields, in the order
+  // shared/spec-fields.mjs gives them.
+  assert.equal(
+    quoteFieldsByCategoryText(),
+    "exam_glove: category, latex, sterility, singleUse, material, grade, powder, size. "
+      + "iv_start_kit: category, sterility, latex, singleUse, contents, size. "
+      + "saline_flush: category, size, sterility, latex, singleUse, preservative. "
+      + "surgical_mask: category, level, fastener, fluidResistant, latex, size. "
+      + "wound_dressing: category, material, size, sterility, adhesiveBorder, latex.",
+  );
+  assert.ok(schema.description.includes(quoteFieldsByCategoryText()));
+});
+
+test("bridge_quote_schema_is_accepted_by_the_site_runtime_and_fits_every_request", async () => {
+  // The runtime throws at registration on a schema keyword it does not
+  // support, which takes the quote action away. Check the real checker.
+  const runtime = await import("../vendor/agentify-website/runtime/actions.js");
+  const schema = quoteInputSchema();
+  assert.doesNotThrow(() => runtime.checkSchema(schema));
+  const counts = {};
+  for (const category of Object.keys(CATEGORY_FIELDS)) {
+    const specs = allRequestSpecs(category);
+    counts[category] = specs.length;
+    for (const spec of specs) {
+      const args = buildQuoteArgs(spec);
+      assert.doesNotThrow(() => runtime.validateData(schema, args), JSON.stringify(args));
+      assert.deepEqual(requireQuoteArgs(args), args);
+    }
+  }
+  assert.deepEqual(counts, { exam_glove: 640, iv_start_kit: 8, saline_flush: 16, surgical_mask: 24, wound_dressing: 16 });
+});
+
+test("bridge_quote_rejects_a_partial_or_mixed_category_request", async () => {
+  const runtime = await import("../vendor/agentify-website/runtime/actions.js");
+  const schema = quoteInputSchema();
+  // A glove request with only the three shared fields passes the flat schema
+  // and is then refused by the handler, naming the first missing field.
+  const partial = { category: "exam_glove", latex: "not_made_with_latex", size: "M" };
+  assert.doesNotThrow(() => runtime.validateData(schema, partial));
+  assert.throws(() => requireQuoteArgs(partial), { message: "Missing arguments.sterility." });
+  // The schema itself refuses a request without a shared field.
+  assert.throws(() => runtime.validateData(schema, { category: "exam_glove", size: "M" }), { message: "Missing arguments.latex." });
+  // The schema refuses a value that is not in the field's list.
+  assert.throws(() => runtime.validateData(schema, { ...SIZE_M, size: "XXL" }), { message: "Invalid arguments.size." });
+  // A field from another category is refused.
+  assert.throws(() => requireQuoteArgs({ ...SIZE_M, preservative: "preservative_free" }), { message: "Unexpected arguments.preservative." });
+  // A value from another category is refused.
+  assert.throws(() => requireQuoteArgs({ ...SIZE_M, size: "10_ml" }), /size/);
+  assert.throws(() => requireQuoteArgs({ ...SIZE_M, material: "foam" }), /material/);
 });
 
 test("bridge_rejects_extra_field", () => {

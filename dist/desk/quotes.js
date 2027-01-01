@@ -65,7 +65,7 @@ export class QuoteStore {
    *
    * :param supplierId: a, b or c.
    * :param answer: Raw supplier answer.
-   * :param args: The eight spec arguments that were sent.
+   * :param args: The spec arguments that were sent.
    * :param at: Contact time.
    */
   keep(supplierId, answer, args, at = new Date().toISOString()) {
