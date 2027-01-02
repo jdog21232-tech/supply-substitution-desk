@@ -91,7 +91,7 @@ export async function boot(rootSelector = "#app", opts = {}) {
     const update = () => {
       const actions = engine.actions.catalog({ base: engine.top.base, network: engine.top.network.name });
       const count = actions.length;
-      summary.textContent = count ? `${count} website actions connected` : "No website actions connected";
+      summary.textContent = count ? `${count} website ${count === 1 ? "action" : "actions"} connected` : "No website actions connected";
       detail.textContent = engine.actions.discoveryIssues.map(i => `${i.page}: ${i.reason}`).join(" ") || (count
         ? reviewed
         : "This agent can collect information, but no website operations are connected.");

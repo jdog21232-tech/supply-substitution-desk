@@ -118,6 +118,7 @@ Edited files. Each one has a line near its top saying that it was changed:
   site offers `website_*` tools. Opening its "website actions connected" line lists the
   page's actions by name and marks the ones that ask first. It also finishes an
   OpenRouter or Otari sign-in before it reads the saved setup.
+  With one action, that line says "1 website action connected".
 - `llm.js` keeps Gemini's thought signature (`extra_content`) on each streamed tool call,
   so it goes back to the model on the next step. Gemini 3 refuses that step without it.
   It keeps two tool calls in one step apart when they come with no `index` (Gemini, whose
