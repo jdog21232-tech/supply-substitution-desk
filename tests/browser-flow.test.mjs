@@ -494,28 +494,82 @@ test("dashboard: the first screen shows the exact glove figures and follows the 
     assert.deepEqual(await page.evaluate(pins), ["On hand, 4 cases", "Transfer, 2 cases", "A-101, 5 cases", "C-101, 3 cases", "2 blocked"]);
     assert.equal(await page.evaluate("document.querySelectorAll('#room-art .sc-hand-t').length"), 4);
     assert.equal(await page.evaluate(dash("#day-stock")), "4,000 gloves in stock");
-    // Four days on: 11,000 gloves, 11 cartons, both pallets received.
-    for (let day = 0; day < 4; day += 1) await page.evaluate("document.querySelector('#day-later').click()");
-    assert.equal(await page.evaluate(dash("#day-label")), "After day 4");
-    assert.equal(await page.evaluate(dash("#day-stock")), "11,000 gloves in stock with the plan");
-    assert.equal(await page.evaluate("document.querySelectorAll('#room-art .sc-hand-t').length"), 11);
-    assert.deepEqual(await page.evaluate(pins), ["On hand, 11 cases", "Transfer, 2 cases", "A-101, received", "C-101, received", "2 blocked"]);
+    // Two days on, before that day's order: 2,000 gloves, nothing received.
+    for (let day = 0; day < 2; day += 1) await page.evaluate("document.querySelector('#day-later').click()");
+    await page.waitFor("document.querySelector('#day-label').textContent === 'After day 2'");
+    assert.equal(await page.evaluate(dash("#day-stock")), "2,000 gloves in stock, order on Day 2");
+    assert.equal(await page.evaluate("document.querySelectorAll('#room-art .sc-hand-t').length"), 2);
+    assert.deepEqual(await page.evaluate(pins), ["On hand, 2 cases", "Transfer, 2 cases", "A-101, 5 cases", "C-101, 3 cases", "2 blocked"]);
     await page.evaluate("document.querySelector('#day-today').click()");
+    await page.waitFor("document.querySelector('#day-label').textContent === 'Today'");
     assert.equal(await page.evaluate(dash("#day-label")), "Today");
     // The trend card: with the plan, no action, then the in-house transfer.
     const trend = "[document.querySelector('.trend-number').innerText.replace(/\\s+/g, ' '), [...document.querySelectorAll('.mark')].map((mark) => mark.innerText.replace(/\\s+/g, ' ')).join(', ')]";
     const pick = (mode) => page.evaluate("(() => { const select = document.querySelector('#trend-mode'); select.value = '" + mode + "'; select.dispatchEvent(new Event('change')); })()");
-    assert.deepEqual(await page.evaluate(trend), ["15 +11 days", "Day 15 target, Day 4 on hand ends, Day 12 restock"]);
+    assert.deepEqual(await page.evaluate(trend), ["15 +11 days", "Day 4 on hand ends, Day 12 restock, Day 15 target"]);
     await pick("none");
-    assert.deepEqual(await page.evaluate(trend), ["4", "Day 15 target, Day 4 runs out, Day 12 restock"]);
+    assert.deepEqual(await page.evaluate(trend), ["4", "Day 4 runs out, Day 12 restock, Day 15 target"]);
     await pick("transfer");
-    assert.deepEqual(await page.evaluate(trend), ["6 +2 days", "Day 15 target, Day 6 runs out, Day 12 restock"]);
+    assert.deepEqual(await page.evaluate(trend), ["6 +2 days", "Day 6 runs out, Day 12 restock, Day 15 target"]);
     await pick("plan");
     await page.evaluate("document.querySelector('#trend-table-toggle').click()");
     assert.deepEqual(
       await page.evaluate("[...document.querySelectorAll('.trend-table tbody tr')].map((row) => row.cells[1].textContent)"),
-      ["4,000", "3,000", "2,000", "6,000", "11,000", "10,000", "9,000", "8,000", "7,000", "6,000", "5,000", "4,000", "3,000", "2,000", "1,000", "0"],
+      // The restock of 14,000 comes in after day 13, and the axis runs to day 20.
+      ["4,000", "3,000", "2,000", "6,000", "11,000", "10,000", "9,000", "8,000", "7,000", "6,000", "5,000", "4,000", "3,000",
+        "16,000", "15,000", "14,000", "13,000", "12,000", "11,000", "10,000", "9,000"],
     );
+  } finally {
+    await page.close();
+  }
+});
+
+test("dashboard: the day bar drives every tile that follows the day, and saves nothing", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await openDesk({ folded: true });
+  const read = () => page.evaluate(`(() => {
+    const text = (selector) => [...document.querySelectorAll(selector)].map((node) => node.textContent.replace(/\\s+/g, ' ').trim());
+    return {
+      onHand: text('#dash-stats .stat:nth-child(1) .state, #dash-stats .stat:nth-child(1) .tile-number'),
+      reach: text('#dash-stats .stat:nth-child(2) .state, #dash-stats .stat:nth-child(2) .tile-number'),
+      gauge: text('.gauge-number, .gauge-days'),
+      trend: text('.trend-number b, .trend-outcome span'),
+      line: [document.querySelector('.bars-plot .line-next').getAttribute('d')],
+      list: text('.watch .key, .watch-item'),
+      arrivals: text('.request-day'),
+      alerts: text('#alerts-list b'),
+      room: text('#room-pins .pin'),
+      fixed: text('#dash-small .small-line'),
+      below: text('#sections .group-hint, #sections .group-flags, #screen-plan'),
+    };
+  })()`);
+  const saved = () => page.evaluate("import('./screens.js').then(({ DeskScreens }) => JSON.stringify([DeskScreens.session.scenario, DeskScreens.session.request]))");
+  const slide = async (day) => {
+    await page.evaluate(`(() => { const bar = document.querySelector('#day-range'); bar.focus(); bar.value = '${day}'; bar.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await page.waitFor(`document.querySelector('#day-label').textContent === '${day ? "After day " + day : "Today"}'`);
+  };
+  try {
+    const scenario = await saved();
+    const today = await read();
+    await slide(8);
+    const eighth = await read();
+    for (const tile of ["onHand", "reach", "gauge", "trend", "line", "list", "arrivals", "alerts", "room"]) {
+      assert.notDeepEqual(eighth[tile], today[tile], tile);
+    }
+    assert.deepEqual(eighth.onHand, ["Critical", "0gloves"]);
+    assert.deepEqual(eighth.reach, ["Critical", "Day 22of 15"]);
+    assert.deepEqual(eighth.gauge, ["0%", "0 of 7 days to Day 15"]);
+    assert.deepEqual(eighth.trend, ["22", "7 days with no stock: Days 5 to 11.", "Lasts through Day 22, without restock."]);
+    assert.deepEqual(eighth.arrivals, ["Day 10", "Day 11"]);
+    assert.deepEqual(eighth.alerts.slice(0, 3), ["Critical: 0 days left", "Out of stock until the day 12 restock", "Order on Day 8 leaves 7 days with no stock"]);
+    assert.equal(eighth.room[0], "On hand, 0 cases");
+    assert.deepEqual(eighth.fixed, today.fixed);
+    assert.deepEqual(eighth.below, today.below);
+    assert.equal(await page.evaluate("document.activeElement.id"), "day-range");
+    assert.match(await page.evaluate("document.activeElement.getAttribute('aria-valuetext')"), /^After day 8\. 0 gloves in stock, order on Day 8\. 7 days with no stock/);
+    await slide(0);
+    assert.deepEqual(await read(), today);
+    assert.equal(await saved(), scenario);
   } finally {
     await page.close();
   }

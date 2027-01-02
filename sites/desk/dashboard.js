@@ -8,7 +8,7 @@ import { reveal } from "./sections.js";
 import { COPY, countEntry } from "./shared/copy.mjs";
 import { groupBriefs } from "./shared/briefs.mjs";
 import { BAR_THRESHOLDS, barStatus } from "./shared/bars.mjs";
-import { casesForEaches, coverageFigures, gaugeSegments, peakStock, searchEntries, specCounts, watchGroups } from "./shared/dashboard.mjs";
+import { casesForEaches, coverageFigures, dayView, gaugeSegments, peakStock, searchEntries, specCounts, trendTop, watchGroups } from "./shared/dashboard.mjs";
 import { transferArrivalDays } from "./shared/inhouse.mjs";
 import { planCostDelta } from "./shared/plan-cost.mjs";
 import { supplierRows } from "./shared/supply-detail.mjs";
@@ -61,9 +61,21 @@ function chip(status, text) {
   return `<span class="state state-${status}">${esc(text)}</span>`;
 }
 
+// "Day 5" or "Days 5 to 11" for each run of days with no stock.
+function dayRuns(runs) {
+  return runs.map(([first, last]) => say(first === last ? DASH.trendDay : DASH.trendDayRange, { first, last })).join(", ");
+}
+
+function outcomeWords(path) {
+  return [
+    path.outDays ? sayCount(DASH.trendOut, DASH.trendOutOne, path.outDays, { days: dayRuns(path.out) }) : say(DASH.trendOutNone),
+    say(DASH.trendLasts, { day: path.reachDay }),
+  ];
+}
+
 // A line over a 200 by 80 box. The end points sit inside the box so the
 // stroke and the marked point are never cut.
-function sparkline(series, { mark, aria }) {
+function sparkline(series, { mark, aria, day = 0 }) {
   const top = Math.max(...series.map((row) => row.eaches), 1);
   const last = series.length - 1 || 1;
   const points = series.map((row) => [6 + (row.day / last) * 188, 70 - (row.eaches / top) * 56].map((v) => Math.round(v * 10) / 10));
@@ -73,6 +85,7 @@ function sparkline(series, { mark, aria }) {
     <path class="spark-fill" d="M${points[0][0]} 70L${line}L${points[last][0]} 70Z"/>
     <path class="spark-base" d="M6 70H194"/>
     <path class="spark-line" d="M${line}"/>
+    ${day > 0 ? `<path class="spark-day" d="M${points[day][0]} 8V70"/>` : ""}
     <circle class="spark-dot" cx="${mx}" cy="${my}" r="4.5"/>
   </svg>`;
 }
@@ -105,6 +118,7 @@ function jump(selector) {
 
 export class Dashboard {
   static day = 0;
+  static frame = 0;
   static mode = "plan";
   static table = false;
   static itemKey = "";
@@ -156,7 +170,23 @@ export class Dashboard {
       spec: specCounts(rows),
       changes: desk.changes(),
       status: desk.daysLeftStatus(),
-      watch: watchGroups(desk.watchItems()),
+      transfer,
+    };
+  }
+
+  /**
+   * The figures for the selected day. data holds what is true today; this is
+   * what the bar shows. Nothing here is written back to the scenario.
+   */
+  static view() {
+    const { data, day, desk } = Dashboard;
+    const at = dayView({ scenario: data.scenario, plan: data.deliveries, transfer: data.transfer, day, restockLabel: say(DASH.restockName) });
+    const words = { ok: COPY["desk.bars"].statusOk.text, low: COPY["desk.bars"].statusLow.text, critical: COPY["desk.bars"].statusCritical.text };
+    return {
+      ...at,
+      words,
+      statusText: words[at.status],
+      watch: watchGroups(desk.watchItems(day), 2, 4),
     };
   }
 
@@ -168,19 +198,33 @@ export class Dashboard {
       Dashboard.itemKey = key;
       Dashboard.day = 0;
     }
+    Dashboard.desk = desk;
     const data = Dashboard.figures(desk);
     Dashboard.data = data;
+    Dashboard.day = Math.min(Dashboard.day, data.scenario.targetDay);
     document.querySelector("#item-name").textContent = Dashboard.itemName(desk);
     document.querySelector("#item-number").textContent = desk.productNumber || "";
-    root.querySelector("#dash-stats").innerHTML = Dashboard.statCards(data);
-    root.querySelector("#dash-requests").innerHTML = Dashboard.requestCards(data);
     root.querySelector("#dash-small").innerHTML = Dashboard.smallCards(data);
-    root.querySelector("#dash-gauge").innerHTML = Dashboard.gaugeCard(data);
     root.querySelector("#dash-source").textContent = say(data.fromAnswers ? DASH.fromAnswers : DASH.fromSaved);
+    root.querySelector("#day-assume").textContent = say(DASH.assume) + (data.scenario.restockEaches > 0
+      ? " " + say(DASH.assumeRestock, { n: count(data.scenario.restockEaches), unit: data.unit, day: data.scenario.restockDay })
+      : "");
+    Dashboard.draw();
+    Dashboard.renderBriefs();
+  }
+
+  /** Draw everything that follows the day on the bar, all from one view. */
+  static draw() {
+    cancelAnimationFrame(Dashboard.frame);
+    Dashboard.frame = 0;
+    const view = Dashboard.view();
+    Dashboard.shown = view;
+    document.querySelector("#dash-stats").innerHTML = Dashboard.statCards(Dashboard.data, view);
+    document.querySelector("#dash-requests").innerHTML = Dashboard.requestCards(Dashboard.data, view);
+    document.querySelector("#dash-gauge").innerHTML = Dashboard.gaugeCard(Dashboard.data, view);
     Dashboard.renderTrend();
     Dashboard.renderRoom();
     Dashboard.renderAlerts();
-    Dashboard.renderBriefs();
   }
 
   /** The summary line, flags and next step on each group under the dashboard. */
@@ -227,32 +271,37 @@ export class Dashboard {
     return example ? COPY["desk.scenarios"][example.headingKey].text : "";
   }
 
-  static statCards(data) {
-    const { scenario, none, withPlan, status, unit } = data;
+  static statCards(data, view) {
+    const { scenario, unit } = data;
     const target = scenario.targetDay;
-    const end = none.series[target].eaches;
-    const peak = peakStock(withPlan.series);
-    const reachStatus = barStatus(withPlan.reachDay, target);
-    const words = { ok: COPY["desk.bars"].statusOk.text, low: COPY["desk.bars"].statusLow.text, critical: COPY["desk.bars"].statusCritical.text };
+    const { day, words } = view;
+    const none = view.none.series.slice(0, target + 1);
+    const plan = view.plan.series.slice(0, target + 1);
+    const start = count(scenario.onHandEaches);
+    const end = none[target].eaches;
+    const peak = peakStock(plan);
+    const runOut = none.findIndex((row) => row.eaches === 0);
     return `
       <article class="tile stat">
-        <div class="tile-top">${icon("box")}${chip(status.status, status.statusText)}</div>
+        <div class="tile-top">${icon("box")}${chip(view.status, view.statusText)}</div>
         <h2 class="tile-label">${say(DASH.onHand)}</h2>
-        <p class="tile-number"><b>${count(scenario.onHandEaches)}</b><span>${esc(unit)}</span></p>
-        <div class="well">${sparkline(none.series, {
-          mark: Math.min(none.daysLeft, target),
+        <p class="tile-number"><b>${count(view.eaches)}</b><span>${esc(unit)}</span></p>
+        <div class="well">${sparkline(none, {
+          day,
+          mark: day > 0 ? day : runOut < 0 ? target : runOut,
           aria: end === 0
-            ? say(DASH.burnAria, { start: count(scenario.onHandEaches), unit, day: none.series.find((row) => row.eaches === 0).day })
-            : say(DASH.burnAriaLasts, { start: count(scenario.onHandEaches), unit, end: count(end), day: target }),
+            ? say(DASH.burnAria, { start, unit, day: runOut })
+            : say(DASH.burnAriaLasts, { start, unit, end: count(end), day: target }),
         })}</div>
       </article>
       <article class="tile stat">
-        <div class="tile-top">${icon("flag")}${chip(reachStatus, words[reachStatus])}</div>
+        <div class="tile-top">${icon("flag")}${chip(view.plan.reachStatus, words[view.plan.reachStatus])}</div>
         <h2 class="tile-label">${say(DASH.planReach)}</h2>
-        <p class="tile-number"><b>${say(DASH.dayNumber, { day: withPlan.reachDay })}</b><span>${say(DASH.ofDay, { day: target })}</span></p>
-        <div class="well">${sparkline(withPlan.series, {
+        <p class="tile-number"><b>${say(DASH.dayNumber, { day: view.plan.reachDay })}</b><span>${say(DASH.ofDay, { day: target })}</span></p>
+        <div class="well">${sparkline(plan, {
+          day,
           mark: peak.day,
-          aria: say(DASH.planAria, { start: count(scenario.onHandEaches), unit, peakDay: peak.day, peak: count(peak.eaches), end: count(withPlan.series[target].eaches), day: target }),
+          aria: say(DASH.planAria, { start, unit, peakDay: peak.day, peak: count(peak.eaches), end: count(plan[target].eaches), day: target }),
         })}</div>
       </article>`;
   }
@@ -265,7 +314,7 @@ export class Dashboard {
     return say(DASH.statusIdle);
   }
 
-  static requestCards(data) {
+  static requestCards(data, view) {
     const passed = data.rows.filter((row) => !row.blocked).sort((a, b) => a.arrivalDays - b.arrivalDays).slice(0, 2);
     if (!passed.length) return `<p class="request-none">${say(DASH.requestsNone)}</p>`;
     return passed.map((row) => {
@@ -273,7 +322,7 @@ export class Dashboard {
       const letter = row.supplierId.toUpperCase();
       return `<article class="request">
         <div class="request-top">
-          <div><p class="request-day">${say(DASH.dayNumber, { day: row.arrivalDays })}</p><p class="request-sub">${say(DASH.arrives)}</p></div>
+          <div><p class="request-day">${say(DASH.dayNumber, { day: view.day + row.arrivalDays })}</p><p class="request-sub">${say(DASH.arrives)}</p></div>
           <button type="button" class="round" data-open-item="${esc(row.itemId)}" aria-label="${esc(say(DASH.itemDetail, { item: row.itemId }))}">${icon("open")}</button>
         </div>
         <p class="request-state">${esc(Dashboard.contactStatus(data, row.supplierId))}</p>
@@ -306,70 +355,100 @@ export class Dashboard {
       </article>`;
   }
 
-  static gaugeCard(data) {
-    const { scenario, none, status } = data;
+  static gaugeCard(data, view) {
+    const { scenario, status } = data;
     const target = scenario.targetDay;
+    const { day, goalDays, coveredDays, percent } = view;
     const words = { critical: say(DASH.gaugeCritical), low: say(DASH.gaugeLow), ok: say(DASH.gaugeOk) };
-    const watch = data.watch.map((group) => `<div class="watch-group">
-        <p class="key key-${group.status}"${status.status === group.status ? ' aria-current="true"' : ""}>${say(DASH.watchGroup, { status: words[group.status], n: group.total })}</p>
+    const watch = view.watch.map((group) => `<div class="watch-group">
+        <p class="key key-${group.status}"${view.status === group.status ? ' aria-current="true"' : ""}>${say(DASH.watchGroup, { status: words[group.status], n: group.total })}</p>
         ${group.items.map((item) => `<button type="button" class="watch-item" data-watch="${esc(item.id)}" data-size="${esc(item.size)}"${item.current ? ' aria-current="true"' : ""} aria-label="${esc(say(DASH.watchAria, { name: item.name, status: words[group.status], value: sayCount(COPY["desk.bars"].daysLeftValue, COPY["desk.bars"].daysLeftValueOne, item.daysLeft) }))}"><span>${esc(item.name)}</span><b>${say(DASH.watchDays, { n: item.daysLeft })}</b></button>`).join("")}
       </div>`).join("");
+    const covered = day === 0 ? say(DASH.gaugeDays, { n: coveredDays, day: target })
+      : day < target ? say(DASH.gaugeDaysAfter, { n: coveredDays, left: goalDays, day: target })
+        : say(DASH.gaugeDaysTarget, { n: view.daysLeft, day: target });
+    // The Why dialog explains today's figures and today's plan, so it is only
+    // offered today. Its place is kept so nothing moves.
+    const why = day === 0 ? status.why : status.why && `<span class="why-off">${status.why.replace('data-why="1"', 'disabled tabindex="-1"')}</span>`;
     return `
       <div class="gauge-main">
-        <div class="gauge-head"><h2 class="tile-title">${say(DASH.gaugeHeading)}</h2>${status.why}</div>
-        <div role="img" aria-label="${esc(say(DASH.gaugeAria, { percent: none.percent, status: status.statusText }))}">
-          ${gauge(gaugeSegments(scenario.onHandEaches / scenario.dailyUseEaches, target, GAUGE_SEGMENTS), none.percent, status.status)}
+        <div class="gauge-head"><h2 class="tile-title">${say(DASH.gaugeHeading)}</h2>${why}</div>
+        <div role="img" aria-label="${esc(say(day === 0 ? DASH.gaugeAria : DASH.gaugeAriaAfter, { percent, status: view.statusText }))}">
+          ${gauge(gaugeSegments(view.eaches / scenario.dailyUseEaches, goalDays, GAUGE_SEGMENTS), percent, view.status)}
         </div>
-        <p class="gauge-days">${say(DASH.gaugeDays, { n: none.coveredDays, day: target })}</p>
+        <p class="gauge-days">${covered}</p>
       </div>
       <section class="watch" aria-label="${say(DASH.watchHeading)}"><h2 class="tile-title">${say(DASH.watchHeading)}</h2>${watch}</section>`;
   }
 
   // ---------- Trend card ----------
 
-  static trendFigures() {
-    const { data, mode } = Dashboard;
-    return mode === "none" ? data.none : mode === "transfer" ? data.withTransfer : data.withPlan;
-  }
-
   static renderTrend() {
-    const { data, mode, table } = Dashboard;
+    const { data, mode, table, shown: view } = Dashboard;
     const root = document.querySelector("#dash-trend");
-    const figures = Dashboard.trendFigures();
-    const { series } = figures;
-    const { targetDay: target, restockDay } = data.scenario;
-    const top = Math.max(...series.map((row) => row.eaches), 1);
+    const path = view[mode];
+    const { series } = path;
+    const { day, targetDay: target } = view;
+    const { restockDay } = data.scenario;
+    const order = mode === "plan" ? data.deliveries : mode === "transfer" ? data.transfer : [];
+    const top = trendTop({ scenario: data.scenario, order });
+    const onHandDay = Math.floor(data.scenario.onHandEaches / data.scenario.dailyUseEaches);
     // The most useful marks first. A mark too close to a kept one is left
-    // out. Its value is still in the bar's readout and the table.
-    const wanted = [[target, DASH.markTarget]];
-    if (figures.reachDay < target) wanted.push([figures.reachDay, DASH.markOut]);
-    else wanted.push([figures.daysLeft, DASH.markOnHand]);
-    wanted.push([restockDay, DASH.markRestock]);
-    const room = Math.max(3, Math.ceil(target * 0.16));
+    // out. Its value is still in the words, the readout and the table.
+    const wanted = [[restockDay, DASH.markRestock], [target, DASH.markTarget]];
+    if (path.reachDay < target) wanted.push([path.reachDay, DASH.markOut]);
+    else wanted.push([onHandDay, DASH.markOnHand]);
     const marks = [];
-    for (const [day, entry] of wanted) {
-      if (day >= 0 && day <= target && marks.every((mark) => Math.abs(mark.day - day) >= room)) marks.push({ day, entry });
+    for (const [markDay, entry] of wanted) {
+      // Restock and target may sit close: their words are pushed apart. A
+      // third mark needs a quarter of the axis to itself.
+      const room = entry === DASH.markRestock || entry === DASH.markTarget ? 3 : Math.ceil(series.length * 0.22);
+      if (markDay >= 0 && markDay <= view.lastDay && marks.every((mark) => Math.abs(mark.day - markDay) >= room)) marks.push({ day: markDay, entry });
     }
+    marks.sort((a, b) => a.day - b.day);
     const options = [["plan", DASH.trendPlan], ["none", DASH.trendNone], ["transfer", DASH.trendTransfer]]
       .map(([id, entry]) => `<option value="${id}"${id === mode ? " selected" : ""}>${say(entry)}</option>`).join("");
-    const at = (day) => ((day + 0.5) / series.length) * 100;
+    const at = (row) => ((row + 0.5) / series.length) * 100;
+    const height = (eaches) => 100 - (eaches / top) * 100;
+    const line = (rows) => "M" + rows.map((row) => `${Math.round(at(row.day) * 100) / 100} ${Math.round(height(row.eaches) * 100) / 100}`).join("L");
+    // The same order placed today, to compare with.
+    const ordered = order.length > 0;
+    const today = !ordered || day === 0 ? null : dayView({ scenario: data.scenario, plan: data.deliveries, transfer: data.transfer, day: 0 })[mode].series;
+    const key = (kind, text) => `<span class="key-line${text ? "" : " is-off"}"><svg viewBox="0 0 18 6" aria-hidden="true"><path class="line-${kind}" d="M1 3H17"/></svg>${text}</span>`;
+    const legend = [
+      key("past", say(DASH.legendBefore)),
+      key("next", ordered ? say(mode === "plan" ? DASH.legendOrder : DASH.legendTransfer, { day }) : say(DASH.legendNone)),
+      key("today", ordered ? say(mode === "plan" ? DASH.legendOrderToday : DASH.legendTransferToday) : ""),
+    ].join("");
     const unitTitle = data.unit.charAt(0).toUpperCase() + data.unit.slice(1);
     const body = table
-      ? `<div class="trend-table" tabindex="0" role="region" aria-label="${say(DASH.trendHeading)}"><table><thead><tr><th scope="col">${say(DASH.colDay)}</th><th scope="col">${say(DASH.colStock)}</th></tr></thead><tbody>${series.map((row) => `<tr><td>${row.day}</td><td>${count(row.eaches)}</td></tr>`).join("")}</tbody></table></div>`
+      ? `<div class="trend-table" tabindex="0" role="region" aria-label="${say(DASH.trendHeading)}"><table><thead><tr><th scope="col">${say(DASH.colDay)}</th><th scope="col">${say(DASH.colStock)}</th></tr></thead><tbody>${series.map((row) => `<tr${row.day === day ? ' class="is-order"' : ""}><td>${row.day === day && ordered ? say(DASH.orderRow, { day }) : row.day}</td><td>${count(row.eaches)}</td></tr>`).join("")}</tbody></table></div>`
       : `<div class="bars" id="trend-bars" tabindex="0" role="group" aria-label="${esc(say(DASH.trendSub, { unit: unitTitle }))}">
-          <div class="bars-plot">${series.map((row) => `<span class="bar${row.received.length ? " bar-in" : ""}" data-day="${row.day}"><i style="height:${Math.round((row.eaches / top) * 1000) / 10}%"></i></span>`).join("")}</div>
-          ${marks.map(({ day, entry }) => `<span class="mark mark-${entry === DASH.markTarget ? "target" : entry === DASH.markRestock ? "restock" : "out"}" style="left:${at(day)}%"><i></i><b>${say(DASH.dayNumber, { day })}</b><small>${say(entry)}</small></span>`).join("")}
+          <div class="trend-legend">${legend}</div>
+          <div class="bars-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            ${marks.filter((mark) => mark.entry !== DASH.markOut && mark.entry !== DASH.markOnHand).map((mark) => `<path class="line-mark" d="M${at(mark.day)} 0V100"/>`).join("")}
+            ${today ? `<path class="line-today" d="${line(today)}"/>` : ""}
+            <path class="line-next" d="${line(series.slice(day))}"/>
+            ${day > 0 ? `<path class="line-past" d="${line(series.slice(0, day + 1))}"/>` : ""}
+          </svg><i class="here" style="left:${at(day)}%;top:${height(series[day].eaches)}%"></i><i class="read" hidden></i></div>
+          ${marks.map(({ day: markDay, entry }) => `<span class="mark mark-${entry === DASH.markTarget ? "target" : entry === DASH.markRestock ? "restock" : "out"}" style="left:${at(markDay)}%"><i></i><b>${say(DASH.dayNumber, { day: markDay })}</b><small>${say(entry)}</small></span>`).join("")}
           <output class="bars-tip" hidden></output>
         </div>`;
+    const added = path.gapDays === 0 && path.daysAdded > 0 ? `<span>${sayCount(DASH.trendAdded, DASH.trendAddedOne, path.daysAdded)}</span>` : "";
+    const [out, lasts] = outcomeWords(path);
     root.innerHTML = `
       <div class="trend-head">
         <div><h2 class="tile-title">${say(DASH.trendHeading)}</h2><p class="tile-sub">${esc(say(DASH.trendSub, { unit: unitTitle }))}</p></div>
         <span class="pick"><select id="trend-mode" aria-label="${say(DASH.trendMode)}">${options}</select>${icon("chevron")}</span>
       </div>
-      <div class="trend-figure"><p class="trend-number"><b>${figures.reachDay}</b>${figures.daysAdded > 0 ? `<span>${sayCount(DASH.trendAdded, DASH.trendAddedOne, figures.daysAdded)}</span>` : ""}</p>
+      <div class="trend-figure"><p class="trend-number"><b>${path.reachDay}</b>${added}</p>
+        <p class="trend-outcome"><span>${esc(out)}</span><span>${esc(lasts)}</span></p>
         <button type="button" class="text-button" id="trend-table-toggle" aria-pressed="${table}">${say(table ? DASH.trendChart : DASH.trendTable)}</button></div>
-      <p class="tile-sub trend-unit">${say(figures.reachDay === 1 ? DASH.trendDaysOne : DASH.trendDays)}</p>
       ${body}`;
+    const list = root.querySelector(".trend-table");
+    // The table opens at the selected day.
+    const picked = list?.querySelector(".is-order");
+    if (picked) list.scrollTop = Math.max(0, picked.offsetTop - 2 * picked.offsetHeight);
     root.querySelector("#trend-mode").addEventListener("change", (event) => {
       Dashboard.mode = event.target.value;
       Dashboard.renderTrend();
@@ -386,14 +465,14 @@ export class Dashboard {
   static bindBars(chart, series) {
     if (!chart) return;
     const tip = chart.querySelector(".bars-tip");
-    const bars = [...chart.querySelectorAll(".bar")];
+    const read = chart.querySelector(".read");
     let shown = -1;
     const show = (day) => {
-      bars[shown]?.classList.remove("is-read");
       shown = day;
       tip.hidden = day < 0;
+      read.hidden = day < 0;
       if (day < 0) return;
-      bars[day].classList.add("is-read");
+      read.style.left = ((day + 0.5) / series.length) * 100 + "%";
       const row = series[day];
       const strong = document.createElement("b");
       strong.textContent = say(DASH.trendValue, { n: count(row.eaches), unit: Dashboard.data.unit });
@@ -428,16 +507,13 @@ export class Dashboard {
   // ---------- Supply room and day dial ----------
 
   static renderRoom() {
-    const { data, day } = Dashboard;
-    const stock = data.withPlan.series[day].eaches;
+    const { data, shown: view } = Dashboard;
+    const stock = view.eaches;
     const handCases = casesForEaches(stock, data.eachesPerCase);
     const passed = data.rows.filter((row) => !row.blocked).sort((a, b) => a.arrivalDays - b.arrivalDays).slice(0, 2);
     const blocked = data.rows.filter((row) => row.blocked);
-    const pallets = passed.map((row) => {
-      const line = data.deliveries.find((item) => item.label === row.itemId);
-      const received = Boolean(line) && day >= line.arrivalDays + 1;
-      return { itemId: row.itemId, received, cases: row.casesAvailable - (received ? line.cases : 0) };
-    });
+    // Nothing is ordered before the selected day, so nothing has come in yet.
+    const pallets = passed.map((row) => ({ itemId: row.itemId, cases: row.casesAvailable }));
     const transferCases = data.site ? data.site.cases : 0;
     const title = say(DASH.roomTitle, {
       hand: cases(handCases),
@@ -462,8 +538,7 @@ export class Dashboard {
     if (data.site) pin(project(0, 3.9, 4.85, 0.75), "left", say(DASH.pinTransfer, { cases: cases(transferCases) }), 'data-jump="#screen-internal"');
     const spots = [[project(1, 5.6, 2.6, 0.95), "right"], [project(1, 3.2, 4.85, 0.6), "left"]];
     pallets.forEach((row, index) => {
-      const received = row.received && row.cases === 0;
-      pin(spots[index][0], spots[index][1], say(received ? DASH.pinReceived : DASH.pinItem, { item: row.itemId, cases: cases(row.cases) }), `data-open-item="${esc(row.itemId)}"`);
+      pin(spots[index][0], spots[index][1], say(DASH.pinItem, { item: row.itemId, cases: cases(row.cases) }), `data-open-item="${esc(row.itemId)}"`);
     });
     if (blocked.length) {
       const text = blocked.length === 1
@@ -477,14 +552,15 @@ export class Dashboard {
   }
 
   static renderDial(stock) {
-    const { data, day } = Dashboard;
+    const { data, shown: view, mode } = Dashboard;
+    const { day } = view;
     const target = data.scenario.targetDay;
     const input = document.querySelector("#day-range");
     input.max = String(target);
     input.value = String(day);
     const words = day === 0 ? say(DASH.dialToday) : say(DASH.dialDay, { day });
-    const stockText = say(DASH.dialStock, { n: count(stock), unit: data.unit }) + (day > 0 && data.deliveries.length ? " " + say(DASH.dialWithPlan) : "");
-    input.setAttribute("aria-valuetext", words + ". " + stockText);
+    const stockText = say(day > 0 && data.deliveries.length ? DASH.dialOrder : DASH.dialStock, { n: count(stock), unit: data.unit, day });
+    input.setAttribute("aria-valuetext", [words + ". " + stockText + ".", ...outcomeWords(view[mode])].join(" "));
     document.querySelector("#day-label").textContent = words;
     document.querySelector("#day-stock").textContent = stockText;
     // Six ticks for each day, on a shallow arc. Whole days are longer.
@@ -507,32 +583,46 @@ export class Dashboard {
     document.querySelector("#day-later").disabled = day === target;
   }
 
+  // The bar can move many times in one frame. The page is drawn once.
   static setDay(day) {
     Dashboard.day = Math.min(Dashboard.data.scenario.targetDay, Math.max(0, day));
-    Dashboard.renderRoom();
+    if (!Dashboard.frame) Dashboard.frame = requestAnimationFrame(Dashboard.draw);
   }
 
   // ---------- Alerts and search ----------
 
   static alerts() {
-    const { scenario, none, withPlan, spec, status, plan } = Dashboard.data;
+    const { scenario, withPlan, spec, plan } = Dashboard.data;
+    const view = Dashboard.shown;
+    const { day } = view;
     const bars = COPY["desk.bars"];
     const list = [];
-    if (status.status !== "ok") {
-      const value = sayCount(bars.daysLeftValue, bars.daysLeftValueOne, none.daysLeft);
-      list.push({ title: say(DASH.alertDays, { status: status.statusText, value }), body: say(bars.valueVsTarget, { value, day: scenario.targetDay }).replace(value + ". ", ""), to: "#screen-shortage" });
+    if (view.status !== "ok") {
+      const value = sayCount(bars.daysLeftValue, bars.daysLeftValueOne, view.daysLeft);
+      list.push({ title: say(DASH.alertDays, { status: view.statusText, value }), body: say(bars.valueVsTarget, { value, day: scenario.targetDay }).replace(value + ". ", ""), to: "#screen-shortage" });
     }
-    if (none.daysBeforeRestock > 0) {
-      list.push({
-        title: sayCount(DASH.alertRestock, DASH.alertRestockOne, none.daysBeforeRestock),
-        body: say(DASH.alertRestockBody, { left: none.daysLeft, restock: scenario.restockDay }),
+    const early = scenario.restockDay - day - view.daysLeft;
+    if (day <= scenario.restockDay && early > 0) {
+      list.push(view.outAfter === null ? {
+        title: sayCount(DASH.alertRestock, DASH.alertRestockOne, early),
+        body: say(DASH.alertRestockBody, { left: day + view.daysLeft, restock: scenario.restockDay }),
+        to: "#screen-shortage",
+      } : {
+        title: say(DASH.alertOut, { restock: scenario.restockDay }),
+        body: say(DASH.alertOutBody, { left: view.outAfter }),
         to: "#screen-shortage",
       });
     }
-    if (plan.message) {
+    if (day === 0 && plan.message) {
       list.push({
         title: sayCount(DASH.alertShort, DASH.alertShortOne, withPlan.shortDays),
         body: say(DASH.alertShortBody, { reach: withPlan.reachDay, day: scenario.targetDay }),
+        to: "#screen-plan",
+      });
+    } else if (day > 0 && Dashboard.data.deliveries.length && view.plan.outDays > 0) {
+      list.push({
+        title: sayCount(DASH.alertOrderShort, DASH.alertOrderShortOne, view.plan.outDays, { day }),
+        body: dayRuns(view.plan.out) + ".",
         to: "#screen-plan",
       });
     }

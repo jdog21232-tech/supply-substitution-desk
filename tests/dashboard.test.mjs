@@ -9,7 +9,9 @@ import {
   casesForEaches,
   coverageFigures,
   coveragePercent,
+  dayView,
   gaugeSegments,
+  itemOnDay,
   peakStock,
   searchEntries,
   specCounts,
@@ -177,4 +179,74 @@ test("the status list shows at most two items each, keeps its order, and always 
   assert.deepEqual(ids(rows), [["critical", 3, ["gloves", "saline"]], ["low", 1, ["masks"]], ["ok", 1, ["iv"]]]);
   assert.deepEqual(ids(rows.map((row) => ({ ...row, current: row.id === "wound" })))[0], ["critical", 3, ["gloves", "wound"]]);
   assert.deepEqual(ids([])[0], ["critical", 0, []]);
+});
+
+// ---------- The selected day ----------
+// The same order, placed on the selected day: A-101 arrives 2 days later and
+// C-101 3 days later. The restock of 14,000 comes on day 12 (usable day 13).
+
+const ORDER = [A101, C101];
+const BEFORE_RESTOCK = { onHandEaches: 4000, dailyUseEaches: 1000, restockDay: 12, targetDay: 15 };
+const RESTOCKED = { ...BEFORE_RESTOCK, restockEaches: 14000 };
+const at = (scenario, day) => dayView({ scenario, plan: ORDER, transfer: [], day });
+const summary = (view) => [view.plan.outDays, view.plan.out, view.plan.reachDay, view.plan.reachStatus];
+
+test("selected day: order today or tomorrow leaves no empty day", () => {
+  for (const scenario of [BEFORE_RESTOCK, RESTOCKED]) {
+    assert.deepEqual(summary(at(scenario, 0)), [0, [], 15, "ok"]);
+    assert.deepEqual(summary(at(scenario, 1)), [0, [], 15, "ok"]);
+  }
+});
+
+test("selected day: ordering on day 2 or day 8, by hand", () => {
+  for (const scenario of [BEFORE_RESTOCK, RESTOCKED]) {
+    // Day 2: A-101 is usable after day 5, so day 5 is empty. 5 + 5 + 6 = 16.
+    assert.deepEqual(summary(at(scenario, 2)), [1, [[5, 5]], 16, "critical"]);
+    // Day 8: usable after day 11, so days 5 to 11 are empty. 11 + 5 + 6 = 22.
+    assert.deepEqual(summary(at(scenario, 8)), [7, [[5, 11]], 22, "critical"]);
+  }
+  assert.deepEqual(
+    eaches(at(BEFORE_RESTOCK, 8).plan.series).slice(0, 16),
+    [4000, 3000, 2000, 1000, 0, 0, 0, 0, 0, 0, 0, 5000, 10000, 9000, 8000, 7000],
+  );
+  // With the restock: 10,000 - 1,000 + 14,000 = 23,000 after day 13.
+  assert.deepEqual(eaches(at(RESTOCKED, 8).plan.series).slice(12, 16), [10000, 23000, 22000, 21000]);
+});
+
+test("selected day: stock, days left, gauge and status come from one view", () => {
+  const today = at(RESTOCKED, 0);
+  assert.deepEqual([today.eaches, today.daysLeft, today.goalDays, today.percent, today.status], [4000, 4, 15, 27, "critical"]);
+  const eighth = at(RESTOCKED, 8);
+  assert.deepEqual([eighth.eaches, eighth.daysLeft, eighth.goalDays, eighth.percent, eighth.status, eighth.outAfter], [0, 0, 7, 0, "critical", 4]);
+  // Target day: the restock is usable after day 13, so 14,000 then, and
+  // 12,000 after day 15. 1 day is counted as still to go.
+  const last = at(RESTOCKED, 15);
+  assert.deepEqual([last.eaches, last.daysLeft, last.goalDays, last.percent, last.status], [12000, 12, 1, 100, "ok"]);
+  // With no order at all: days 5 to 13 are empty until the restock is usable.
+  assert.deepEqual([today.none.outDays, today.none.out, today.none.reachDay], [9, [[5, 13]], 4]);
+  // Axis: target 15 + slowest arrival 3 + 2.
+  assert.equal(today.lastDay, 20);
+});
+
+test("selected day: reading a day changes nothing it was given", () => {
+  const scenario = Object.freeze({ ...RESTOCKED });
+  const order = Object.freeze(ORDER.map((row) => Object.freeze({ ...row })));
+  for (let day = 0; day <= 15; day += 1) dayView({ scenario, plan: order, transfer: order, day });
+  assert.deepEqual(order.map((row) => row.arrivalDays), [2, 3]);
+});
+
+test("selected day: another item only uses stock and takes its restock", () => {
+  // Masks: 4,000 at 500 a day, target 15. Day 5: 1,500 = 3 days, Critical.
+  // Restock 7,000 on day 12: after day 13, 0 + 7,000 = 14 days, 2 to go, OK.
+  const scenario = { onHandEaches: 4000, dailyUseEaches: 500, restockDay: 12, restockEaches: 7000 };
+  assert.deepEqual(itemOnDay({ scenario, targetDay: 15, day: 5 }), { eaches: 1500, daysLeft: 3, goalDays: 10, status: "critical" });
+  assert.deepEqual(itemOnDay({ scenario, targetDay: 15, day: 13 }), { eaches: 7000, daysLeft: 14, goalDays: 2, status: "ok" });
+});
+
+test("selected day: a fixed row count keeps the sample list the same height", () => {
+  const item = (id, status, current = false) => ({ id, status, current });
+  const shown = (items) => watchGroups(items, 2, 4).map((group) => group.items.map((row) => row.id).join(""));
+  assert.deepEqual(shown([item("a", "critical"), item("b", "critical"), item("c", "critical"), item("d", "low"), item("e", "ok")]), ["ab", "d", "e"]);
+  assert.deepEqual(shown([item("a", "critical"), item("b", "critical"), item("c", "critical"), item("d", "critical"), item("e", "ok")]), ["abc", "", "e"]);
+  assert.deepEqual(shown([item("a", "ok"), item("b", "ok"), item("c", "ok"), item("d", "ok"), item("e", "ok", true)]), ["", "", "abce"]);
 });

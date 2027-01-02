@@ -19,6 +19,7 @@ import { inHouseCover, transferArrivalDays } from "./shared/inhouse.mjs";
 import { productDetail, supplierRows } from "./shared/supply-detail.mjs";
 import { planCostDelta } from "./shared/plan-cost.mjs";
 import { Dashboard } from "./dashboard.js";
+import { itemOnDay } from "./shared/dashboard.mjs";
 
 function escapeHtml(text) {
   return String(text)
@@ -46,6 +47,7 @@ const PRESETS = {
     boxesPerCase: 10,
     onHandEaches: 4000,
     dailyUseEaches: 1000,
+    restockEaches: 14000,
     daysLeft: 4,
     restockDay: 12,
     safetyMarginDays: 3,
@@ -69,6 +71,7 @@ const PRESETS = {
     boxesPerCase: 10,
     onHandEaches: 2000,
     dailyUseEaches: 500,
+    restockEaches: 7000,
     daysLeft: 4,
     restockDay: 10,
     safetyMarginDays: 3,
@@ -282,22 +285,26 @@ export class DeskScreens {
     return { status, statusText, why: whyButton(status, whyLabel, detail) };
   }
 
-  /** Each sample item with its days left and status. The current item uses the edited numbers. */
-  static watchItems() {
+  /**
+   * Each sample item with its days left and status on a day. The current item
+   * uses the edited numbers. No order is counted for any of them: by a day,
+   * each one has only used its stock and taken its own regular restock.
+   */
+  static watchItems(day = 0) {
     return (DeskScreens.examples || []).map((example) => {
       const gloves = example.id === "gloves";
       const current = example.id === (DeskScreens.scenarioId || "gloves");
       const size = gloves && current && DeskScreens.size === "L" ? "L" : "M";
       const row = current ? DeskScreens.session.scenario : gloves ? PRESETS.M : example;
-      const value = row.onHandEaches / row.dailyUseEaches;
+      const { daysLeft, status } = itemOnDay({ scenario: row, targetDay: row.restockDay + row.safetyMarginDays, day });
       const name = gloves ? COPY["desk.block"][size === "L" ? "headingL" : "heading"] : COPY["desk.scenarios"][example.headingKey];
       return {
         id: example.id,
         size,
         name: copyText(name),
         current,
-        daysLeft: Math.floor(value),
-        status: barStatus(value, row.restockDay + row.safetyMarginDays, { daysLeft: true }),
+        daysLeft,
+        status,
       };
     });
   }
@@ -346,6 +353,7 @@ export class DeskScreens {
     session.scenario = {
       onHandEaches: example.onHandEaches,
       dailyUseEaches: example.dailyUseEaches,
+      restockEaches: example.restockEaches,
       restockDay: example.restockDay,
       safetyMarginDays: example.safetyMarginDays,
       targetDay: example.restockDay + example.safetyMarginDays,
@@ -402,6 +410,7 @@ export class DeskScreens {
     session.scenario = {
       onHandEaches: preset.onHandEaches,
       dailyUseEaches: preset.dailyUseEaches,
+      restockEaches: preset.restockEaches,
       restockDay: preset.restockDay,
       safetyMarginDays: preset.safetyMarginDays,
       targetDay: preset.restockDay + preset.safetyMarginDays,
