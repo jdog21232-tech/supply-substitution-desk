@@ -1,8 +1,8 @@
-;(globalThis.deskBuilds ??= new Map()).set("shared/request.mjs", "a69bef946a27");
+;(globalThis.deskBuilds ??= new Map()).set("shared/request.mjs", "949949f71eee");
 // Builds the supplier request text from the clinical fields of the item's category.
 // Nobody types this text and the AI does not write it.
 
-import { CATEGORY_FIELDS, fieldsFor, requestValueAllowed, requestValuesFor } from "./spec-fields.mjs?v=a69bef946a27";
+import { CATEGORY_FIELDS, fieldsFor, requestValueAllowed, requestValuesFor } from "./spec-fields.mjs?v=949949f71eee";
 
 const REQUEST_WORDS = {
   category: {

@@ -11,6 +11,7 @@ import { QuoteStore } from "./quotes.js";
 import { wrapRegistry } from "./registry.js";
 import { SiteActions } from "./site-actions.js";
 import { DeskScreens } from "./screens.js";
+import { mountChat } from "./chat.js";
 
 function copyText(entry) {
   return entry && entry.text ? entry.text : "";
@@ -80,9 +81,7 @@ export class AssistantMount {
       // says where to add a key.
       document.querySelector("#agent-app .ns-settings")?.removeAttribute("open");
       const needsKey = AssistantMount.needsKey(booted.engine);
-      status.textContent = needsKey
-        ? copyText(common.assistantNeedsKey)
-        : copyText(common.assistantConnected);
+      mountChat({ needsKey });
       if (!needsKey) {
         AssistantMount.greet();
       }

@@ -1,4 +1,4 @@
-;(globalThis.deskBuilds ??= new Map()).set("shared/copy.mjs", "a69bef946a27");
+;(globalThis.deskBuilds ??= new Map()).set("shared/copy.mjs", "949949f71eee");
 // Site copy for the Hospital Supply Substitution Desk and the three sample supplier sites.
 // T05: labels, reasons, card text, status lines, buttons, empty and error states.
 // Pure ES module with no imports. Every entry is { screen, text }.
@@ -686,6 +686,29 @@ export const COPY = deepFreeze({
     sampleQuestion1: e("desk.assistant", "Ask the sample suppliers for exam glove quotes."),
     loading: e("desk.assistant", "Connecting the assistant. If this message stays, the assistant could not load. You can still use the page directly."),
     optionalNote: e("desk.assistant", "Optional. The desk, walkthrough and plan all work without a key. Add your own AI provider key only if you want to chat with the desk."),
+  },
+
+  // ---------- Assistant section ----------
+  "desk.chat": {
+    welcome: e("desk.chat", "How can I help with hospital supply substitutions today?"),
+    openSettings: e("desk.chat", "Open AI settings"),
+    settingsGear: e("desk.chat", "AI model settings"),
+    keyNeeded: e("desk.chat", "Key needed"),
+    keyAdded: e("desk.chat", "Key added"),
+    keyConnected: e("desk.chat", "Connected"),
+    keyProblem: e("desk.chat", "Provider error"),
+    agents: e("desk.chat", "Agents set up on this page: {n}"),
+    deskName: e("desk.chat", "Hospital Supply Desk"),
+    startNoKey: e("desk.chat", "To start, connect an AI provider in AI settings: Otari, OpenRouter or your own API key."),
+    startReady: e("desk.chat", "Type a request, or pick a suggestion below."),
+    promptsLabel: e("desk.chat", "Suggested requests"),
+    promptQuotes: e("desk.chat", "Ask Suppliers A, B and C for quotes for this item: {item}."),
+    promptCompare: e("desk.chat", "Compare price and listed specs of the sample options for this item: {item}."),
+    promptWhy: e("desk.chat", "Explain why each option passed or was blocked for this item: {item}."),
+    itemFallback: e("desk.chat", "the picked item"),
+    inputLabel: e("desk.chat", "Message to the desk assistant"),
+    inputPlaceholder: e("desk.chat", "Type a request\u2026"),
+    more: e("desk.chat", "How it works, new chat, developer view"),
   },
 
   // ---------- No-key walkthrough ----------

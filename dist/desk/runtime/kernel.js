@@ -9,11 +9,11 @@
 // `nsxc` would generate from neuro_san/kernel/. It is hand-written here so the demo
 // runs today; behavioral parity tests (see nsxc/) pin it to the Python source.
 
-import { deepMerge, isPlainObject } from "./hocon.js?v=a69bef946a27";
-import { normalizeModelName } from "./model.js?v=a69bef946a27";
+import { deepMerge, isPlainObject } from "./hocon.js?v=949949f71eee";
+import { normalizeModelName } from "./model.js?v=949949f71eee";
 // Cross-compiled from neuro_san/kernel by nsxc (regenerated every build, drift-gated).
-import { find_front_man, classify_tool } from "./generated/graph.gen.mjs?v=a69bef946a27";
-import { validate_network } from "./generated/validation.gen.mjs?v=a69bef946a27";
+import { find_front_man, classify_tool } from "./generated/graph.gen.mjs?v=949949f71eee";
+import { validate_network } from "./generated/validation.gen.mjs?v=949949f71eee";
 
 // --- ChatMessage envelope (mirrors neuro_san/api/grpc/chat.proto) ------------
 

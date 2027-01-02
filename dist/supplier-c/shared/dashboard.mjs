@@ -2,9 +2,9 @@
 // Every number the dashboard draws that is not already a plan, quote or
 // scenario value is worked out here, so the tests can assert it exactly.
 
-import { barStatus } from "./bars.mjs?v=a69bef946a27";
-import { coverSupply, coverageSpans } from "./coverage.mjs?v=a69bef946a27";
-import { requireWholeCount } from "./units.mjs?v=a69bef946a27";
+import { barStatus } from "./bars.mjs?v=949949f71eee";
+import { coverSupply, coverageSpans } from "./coverage.mjs?v=949949f71eee";
+import { requireWholeCount } from "./units.mjs?v=949949f71eee";
 
 /**
  * Stock left after each day, from day 0 (now) to the last day.
