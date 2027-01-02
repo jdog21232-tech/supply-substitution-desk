@@ -162,20 +162,19 @@ export function searchEntries(entries, query) {
  * move when another item is picked. A current item past the cut takes the last
  * place. total is the full count.
  *
- * With rows set, that many items are shown in all (or every item, when there
- * are fewer), so the list keeps its height when statuses change: one from each
- * status first, then second ones from Critical down, then any that are left.
+ * With rows set, at most that many items are shown in all: one from each
+ * status first, then second ones from Critical down.
  *
  * :param items: [{ id, status, daysLeft, current }, ...].
- * :param most: Most items to show per status when rows is 0.
- * :param rows: Items to show in all, or 0 for no fixed count.
+ * :param most: Most items to show per status.
+ * :param rows: Most items to show in all, or 0 for no limit.
  * :return: [{ status, total, items }] for critical, low and ok.
  */
 export function watchGroups(items, most = 2, rows = 0) {
   const found = ["critical", "low", "ok"].map((status) => items.filter((item) => item.status === status));
   const take = found.map((list) => (rows ? 0 : Math.min(most, list.length)));
   let left = rows ? Math.min(rows, items.length) : 0;
-  for (let limit = 1; left > 0; limit += 1) {
+  for (let limit = 1; limit <= most; limit += 1) {
     found.forEach((list, index) => {
       if (left > 0 && take[index] === limit - 1 && list.length >= limit) {
         take[index] += 1;

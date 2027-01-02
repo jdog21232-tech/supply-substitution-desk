@@ -350,7 +350,7 @@ button:disabled { cursor: not-allowed; }
 .watch { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-left: 12px; border-left: 1px solid var(--line); } .watch > h2 { margin: 6px 0 4px; align-self: flex-start; }
 .watch .key { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .watch-item { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: 100%; min-height: 26px; min-width: 0; padding: 1px 5px 1px 7px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: 500 12.5px/1.3 var(--text); letter-spacing: -0.01em; text-align: left; }
-.watch-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .watch-item b { font: 700 13px/1.3 var(--head); }
+.watch-blank { visibility: hidden; } .watch-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .watch-item b { font: 700 13px/1.3 var(--head); }
 .watch-item:hover:not(:disabled) { background: var(--well); color: var(--click-text); } .watch-item[aria-current] { background: var(--well); font-weight: 650; letter-spacing: -0.025em; }
 .trend { margin-top: 14px; padding: 18px; }
 .trend-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }

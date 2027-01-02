@@ -243,10 +243,10 @@ test("selected day: another item only uses stock and takes its restock", () => {
   assert.deepEqual(itemOnDay({ scenario, targetDay: 15, day: 13 }), { eaches: 7000, daysLeft: 14, goalDays: 2, status: "ok" });
 });
 
-test("selected day: a fixed row count keeps the sample list the same height", () => {
+test("selected day: the sample list never shows more than two items for a status, or four in all", () => {
   const item = (id, status, current = false) => ({ id, status, current });
   const shown = (items) => watchGroups(items, 2, 4).map((group) => group.items.map((row) => row.id).join(""));
   assert.deepEqual(shown([item("a", "critical"), item("b", "critical"), item("c", "critical"), item("d", "low"), item("e", "ok")]), ["ab", "d", "e"]);
-  assert.deepEqual(shown([item("a", "critical"), item("b", "critical"), item("c", "critical"), item("d", "critical"), item("e", "ok")]), ["abc", "", "e"]);
-  assert.deepEqual(shown([item("a", "ok"), item("b", "ok"), item("c", "ok"), item("d", "ok"), item("e", "ok", true)]), ["", "", "abce"]);
+  assert.deepEqual(shown([item("a", "critical"), item("b", "critical"), item("c", "critical"), item("d", "critical"), item("e", "ok")]), ["ab", "", "e"]);
+  assert.deepEqual(shown([item("a", "ok"), item("b", "ok"), item("c", "ok"), item("d", "ok"), item("e", "ok", true)]), ["", "", "ae"]);
 });

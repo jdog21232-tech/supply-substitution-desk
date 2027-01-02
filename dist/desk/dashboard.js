@@ -17,6 +17,8 @@ import { SCENE, project, sceneSvg } from "./scene.js";
 
 const DASH = COPY["desk.dash"];
 const GAUGE_SEGMENTS = 27;
+// Rows the sample list shows. Unused rows stay blank, so its height holds.
+const WATCH_ROWS = 4;
 const LETTERS = ["a", "b", "c"];
 
 function say(entry, values = {}) {
@@ -186,7 +188,7 @@ export class Dashboard {
       ...at,
       words,
       statusText: words[at.status],
-      watch: watchGroups(desk.watchItems(day), 2, 4),
+      watch: watchGroups(desk.watchItems(day), 2, WATCH_ROWS),
     };
   }
 
@@ -360,9 +362,10 @@ export class Dashboard {
     const target = scenario.targetDay;
     const { day, goalDays, coveredDays, percent } = view;
     const words = { critical: say(DASH.gaugeCritical), low: say(DASH.gaugeLow), ok: say(DASH.gaugeOk) };
-    const watch = view.watch.map((group) => `<div class="watch-group">
+    const blanks = Math.max(0, WATCH_ROWS - view.watch.reduce((sum, group) => sum + group.items.length, 0));
+    const watch = view.watch.map((group, index) => `<div class="watch-group">
         <p class="key key-${group.status}"${view.status === group.status ? ' aria-current="true"' : ""}>${say(DASH.watchGroup, { status: words[group.status], n: group.total })}</p>
-        ${group.items.map((item) => `<button type="button" class="watch-item" data-watch="${esc(item.id)}" data-size="${esc(item.size)}"${item.current ? ' aria-current="true"' : ""} aria-label="${esc(say(DASH.watchAria, { name: item.name, status: words[group.status], value: sayCount(COPY["desk.bars"].daysLeftValue, COPY["desk.bars"].daysLeftValueOne, item.daysLeft) }))}"><span>${esc(item.name)}</span><b>${say(DASH.watchDays, { n: item.daysLeft })}</b></button>`).join("")}
+        ${group.items.map((item) => `<button type="button" class="watch-item" data-watch="${esc(item.id)}" data-size="${esc(item.size)}"${item.current ? ' aria-current="true"' : ""} aria-label="${esc(say(DASH.watchAria, { name: item.name, status: words[group.status], value: sayCount(COPY["desk.bars"].daysLeftValue, COPY["desk.bars"].daysLeftValueOne, item.daysLeft) }))}"><span>${esc(item.name)}</span><b>${say(DASH.watchDays, { n: item.daysLeft })}</b></button>`).join("")}${index === view.watch.length - 1 ? `<div class="watch-item watch-blank" aria-hidden="true"></div>`.repeat(blanks) : ""}
       </div>`).join("");
     const covered = day === 0 ? say(DASH.gaugeDays, { n: coveredDays, day: target })
       : day < target ? say(DASH.gaugeDaysAfter, { n: coveredDays, left: goalDays, day: target })
@@ -415,10 +418,11 @@ export class Dashboard {
     const ordered = order.length > 0;
     const today = !ordered || day === 0 ? null : dayView({ scenario: data.scenario, plan: data.deliveries, transfer: data.transfer, day: 0 })[mode].series;
     const key = (kind, text) => `<span class="key-line${text ? "" : " is-off"}"><svg viewBox="0 0 18 6" aria-hidden="true"><path class="line-${kind}" d="M1 3H17"/></svg>${text}</span>`;
+    const orderedToday = say(mode === "plan" ? DASH.legendOrderToday : DASH.legendTransferToday);
     const legend = [
       key("past", say(DASH.legendBefore)),
-      key("next", ordered ? say(mode === "plan" ? DASH.legendOrder : DASH.legendTransfer, { day }) : say(DASH.legendNone)),
-      key("today", ordered ? say(mode === "plan" ? DASH.legendOrderToday : DASH.legendTransferToday) : ""),
+      key("next", ordered ? day === 0 ? orderedToday : say(mode === "plan" ? DASH.legendOrder : DASH.legendTransfer, { day }) : say(DASH.legendNone)),
+      key("today", ordered && day > 0 ? orderedToday : ""),
     ].join("");
     const unitTitle = data.unit.charAt(0).toUpperCase() + data.unit.slice(1);
     const body = table
