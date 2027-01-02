@@ -25,7 +25,8 @@ test("a discontinued item with no replacement comes first", () => {
 });
 
 test("stock bars on cards use the three status colors, never plain ink", () => {
-  for (const site of ["desk", "supplier"]) {
+  // The desk lists supplier items without a bar, so only their own sites have one.
+  for (const site of ["supplier"]) {
     const html = readFileSync(new URL(`../sites/${site}/index.html`, import.meta.url), "utf8");
     assert.match(html, /\.mini-bar span\.bar-low \{ background: var\(--st-low\)/);
     assert.match(html, /\.mini-bar span\.bar-critical \{ background: var\(--st-bad\)/);

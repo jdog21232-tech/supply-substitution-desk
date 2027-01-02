@@ -1,7 +1,7 @@
 // Shared reads for a sample supplier. quote_by_spec returns listed items.
 // callerOrigins is "*" because the public page shows the same facts.
 
-import { quoteBySpec, quoteInputSchema } from "../shared/quote.mjs?v=5699a234c3a6";
+import { quoteBySpec, quoteInputSchema } from "../shared/quote.mjs?v=dc5c08babf25";
 
 class BridgeActions {
   static EVERY_SITE = ["*"];
@@ -23,7 +23,7 @@ class BridgeActions {
   }
 
   static async loadCatalog() {
-    const response = await fetch(new URL("../catalog.json?v=5699a234c3a6", import.meta.url));
+    const response = await fetch(new URL("../catalog.json?v=dc5c08babf25", import.meta.url));
     if (!response.ok) {
       throw new Error("Could not read this quote");
     }

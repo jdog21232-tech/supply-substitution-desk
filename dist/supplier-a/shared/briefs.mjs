@@ -8,7 +8,7 @@
 export function groupBriefs({ daysLeft, status, rows, unanswered = 0, answered, hasPlan, shortDays = 0, emptyDays = 0, changes }) {
   const flag = (level, key, n, to) => ({ level, key, n, to });
   const blocked = rows.filter((row) => row.blocked).length;
-  const late = rows.filter((row) => !row.blocked && row.arrivalDays > daysLeft).length;
+  const late = rows.filter((row) => !row.blocked && (row.late ?? row.arrivalDays > daysLeft)).length;
   const open = changes.filter((row) => !row.next);
   const cleanup = changes.filter((row) => row.next && row.places > 0).length;
   return {

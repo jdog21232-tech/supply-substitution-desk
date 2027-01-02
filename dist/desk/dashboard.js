@@ -1,18 +1,18 @@
-;(globalThis.deskBuilds ??= new Map()).set("dashboard.js", "5699a234c3a6");
+;(globalThis.deskBuilds ??= new Map()).set("dashboard.js", "dc5c08babf25");
 // The dashboard: the first screen of the desk. It shows the current item's
 // real figures and starts the desk's existing flows. It owns no data. Each
 // number comes from the scenario, the plan, the sample catalogs or the
 // arithmetic in shared/dashboard.mjs.
 
-import { isOnContract } from "./shared/contracts.mjs?v=5699a234c3a6";
-import { fitDashboard, reveal } from "./sections.js?v=5699a234c3a6";
-import { COPY, countEntry } from "./shared/copy.mjs?v=5699a234c3a6";
-import { groupBriefs } from "./shared/briefs.mjs?v=5699a234c3a6";
-import { BAR_THRESHOLDS, barStatus } from "./shared/bars.mjs?v=5699a234c3a6";
-import { casesForEaches, gaugeSegments, peakStock, searchEntries, specCounts, watchGroups } from "./shared/dashboard.mjs?v=5699a234c3a6";
-import { supplierRows } from "./shared/supply-detail.mjs?v=5699a234c3a6";
-import { casesToEaches, formatDollarsFromCents } from "./shared/units.mjs?v=5699a234c3a6";
-import { SCENE, project, sceneSvg } from "./scene.js?v=5699a234c3a6";
+import { isOnContract } from "./shared/contracts.mjs?v=dc5c08babf25";
+import { fitDashboard, reveal } from "./sections.js?v=dc5c08babf25";
+import { COPY, countEntry } from "./shared/copy.mjs?v=dc5c08babf25";
+import { groupBriefs } from "./shared/briefs.mjs?v=dc5c08babf25";
+import { BAR_THRESHOLDS, barStatus } from "./shared/bars.mjs?v=dc5c08babf25";
+import { casesForEaches, gaugeSegments, peakStock, searchEntries, specCounts, watchGroups } from "./shared/dashboard.mjs?v=dc5c08babf25";
+import { supplierRows } from "./shared/supply-detail.mjs?v=dc5c08babf25";
+import { casesToEaches, formatDollarsFromCents } from "./shared/units.mjs?v=dc5c08babf25";
+import { SCENE, project, sceneSvg } from "./scene.js?v=dc5c08babf25";
 
 const DASH = COPY["desk.dash"];
 const GAUGE_SEGMENTS = 27;
@@ -54,7 +54,7 @@ const ICONS = {
   chevron: '<path d="m7.5 10 4.5 4.5 4.5-4.5"/>',
 };
 
-function icon(name) {
+export function icon(name) {
   return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 }
 
@@ -183,7 +183,7 @@ export class Dashboard {
     Dashboard.data = data;
     document.querySelector("#item-name").textContent = Dashboard.itemName(desk);
     document.querySelector("#item-number").textContent = desk.productNumber || "";
-    root.querySelector("#dash-source").textContent = say(desk.picture(0).source === "answers" ? DASH.fromAnswers : DASH.fromSaved);
+    root.querySelector("#dash-source").textContent = say(desk.picture(0).source === "answers" && !desk.picture(0).noAnswers ? DASH.fromAnswers : DASH.fromSaved);
     root.querySelector("#day-assume").textContent = say(DASH.assume) + (data.scenario.restockEaches > 0
       ? " " + say(DASH.assumeRestock, { n: count(data.scenario.restockEaches), unit: data.unit, day: data.scenario.restockDay })
       : "");
@@ -227,13 +227,13 @@ export class Dashboard {
     const { rows, scenario, store, spec, changes } = Dashboard.data;
     const view = Dashboard.shown;
     const { pic, day } = view;
-    const fromAnswers = pic.source === "answers";
+    const fromAnswers = pic.source === "answers" && !pic.noAnswers;
     const target = scenario.targetDay;
     const copy = COPY["desk.briefs"];
     const briefs = groupBriefs({
       daysLeft: view.daysLeft,
       status: view.status,
-      rows,
+      rows: rows.map((row) => ({ ...row, late: pic.suppliers.some((each) => each.itemId === row.itemId && each.late) })),
       unanswered: LETTERS.filter((id) => ["unreachable", "bad"].includes(store.supplierState(id).status)).length,
       answered: fromAnswers,
       hasPlan: pic.lines.length > 0 || Boolean(pic.message) || pic.noHelp,
@@ -244,7 +244,9 @@ export class Dashboard {
     const cost = formatDollarsFromCents(pic.totalCents);
     const reach = Math.min(pic.reachDay, target);
     let planLine;
-    if (day === 0) {
+    if (day > 0 && pic.noAnswers) {
+      planLine = say(copy.planDayNoAnswer);
+    } else if (day === 0) {
       planLine = pic.lines.length
         ? say(fromAnswers ? copy.plan : copy.planSaved, { day: reach, target, cost })
         : say(pic.shortDays > 0 ? copy.planNone : copy.planNotNeeded, { target });
@@ -495,6 +497,8 @@ export class Dashboard {
       : day === 0 ? say(mode === "plan" ? DASH.legendOrderToday : DASH.legendTransferToday)
         : say(mode === "plan" ? DASH.legendOrder : DASH.legendTransfer, { day });
     const legend = [["past", say(DASH.legendBefore)], ["next", next], ["here", say(DASH.legendHere)]]
+      .concat(series.some((row) => row.received.length) ? [["in", say(COPY["desk.layout"].keyIn)]] : [])
+      .concat(series.some((row) => row.eaches === 0) ? [["out", say(COPY["desk.layout"].keyOut)]] : [])
       .map(([kind, text]) => `<span class="key-bar"><i class="key-${kind}" aria-hidden="true"></i>${text}</span>`).join("");
     const bar = (row) => {
       const names = ["bar", row.day > day ? "bar-next" : "bar-past"];
@@ -551,6 +555,13 @@ export class Dashboard {
   // Day numbers under the bars, as many as there is room for. Days with a
   // marker carry their number in the marker.
   static dayNumbers(chart) {
+    // A legend on two lines takes its room from the bars, so the card keeps its
+    // height and the words stay clear of the marker on the selected day.
+    const legend = chart.querySelector(".trend-legend");
+    chart.style.removeProperty("--keys");
+    const room = parseFloat(getComputedStyle(chart).paddingTop);
+    const need = legend.offsetTop + legend.offsetHeight + 9;
+    if (need > room) chart.style.setProperty("--keys", Math.ceil(need - room) + "px");
     const axis = chart.querySelector(".bars-days");
     const days = Number(axis.dataset.days);
     const slot = axis.clientWidth / days;
@@ -624,7 +635,10 @@ export class Dashboard {
     const title = say(DASH.roomTitle, {
       hand: cases(handCases),
       move: view.site ? cases(transferCases) : say(DASH.roomNone),
-      pass: pallets.map((row) => `${row.itemId} ${cases(row.cases)}`).join(", ") || say(DASH.roomNone),
+      pass: pallets.map((row) => {
+        const line = view.deliveries.find((item) => item.label === row.itemId);
+        return say(line ? COPY["desk.layout"].pinPlanned : COPY["desk.layout"].pinAvailable, { item: row.itemId, n: line ? line.cases : row.cases });
+      }).join("; ") || say(DASH.roomNone),
       held: blocked.map((row) => `${row.itemId} ${cases(row.casesAvailable)}`).join(", ") || say(DASH.roomNone),
     });
     document.querySelector("#room-art").innerHTML = sceneSvg({
@@ -644,7 +658,9 @@ export class Dashboard {
     if (view.site) pin(project(0, 3.9, 4.85, 0.75), "left", say(DASH.pinTransfer, { cases: cases(transferCases) }), 'data-jump="#screen-internal"');
     const spots = [[project(1, 5.6, 2.6, 0.95), "right"], [project(1, 3.2, 4.85, 0.6), "left"]];
     pallets.forEach((row, index) => {
-      pin(spots[index][0], spots[index][1], say(DASH.pinItem, { item: row.itemId, cases: cases(row.cases) }), `data-open-item="${esc(row.itemId)}"`);
+      const line = view.deliveries.find((item) => item.label === row.itemId);
+      const text = say(line ? COPY["desk.layout"].pinPlanned : COPY["desk.layout"].pinAvailable, { item: row.itemId, n: line ? line.cases : row.cases });
+      pin(spots[index][0], spots[index][1], text, `data-open-item="${esc(row.itemId)}"`);
     });
     if (blocked.length) {
       const text = blocked.length === 1
@@ -727,7 +743,7 @@ export class Dashboard {
         body: say(DASH.alertShortBody, { reach: pic.reachDay, day: scenario.targetDay }),
         to: "#screen-plan",
       });
-    } else if (day > 0 && pic.noHelp) {
+    } else if (day > 0 && pic.noHelp && !pic.noAnswers) {
       list.push({ title: say(DASH.alertNoHelp, { day }), body: say(DASH.alertNoHelpBody), to: "#screen-plan" });
     } else if (day > 0 && view.deliveries.length && view.plan.outDays > 0) {
       list.push({

@@ -4,6 +4,7 @@
 
 import { COPY } from "./shared/copy.mjs";
 import { DeskScreens } from "./screens.js";
+import { icon } from "./dashboard.js";
 
 const say = (key, values = {}) => COPY["desk.chat"][key].text.replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
 const PROMPTS = ["promptQuotes", "promptCompare", "promptWhy"];
@@ -85,7 +86,13 @@ export function mountChat({ needsKey }) {
     at("#chat-agents-label").textContent = say("agents", { n: all.length });
     const own = all[0]?.querySelector(".ns-aname");
     if (own) own.textContent = say("deskName");
-    for (const chip of all) {
+    for (const [index, chip] of all.entries()) {
+      // The desk's own line icons in place of the runtime's emoji.
+      const mark = chip.querySelector(".ns-aicon");
+      if (mark && !mark.querySelector("svg")) {
+        mark.setAttribute("aria-hidden", "true");
+        mark.innerHTML = icon(index ? "box" : "home");
+      }
       chip.tabIndex = 0;
       chip.setAttribute("role", "button");
     }

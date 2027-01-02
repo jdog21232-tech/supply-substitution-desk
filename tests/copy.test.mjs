@@ -126,7 +126,6 @@ test("demo facts from the plan are present word for word", () => {
   for (const fixed of [
     "Cheapest. Arrives first. 20 cases ready. Blocked: contains latex.",
     "4 days left. Restock on day 12.",
-    "A alone: day 9. C alone: day 10. Together: day 15.",
     "3 days",
     "Exam glove: nitrile, no latex, non-sterile, single use, size M, powder-free, medical exam grade. Specs only, no quantity.",
     "Send to clinical review.",

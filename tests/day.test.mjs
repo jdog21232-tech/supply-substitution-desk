@@ -183,3 +183,21 @@ test("gloves by hand: the plan on the days the report names", async () => {
   assert.deepEqual(at(8), [0, "A-101 x 4", 36800, 4, 3, 15]);
   assert.deepEqual(at(13), [14000, "", 0, 9, 0, 27]);
 });
+
+test("the timeline's line and the stock figures leave the same days empty, every item and day", async () => {
+  const runsToDays = (runs) => runs.flatMap(([first, last]) => Array.from({ length: last - first + 1 }, (_, i) => first + i));
+  for (const s of await samples()) {
+    for (let day = 0; day <= s.scenario.targetDay; day += 1) {
+      const pic = deskDay({ ...s, day });
+      const gaps = pic.planSpans.filter((span) => span.kind === "gap").map((span) => [span.start, span.end]);
+      assert.deepEqual(runsToDays(gaps), runsToDays(pic.view.plan.out), `${s.id} day ${day}`);
+    }
+  }
+});
+
+test("a supplier is late when waiting for it alone leaves a day without stock", async () => {
+  const gloves = (await samples()).find((s) => s.id === "gloves");
+  const state = (day, itemId) => deskDay({ ...gloves, day }).suppliers.find((row) => row.itemId === itemId).state;
+  assert.equal(state(0, "A-101"), "in-time");
+  assert.equal(state(2, "A-101"), "late");
+});

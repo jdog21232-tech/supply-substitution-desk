@@ -14,7 +14,7 @@ test("in-house full and gap copy matches the approved strings", () => {
   );
   assert.equal(
     COPY["desk.plan"].inHouseGap.text,
-    "A transfer from {site} arrives after stock runs out. The supplier plan below is still needed.",
+    "A transfer from {site} arrives after stock runs out. The supplier plan is still needed.",
   );
 });
 

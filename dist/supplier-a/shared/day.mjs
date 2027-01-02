@@ -7,13 +7,14 @@
 // The plan does not count on a restock still to come (safety margin). The
 // day-by-day figures show it arriving.
 
-import { withContracts } from "./contracts.mjs?v=5699a234c3a6";
-import { coverageSpans } from "./coverage.mjs?v=5699a234c3a6";
-import { dayView, itemOnDay, restockDeliveries, trendDays, trendTop } from "./dashboard.mjs?v=5699a234c3a6";
-import { inHouseCover, transferArrivalDays } from "./inhouse.mjs?v=5699a234c3a6";
-import { planCostDelta } from "./plan-cost.mjs?v=5699a234c3a6";
-import { buildDayPlan, buildSupplyPlan, emptyDaysWith } from "./plan.mjs?v=5699a234c3a6";
-import { casesToEaches, requireWholeCount } from "./units.mjs?v=5699a234c3a6";
+import { withContracts } from "./contracts.mjs?v=dc5c08babf25";
+import { coverSupply, coverageSpans } from "./coverage.mjs?v=dc5c08babf25";
+import { gateItem } from "./gate.mjs?v=dc5c08babf25";
+import { dayView, itemOnDay, restockDeliveries, trendDays, trendTop } from "./dashboard.mjs?v=dc5c08babf25";
+import { inHouseCover, transferArrivalDays } from "./inhouse.mjs?v=dc5c08babf25";
+import { planCostDelta } from "./plan-cost.mjs?v=dc5c08babf25";
+import { buildDayPlan, buildSupplyPlan, emptyDaysWith } from "./plan.mjs?v=dc5c08babf25";
+import { casesToEaches, requireWholeCount } from "./units.mjs?v=dc5c08babf25";
 
 // The stock and the days still to go on a day, as the planner reads them.
 function scenarioOnDay(scenario, day) {
@@ -80,6 +81,54 @@ function timeline({ scenario, deliveries, day }) {
   }));
 }
 
+// The plan's own line from today to the end of the chart: stock on hand, each
+// order where its stock is used, the made-up restock, and the gaps.
+function planSpans({ scenario, lines, lastDay }) {
+  return coverageSpans({
+    onHandEaches: scenario.onHandEaches,
+    dailyUseEaches: scenario.dailyUseEaches,
+    deliveries: [
+      ...lines.map((line) => ({ kind: "supplier", label: line.itemId, arrivalDays: line.arrivalDay, eaches: line.eaches })),
+      ...restockDeliveries(scenario).map((row) => ({ ...row, kind: "restock", label: "" })),
+    ],
+    targetDay: lastDay,
+  }).map((span) => ({
+    kind: span.delivery ? span.delivery.kind : span.kind,
+    label: span.delivery ? span.delivery.label : "",
+    start: span.start,
+    end: span.end,
+  }));
+}
+
+/**
+ * How one listed item does on its own against the stock of the selected day.
+ * It is late when waiting for it leaves a day without stock, the same gap rule
+ * the plan and the ranking use. Days added leave out the empty days before it
+ * arrives.
+ */
+function alone({ then, arrivalDays, eaches }) {
+  const figures = (deliveries) => coverSupply({
+    onHandEaches: then.onHandEaches,
+    dailyUseEaches: then.dailyUseEaches,
+    deliveries,
+  });
+  const after = figures([{ arrivalDays, eaches: eaches ?? 0 }]);
+  return {
+    late: after.gap > 0,
+    daysAdded: eaches == null ? null : Math.floor(after.reach - after.gap) - Math.floor(figures([]).reach),
+  };
+}
+
+// What the items that pass the spec check can send in all, and how soon.
+function canSend(request, items) {
+  const passing = items.filter((item) => item.casesAvailable > 0 && gateItem(request, item).result !== "blocked");
+  return {
+    items: passing.length,
+    eaches: passing.reduce((sum, item) => sum + casesToEaches(item.casesAvailable, item.eachesPerBox, item.boxesPerCase), 0),
+    arrivalDays: passing.length ? Math.min(...passing.map((item) => item.arrivalDays)) : null,
+  };
+}
+
 /**
  * Everything the desk shows for the selected day. It changes nothing it is given.
  *
@@ -101,7 +150,9 @@ function timeline({ scenario, deliveries, day }) {
  *   emptyBehind, emptyAhead, emptyDays, emptyRuns, planEmptyAhead,
  *   reachDay, targetMet, shortDays,
  *   suppliers: [{ supplierId, supplierName, itemId, state, contact, reason,
- *     arrivalDays, arrivalDay, casesAvailable, priceCentsPerCase }],
+ *     late, daysAdded, arrivalDays, arrivalDay, casesAvailable,
+ *     priceCentsPerCase }], noAnswers, canSend: { items, eaches, arrivalDays },
+ *   planSpans: the plan from today to view.lastDay, restock counted,
  *   transfer (or null),
  *   spans: [{ kind, label, start, end }] with the plan (or the transfer when
  *   the plan has no lines), inHouseSpans: the same without supplier lines,
@@ -177,14 +228,22 @@ export function deskDay({ scenario, request, items = [], sites = [], listed = []
     ...here,
     suppliers: listed.map((row) => {
       const contact = contacts[row.supplierId] || "idle";
+      const item = marked.find((each) => each.itemId === row.itemId && each.supplierId === row.supplierId);
+      const { late, daysAdded } = alone({
+        then: here.planScenario,
+        arrivalDays: row.arrivalDays,
+        eaches: item ? casesToEaches(item.casesAvailable, item.eachesPerBox, item.boxesPerCase) : null,
+      });
       const state = row.blocked ? "blocked"
         : source === "answers" && contact !== "quoted" ? "not-asked"
-          : row.arrivalDays > view.daysLeft ? "late" : "in-time";
+          : late ? "late" : "in-time";
       return {
         supplierId: row.supplierId,
         supplierName: row.supplierName,
         itemId: row.itemId,
         state,
+        late: !row.blocked && late,
+        daysAdded,
         contact,
         reason: row.blockReason || "",
         arrivalDays: row.arrivalDays,
@@ -193,6 +252,10 @@ export function deskDay({ scenario, request, items = [], sites = [], listed = []
         priceCentsPerCase: row.priceCentsPerCase,
       };
     }),
+    // Suppliers were asked and none gave an answer to plan from.
+    noAnswers: source === "answers" && items.length === 0,
+    canSend: canSend(request, marked),
+    planSpans: planSpans({ scenario, lines: here.lines, lastDay: view.lastDay }),
     spans: timeline({ scenario, day, deliveries: here.deliveries.length ? here.deliveries : inTime(here.transfer) }),
     inHouseSpans: timeline({ scenario, day, deliveries: inTime(here.transfer) }),
     vsToday: {

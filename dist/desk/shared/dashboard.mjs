@@ -1,11 +1,11 @@
-;(globalThis.deskBuilds ??= new Map()).set("shared/dashboard.mjs", "5699a234c3a6");
+;(globalThis.deskBuilds ??= new Map()).set("shared/dashboard.mjs", "dc5c08babf25");
 // Dashboard arithmetic. Pure module: no page or network access.
 // Every number the dashboard draws that is not already a plan, quote or
 // scenario value is worked out here, so the tests can assert it exactly.
 
-import { barStatus } from "./bars.mjs?v=5699a234c3a6";
-import { coverSupply, coverageSpans } from "./coverage.mjs?v=5699a234c3a6";
-import { requireWholeCount } from "./units.mjs?v=5699a234c3a6";
+import { barStatus } from "./bars.mjs?v=dc5c08babf25";
+import { coverSupply, coverageSpans } from "./coverage.mjs?v=dc5c08babf25";
+import { requireWholeCount } from "./units.mjs?v=dc5c08babf25";
 
 /**
  * Stock left after each day, from day 0 (now) to the last day.

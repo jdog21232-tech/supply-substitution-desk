@@ -1,10 +1,10 @@
-;(globalThis.deskBuilds ??= new Map()).set("site-actions.js", "5699a234c3a6");
+;(globalThis.deskBuilds ??= new Map()).set("site-actions.js", "dc5c08babf25");
 // Page actions for the buyer desk. Later tasks fill in the real desk reads.
 
-import { COPY, countEntry } from "./shared/copy.mjs?v=5699a234c3a6";
-import { gateItem } from "./shared/gate.mjs?v=5699a234c3a6";
-import { buildRequestText } from "./shared/request.mjs?v=5699a234c3a6";
-import { formatDollarsFromCents } from "./shared/units.mjs?v=5699a234c3a6";
+import { COPY, countEntry } from "./shared/copy.mjs?v=dc5c08babf25";
+import { gateItem } from "./shared/gate.mjs?v=dc5c08babf25";
+import { buildRequestText } from "./shared/request.mjs?v=dc5c08babf25";
+import { formatDollarsFromCents } from "./shared/units.mjs?v=dc5c08babf25";
 
 const SIZE_M = {
   category: "exam_glove",

@@ -127,8 +127,10 @@ async function renderPlanScreen(data, session) {
     costLine: one(/id="plan-cost-line"[^>]*>([^<]*)</),
     bar: one(/<p class="sr-only">([^<]*)</),
     total: one(/<p class="price-cell"><strong>([^<]*)</),
-    holdButtons: [...html.matchAll(/<button type="button" id="(hold-[^"]*)" class="([^"]*)"( disabled)?>([^<]*)<\/button>/g)]
-      .map((m) => ({ id: m[1], ghost: m[2] === "ghost", disabled: Boolean(m[3]), label: decodeHtml(m[4]) })),
+    // One timeline row for each order in the plan.
+    planRows: [...html.matchAll(/data-plan-line="(\w)" data-cases="(\d+)"/g)].map((m) => `${m[1]} ${m[2]}`),
+    // No hold buttons: nothing can be held in this sample.
+    holdButtons: /id="hold-/.test(html),
   };
 }
 
@@ -284,10 +286,8 @@ test("math: gloves size M, on hand 4,000: exact plan, total, delta and day bar",
   assert.equal(screen.costLine, "Costs $358.00 more than the usual price");
   // Days 1 to 4 on hand, A-101 for 5 days (5 to 9), C-101 for 6 days (10 to 15).
   assert.equal(screen.bar, "On hand, days 1 to 4 \u00b7 A-101, days 5 to 9 \u00b7 C-101, days 10 to 15");
-  assert.deepEqual(screen.holdButtons, [
-    { id: "hold-a", ghost: false, disabled: true, label: "Hold 5 cases at Supplier A" },
-    { id: "hold-c", ghost: true, disabled: true, label: "Hold 3 cases at Supplier C" },
-  ]);
+  assert.deepEqual(screen.planRows, ["a 5", "c 3"]);
+  assert.equal(screen.holdButtons, false);
 });
 
 test("math: gloves, on hand 1,000: the gap is days 2 and 3 exactly and no day is dropped", async () => {
@@ -332,7 +332,8 @@ test("math: gloves, on hand 1,000: the gap is days 2 and 3 exactly and no day is
   // and is usable from day 2, after the stock is gone.
   assert.equal(screen.bar, "On hand, days 1 to 1 \u00b7 Not covered, days 2 to 15");
   assert.equal(screen.costLine, null);
-  assert.deepEqual(screen.holdButtons, []);
+  assert.deepEqual(screen.planRows, []);
+  assert.equal(screen.holdButtons, false);
 });
 
 test("math: gloves, on hand 12,000: exact plan, total, delta and day bar", async () => {
@@ -362,9 +363,8 @@ test("math: gloves, on hand 12,000: exact plan, total, delta and day bar", async
   assert.equal(screen.headline, "Hold A-101 x 3 cases at Supplier A. This covers through day 15. Total cost $276.00.");
   assert.equal(screen.costLine, "Costs $24.00 more than the usual price");
   assert.equal(screen.bar, "On hand, days 1 to 12 \u00b7 A-101, days 13 to 15");
-  assert.deepEqual(screen.holdButtons, [
-    { id: "hold-a", ghost: false, disabled: true, label: "Hold 3 cases at Supplier A" },
-  ]);
+  assert.deepEqual(screen.planRows, ["a 3"]);
+  assert.equal(screen.holdButtons, false);
 });
 
 test("math: IV start kits: exact plan, total, delta and day bar", async () => {
@@ -395,9 +395,8 @@ test("math: IV start kits: exact plan, total, delta and day bar", async () => {
   assert.equal(screen.total, "$240.00");
   assert.equal(screen.costLine, "Costs $20.00 more than the usual price");
   assert.equal(screen.bar, "On hand, days 1 to 14 \u00b7 A-301, days 15 to 15");
-  assert.deepEqual(screen.holdButtons, [
-    { id: "hold-a", ghost: false, disabled: true, label: "Hold 2 cases at Supplier A" },
-  ]);
+  assert.deepEqual(screen.planRows, ["a 2"]);
+  assert.equal(screen.holdButtons, false);
 });
 
 test("math: a plan of 1 case says \"1 case\", not \"1 cases\"", async () => {
@@ -420,15 +419,13 @@ test("math: a plan of 1 case says \"1 case\", not \"1 cases\"", async () => {
   const screen = await renderPlanScreen(data, session);
   assert.equal(screen.headline, "Hold A-301 x 1 case at Supplier A. This covers through day 15. Total cost $120.00.");
   assert.equal(screen.costLine, "Costs $10.00 more than the usual price");
-  assert.deepEqual(screen.holdButtons, [
-    { id: "hold-a", ghost: false, disabled: true, label: "Hold 1 case at Supplier A" },
-  ]);
-  assert.ok(screen.html.includes("<p>A-301 x 1 case</p>"));
+  assert.deepEqual(screen.planRows, ["a 1"]);
+  assert.equal(screen.holdButtons, false);
+  assert.ok(screen.html.includes('<p class="kpi-note">A-301 x 1 case</p>'));
   assert.equal(screen.html.includes("1 cases"), false);
   // 14.5 days on hand fills days 1 to 14. The half day left joins the
   // delivery on day 15.
   assert.equal(screen.bar, "On hand, days 1 to 14 \u00b7 A-301, days 15 to 15");
-  assert.equal(COPY["desk.plan"].holdButtonOne.text, "Hold 1 case at {supplier}");
   assert.equal(COPY["desk.plan"].planCasesOne.text, "{item} x 1 case");
   assert.equal(COPY["desk.plan"].planSummaryLineOne.text, "{item} x 1 case at {supplier}");
 });
@@ -465,7 +462,8 @@ test("math: saline flush syringes have no plan: $0.00, no delta line, no hold bu
   // Nothing to compare, so the page must not say "Costs $0.00 more".
   assert.equal(screen.costLine, null);
   assert.equal(screen.html.includes("more than the usual price"), false);
-  assert.deepEqual(screen.holdButtons, []);
+  assert.deepEqual(screen.planRows, []);
+  assert.equal(screen.holdButtons, false);
   assert.equal(screen.bar, "On hand, days 1 to 2 \u00b7 Not covered, days 3 to 23");
 });
 
@@ -496,9 +494,8 @@ test("math: surgical masks: exact plan and a total equal to the usual price", as
   assert.equal(screen.headline, "Hold A-501 x 4 cases at Supplier A. This covers through day 16. Total cost $120.00.");
   assert.equal(screen.costLine, "Costs the same as the usual price");
   assert.equal(screen.bar, "On hand, days 1 to 8 \u00b7 A-501, days 9 to 15");
-  assert.deepEqual(screen.holdButtons, [
-    { id: "hold-a", ghost: false, disabled: true, label: "Hold 4 cases at Supplier A" },
-  ]);
+  assert.deepEqual(screen.planRows, ["a 4"]);
+  assert.equal(screen.holdButtons, false);
 });
 
 test("math: a plan cheaper than the usual price says \"less\" with a positive amount", async () => {
@@ -565,10 +562,8 @@ test("math: wound dressings: exact split plan, total, delta and day bar", async 
   assert.equal(screen.costLine, "Costs $70.00 more than the usual price");
   // Days 1 to 3 on hand, A-601 for 6 days (4 to 9), C-601 for 4 days (10 to 13).
   assert.equal(screen.bar, "On hand, days 1 to 3 \u00b7 A-601, days 4 to 9 \u00b7 C-601, days 10 to 13");
-  assert.deepEqual(screen.holdButtons, [
-    { id: "hold-a", ghost: false, disabled: true, label: "Hold 6 cases at Supplier A" },
-    { id: "hold-c", ghost: true, disabled: true, label: "Hold 4 cases at Supplier C" },
-  ]);
+  assert.deepEqual(screen.planRows, ["a 6", "c 4"]);
+  assert.equal(screen.holdButtons, false);
 });
 
 test("math: gloves size L: exact plan, total and delta", async () => {
@@ -602,30 +597,28 @@ test("math: gloves size L: exact plan, total and delta", async () => {
 // Day bar rules
 // ---------------------------------------------------------------------------
 
-test("math: the day bar follows the supplier plan and shows a transfer only when there is no supplier line", async () => {
+test("math: the timeline follows the supplier plan and never counts the in-house transfer", async () => {
   const data = await loadData();
   // Masks with quotes: the headline plan is A-501 x 4, so the bar is on hand
   // then A-501. The in-house transfer is not stacked on top of it.
   const quoted = await renderPlanScreen(data, sessionFor(data, "masks"));
   assert.equal(quoted.bar, "On hand, days 1 to 8 \u00b7 A-501, days 9 to 15");
   assert.equal(quoted.bar.includes("Transfer"), false);
-  // Masks before any quote: no supplier line. The North Campus site has
-  // 4 cases x 1,000 = 4,000 masks = 8 days, 8 hours away, so it arrives on
-  // day 1 and is usable from day 2, before day 8 ends: 8 + 8 = day 16.
-  // The bar shows on hand 1 to 8 and the transfer 9 to 15.
+  // Masks before any quote: no supplier line. The North Campus transfer is an
+  // option on its own line, so the timeline leaves days 9 to 15 empty.
   const unquoted = sessionFor(data, "masks");
   unquoted.store = new QuoteStore();
   const before = await renderPlanScreen(data, unquoted);
   assert.equal(before.headline, NO_PLAN);
-  assert.equal(before.bar, "On hand, days 1 to 8 \u00b7 Transfer, days 9 to 15");
-  assert.equal(before.bar.includes("Transfer"), true);
+  assert.equal(before.bar, "On hand, days 1 to 8 \u00b7 Not covered, days 9 to 15");
+  assert.equal(before.bar.includes("Transfer"), false);
   // Default gloves before any quote: Central Warehouse has 2 cases x 1,000 =
   // 2,000 gloves = 2 days, 24 hours away (day 1, usable day 2): 4 + 2 = day 6.
   const gloves = sessionFor(data, "gloves");
   gloves.store = new QuoteStore();
   const glovesBefore = await renderPlanScreen(data, gloves);
-  assert.equal(glovesBefore.bar, "On hand, days 1 to 4 \u00b7 Transfer, days 5 to 6 \u00b7 Not covered, days 7 to 15");
-  assert.deepEqual(glovesBefore.holdButtons, []);
+  assert.equal(glovesBefore.bar, "On hand, days 1 to 4 \u00b7 Not covered, days 5 to 15");
+  assert.equal(glovesBefore.holdButtons, false);
 });
 
 test("math: coverage spans handle part days, nothing on hand and a late second delivery", () => {

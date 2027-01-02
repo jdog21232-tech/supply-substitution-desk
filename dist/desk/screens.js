@@ -1,34 +1,26 @@
-;(globalThis.deskBuilds ??= new Map()).set("screens.js", "5699a234c3a6");
+;(globalThis.deskBuilds ??= new Map()).set("screens.js", "dc5c08babf25");
 // Desk screens 1 to 5. Decisions come from shared gate, units, coverage and plan.
 
-import { COPY, countEntry } from "./shared/copy.mjs?v=5699a234c3a6";
-import { gateItem } from "./shared/gate.mjs?v=5699a234c3a6";
-import { coverSupply, coverageSpans } from "./shared/coverage.mjs?v=5699a234c3a6";
-import { casesToEaches, formatCostPerEach, formatDollarsFromCents } from "./shared/units.mjs?v=5699a234c3a6";
-import { quoteBySpec } from "./shared/quote.mjs?v=5699a234c3a6";
-import { buildRequestText } from "./shared/request.mjs?v=5699a234c3a6";
-import { quoteCardModel, showConsentCard } from "./consent.js?v=5699a234c3a6";
-import { askSupplier } from "./registry.js?v=5699a234c3a6";
-import { ActionBridgeClient } from "./runtime/action-transport.js?v=5699a234c3a6";
-import { SiteActions, buildPlanSummary, planLineText } from "./site-actions.js?v=5699a234c3a6";
-import { QuoteStore } from "./quotes.js?v=5699a234c3a6";
-import { CONTRACTS, changeRows, contractFirst, isOnContract, replacesItem } from "./shared/contracts.mjs?v=5699a234c3a6";
-import { reveal } from "./sections.js?v=5699a234c3a6";
-import { barRule, barStatus, meterMarkup, statusWord, whyButton } from "./shared/bars.mjs?v=5699a234c3a6";
-import { bindWhyDialog } from "./shared/why-dialog.mjs?v=5699a234c3a6";
-import { productDetail, supplierRows } from "./shared/supply-detail.mjs?v=5699a234c3a6";
-import { planCostDelta } from "./shared/plan-cost.mjs?v=5699a234c3a6";
-import { Dashboard, dayRuns } from "./dashboard.js?v=5699a234c3a6";
-import { deskDay } from "./shared/day.mjs?v=5699a234c3a6";
-import { itemOnDay } from "./shared/dashboard.mjs?v=5699a234c3a6";
-
-function escapeHtml(text) {
-  return String(text)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
+import { COPY, countEntry } from "./shared/copy.mjs?v=dc5c08babf25";
+import { quoteBySpec } from "./shared/quote.mjs?v=dc5c08babf25";
+import { buildRequestText } from "./shared/request.mjs?v=dc5c08babf25";
+import { quoteCardModel, showConsentCard } from "./consent.js?v=dc5c08babf25";
+import { askSupplier } from "./registry.js?v=dc5c08babf25";
+import { ActionBridgeClient } from "./runtime/action-transport.js?v=dc5c08babf25";
+import { SiteActions, buildPlanSummary, planLineText } from "./site-actions.js?v=dc5c08babf25";
+import { QuoteStore } from "./quotes.js?v=dc5c08babf25";
+import { CONTRACTS, changeRows, contractFirst } from "./shared/contracts.mjs?v=dc5c08babf25";
+import { reveal } from "./sections.js?v=dc5c08babf25";
+import { barRule, barStatus, statusWord, whyButton } from "./shared/bars.mjs?v=dc5c08babf25";
+import { bindWhyDialog } from "./shared/why-dialog.mjs?v=dc5c08babf25";
+import { productDetail, supplierRows } from "./shared/supply-detail.mjs?v=dc5c08babf25";
+import { Dashboard, dayRuns } from "./dashboard.js?v=dc5c08babf25";
+import { deskDay } from "./shared/day.mjs?v=dc5c08babf25";
+import { itemOnDay } from "./shared/dashboard.mjs?v=dc5c08babf25";
+import { contractChip, copyText, count as formatCount, daysLeftValue, escapeHtml, fill, moneyFromCents } from "./view-util.js?v=dc5c08babf25";
+import { evaluationHtml, planHtml } from "./plan-view.js?v=dc5c08babf25";
+import { itemHtml } from "./item-view.js?v=dc5c08babf25";
+import { downloadSchedule } from "./export.js?v=dc5c08babf25";
 
 const PRESETS = {
   M: {
@@ -81,19 +73,6 @@ const PRESETS = {
   },
 };
 
-function formatCount(value) {
-  return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-}
-
-function copyText(entry) {
-  return entry && entry.text ? entry.text : "";
-}
-
-function daysLeftValue(n) {
-  const bars = COPY["desk.bars"];
-  return fill(copyText(countEntry(bars.daysLeftValue, bars.daysLeftValueOne, n)), { n });
-}
-
 function displayValue(field, value) {
   if (value === "not_stated" || value == null || value === "") {
     return copyText(COPY["desk.reasons"].values.not_stated);
@@ -101,16 +80,6 @@ function displayValue(field, value) {
   const labels = COPY["desk.reasons"].values[field];
   if (labels && labels[value]) return copyText(labels[value]);
   return String(value);
-}
-
-function fill(template, values) {
-  return String(template).replace(/\{([a-zA-Z]+)\}/g, (_, key) => (
-    Object.hasOwn(values, key) ? String(values[key]) : ""
-  ));
-}
-
-function moneyFromCents(cents) {
-  return formatDollarsFromCents(cents);
 }
 
 function barWords() {
@@ -173,22 +142,6 @@ function meterDetail({ label, valueText, value, target, daysLeft = false, target
   };
 }
 
-function deskMeter({ label, valueText, value, target, start = 0, end, daysLeft = false, targetText }) {
-  const { status, statusText, whyLabel, detail } = meterDetail({ label, valueText, value, target, daysLeft, targetText });
-  const ariaLabel = fill(copyText(COPY["desk.bars"].ariaLabel), { value: valueText, status: statusText });
-  return meterMarkup({ label, valueText, status, statusText, ariaLabel, start, end, target, whyLabel, detail });
-}
-
-function icon(kind) {
-  if (kind === "stop") {
-    return '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><rect x="4" y="7" width="8" height="2" class="icon-cut"/></svg>';
-  }
-  if (kind === "check") {
-    return '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.5 8.2 7 10.6 11.6 5.4" fill="none" class="icon-stroke" stroke-width="1.8"/></svg>';
-  }
-  return '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><rect x="7.2" y="4" width="1.6" height="5.2" class="icon-cut"/><rect x="7.2" y="10.4" width="1.6" height="1.6" class="icon-cut"/></svg>';
-}
-
 function supplierOrigin(id) {
   const link = document.querySelector("#link-" + id);
   return link ? new URL(link.href).origin : "";
@@ -200,13 +153,6 @@ function hostOf(origin) {
   } catch {
     return origin;
   }
-}
-
-function contractChip(itemId) {
-  const copy = COPY["desk.contract"];
-  return isOnContract(itemId)
-    ? `<span class="chip chip-contract">${escapeHtml(fill(copyText(copy.on), { number: CONTRACTS[itemId].number }))}</span>`
-    : `<span class="chip chip-off">${copyText(copy.off)}</span>`;
 }
 
 export class DeskScreens {
@@ -227,8 +173,6 @@ export class DeskScreens {
     DeskScreens.bindTransferDialog();
     DeskScreens.bindV5();
     Dashboard.bind(DeskScreens);
-    // Labels on the day line are fitted again once the section is on screen.
-    document.querySelector("#group-plan")?.addEventListener?.("toggle", () => DeskScreens.fitTimelineLabels());
   }
 
   static nextStepText() {
@@ -262,10 +206,15 @@ export class DeskScreens {
     return { plan, items: store.usableItems(), fromAnswers };
   }
 
-  /** The quotes the plan is built from: supplier answers, else the saved catalogs. */
+  /**
+   * The quotes the plan is built from: the saved catalogs until a supplier is
+   * asked, then only what the suppliers answered. With no usable answer there
+   * is nothing to plan from, so the dashboard and the sections say the same.
+   */
   static planSource() {
     const session = DeskScreens.session;
-    if (session.store.usableItems().length > 0) return { store: session.store, fromAnswers: true };
+    const asked = ["a", "b", "c"].some((id) => session.store.supplierState(id).status !== "idle");
+    if (asked || session.store.usableItems().length > 0) return { store: session.store, fromAnswers: true };
     if (!DeskScreens.catalogs) return null;
     const store = new QuoteStore();
     for (const letter of ["a", "b", "c"]) {
@@ -321,6 +270,7 @@ export class DeskScreens {
   static daySummary(pic, sample = false) {
     const copy = COPY["desk.plan"];
     const { day } = pic;
+    if (pic.noAnswers) return fill(copyText(copy.dayNoAnswer), { day });
     if (!pic.lines.length) return fill(copyText(pic.noHelp ? copy.dayNoHelp : copy.dayNotNeeded), { day });
     const head = fill(copyText(sample ? copy.daySample : copy.dayPlan), {
       day,
@@ -340,7 +290,7 @@ export class DeskScreens {
   static followDay() {
     const root = document.querySelector("#sections");
     const active = root?.contains(document.activeElement) ? document.activeElement : null;
-    const marks = ["data-supplier-card", "data-transfer", "data-ask-supplier", "data-jump"];
+    const marks = ["data-supplier-card", "data-transfer", "data-ask-supplier", "data-open-item", "data-jump"];
     const mark = active && marks.find((name) => active.hasAttribute(name));
     const again = active?.id ? "#" + active.id : mark ? `[${mark}="${CSS.escape(active.getAttribute(mark))}"]` : "";
     const folds = () => [...document.querySelectorAll("#screen-results details, #screen-plan details")];
@@ -431,6 +381,7 @@ export class DeskScreens {
    */
   static applyScenario(example) {
     const session = DeskScreens.session;
+    DeskScreens.formBad = {};
     DeskScreens.scenarioId = example.id;
     session.spec = { ...example.spec };
     session.request = {
@@ -489,6 +440,7 @@ export class DeskScreens {
     const preset = PRESETS[size];
     const session = DeskScreens.session;
     session.size = size;
+    DeskScreens.formBad = {};
     DeskScreens.productName = size === "L" ? "Blue nitrile exam glove, size L" : "Blue nitrile exam glove, size M";
     DeskScreens.productNumber = size === "L" ? "H-201" : "H-101";
     session.spec = { ...preset.spec };
@@ -537,35 +489,21 @@ export class DeskScreens {
     const root = document.querySelector("#screen-block");
     const example = (DeskScreens.examples || []).find((item) => item.id === DeskScreens.scenarioId);
     const custom = example && example.id !== "gloves";
-    const heading = custom
-      ? copyText(COPY["desk.scenarios"][example.headingKey])
-      : copyText(DeskScreens.size === "L" ? block.headingL : block.heading);
-    const days = DeskScreens.daysLeftStatus();
-    root.innerHTML = `
-      <h2 id="block-heading">${heading}</h2>
-      ${DeskScreens.regularItemDetail()}
-      <div class="desk-split">
-        <div class="card days-card" data-level="${days.status}">
-          <div class="timeline">${deskMeter({
-            label: copyText(COPY["desk.shortage"].daysLeft),
-            valueText: daysLeftValue(Math.floor(days.value)),
-            value: days.value,
-            target: days.goal,
-            end: days.value,
-            daysLeft: true,
-            targetText: String(DeskScreens.session.scenario.targetDay),
-          })}</div>
-        </div>
-        ${DeskScreens.sideSummary()}
-      </div>
-      <h3 id="supplier-list">${copyText(COPY["desk.v5"].suppliersHeading)}</h3>
-      <div class="supplier-card-grid">${DeskScreens.supplierCards()}</div>
-      <div class="actions block-actions">
-        <p class="quiet" id="saved-example"${DeskScreens.session.store.log.length ? " hidden" : ""}>${copyText(block.savedExample)}</p>
-        <button type="button" id="walkthrough-button" class="ghost">${copyText(block.walkthroughButton)}</button>
-        <button type="button" id="ask-suppliers-button" hidden>${copyText(block.askSuppliersButton)}</button>
-      </div>
-    `;
+    const pic = DeskScreens.picture();
+    root.innerHTML = itemHtml({
+      pic,
+      scenario: DeskScreens.session.scenario,
+      heading: custom
+        ? copyText(COPY["desk.scenarios"][example.headingKey])
+        : copyText(DeskScreens.size === "L" ? block.headingL : block.heading),
+      facts: DeskScreens.regularItemDetail(),
+      usage: DeskScreens.usageText(),
+      days: DeskScreens.daysLeftStatus(),
+      suppliers: DeskScreens.supplierCards(),
+      cost: pic.cost,
+      unit: DeskScreens.unitWord(),
+      saved: DeskScreens.session.store.log.length === 0,
+    });
     const ask = root.querySelector("#ask-suppliers-button");
     const walk = root.querySelector("#walkthrough-button");
     if (!ask.dataset.bound) {
@@ -586,33 +524,39 @@ export class DeskScreens {
 
   static renderShortage() {
     const shortage = COPY["desk.shortage"];
+    const layout = COPY["desk.layout"];
     const session = DeskScreens.session;
     const scenario = session.scenario;
     const root = document.querySelector("#screen-shortage");
+    const open = Boolean(root.querySelector?.("#shortage-fold")?.open);
+    const active = root.contains?.(document.activeElement) ? document.activeElement.id : "";
+    const field = (id, entry, value) => {
+      const bad = DeskScreens.formBad && Object.hasOwn(DeskScreens.formBad, id);
+      const message = copyText(id === "daily-use" ? shortage.dailyUseError : layout.wholeNumber);
+      return `<div><label for="${id}">${copyText(entry)}</label>
+        <input id="${id}" type="number" min="${id === "daily-use" ? 1 : 0}" step="1" value="${escapeHtml(bad ? DeskScreens.formBad[id] : value)}" aria-describedby="${id}-error"${bad ? ' aria-invalid="true"' : ""}>
+        <p class="field-error" id="${id}-error" role="alert"${bad ? "" : " hidden"}>${message}</p></div>`;
+    };
+    const bad = Object.keys(DeskScreens.formBad || {}).length > 0;
     root.innerHTML = `
       <h2 id="shortage-heading">${copyText(shortage.heading)}</h2>
       ${DeskScreens.scenarioId && DeskScreens.scenarioId !== "gloves" ? "" : `<div class="actions">
         <button type="button" id="size-m" class="${DeskScreens.size === "M" ? "" : "ghost"}">${copyText(shortage.sizeM)}</button>
         <button type="button" id="size-l" class="${DeskScreens.size === "L" ? "" : "ghost"}">${copyText(shortage.sizeL)}</button>
       </div>`}
-      <div class="shortage-grid">
+      <p class="shortage-line" id="shortage-line"></p>
+      <details class="notice-fold" id="shortage-fold"${open || bad ? " open" : ""}>
+        <summary>${copyText(layout.formSummary)}</summary>
         <div class="shortage-form">
-          <div><label for="on-hand">${copyText(shortage.onHand)}</label>
-          <input id="on-hand" type="number" min="0" step="1" value="${scenario.onHandEaches}"></div>
-          <div><label for="daily-use">${copyText(shortage.dailyUse)}</label>
-          <input id="daily-use" type="number" min="0" step="1" value="${scenario.dailyUseEaches}"></div>
-          <div><label for="restock-day">${copyText(shortage.restockDay)}</label>
-          <input id="restock-day" type="number" min="0" step="1" value="${scenario.restockDay}"></div>
-          <div><label for="safety-margin">${copyText(shortage.safetyMargin)}</label>
-          <input id="safety-margin" type="number" min="0" step="1" value="${scenario.safetyMarginDays}"></div>
+          ${field("on-hand", shortage.onHand, scenario.onHandEaches)}
+          ${field("daily-use", shortage.dailyUse, scenario.dailyUseEaches)}
+          ${field("restock-day", shortage.restockDay, scenario.restockDay)}
+          ${field("safety-margin", shortage.safetyMargin, scenario.safetyMarginDays)}
         </div>
-        <div>
-          <p class="shortage-line" id="shortage-line"></p>
-          <p id="daily-use-error" class="card-blocked" hidden>${copyText(shortage.dailyUseError)}</p>
-        </div>
-      </div>
+      </details>
     `;
     DeskScreens.renderShortageLine();
+    if (active) root.querySelector("#" + active)?.focus({ preventScroll: true });
     root.querySelector("#size-m")?.addEventListener("click", () => {
       DeskScreens.size = "M";
       DeskScreens.scenarioId = "gloves";
@@ -643,25 +587,35 @@ export class DeskScreens {
     line.innerHTML = `<b>${when}${daysLeftValue(left)}.</b> ${fill(copyText(shortage.summary), { target, price: moneyFromCents(scenario.usualPriceCentsPerCase) })} <span class="quiet">${copyText(shortage.staysHere)}${day > 0 ? " " + copyText(shortage.formToday) : ""}</span>`;
   }
 
+  /**
+   * Take the typed numbers. A box that does not hold a whole number (2.5, say)
+   * shows a message and the desk keeps the last good value for it.
+   */
   static readShortageForm() {
     const session = DeskScreens.session;
-    const daily = Number(document.querySelector("#daily-use").value);
-    const error = document.querySelector("#daily-use-error");
-    if (!(daily > 0)) {
-      error.hidden = false;
-      return;
+    const fields = { "on-hand": "onHandEaches", "daily-use": "dailyUseEaches", "restock-day": "restockDay", "safety-margin": "safetyMarginDays" };
+    DeskScreens.formBad = {};
+    let changed = false;
+    for (const [id, key] of Object.entries(fields)) {
+      const input = document.querySelector("#" + id);
+      const text = String(input.value).trim();
+      const value = Number(text);
+      const good = /^\d+$/.test(text) && Number.isSafeInteger(value) && (id !== "daily-use" || value > 0);
+      if (!good) DeskScreens.formBad[id] = input.value;
+      else if (session.scenario[key] !== value) {
+        session.scenario[key] = value;
+        changed = true;
+      }
+      const error = document.querySelector("#" + id + "-error");
+      if (error) error.hidden = good;
+      if (good) input.removeAttribute?.("aria-invalid");
+      else input.setAttribute?.("aria-invalid", "true");
     }
-    error.hidden = true;
-    session.scenario.onHandEaches = Number(document.querySelector("#on-hand").value);
-    session.scenario.dailyUseEaches = daily;
-    session.scenario.restockDay = Number(document.querySelector("#restock-day").value);
-    session.scenario.safetyMarginDays = Number(document.querySelector("#safety-margin").value);
+    if (!changed) return;
     session.scenario.targetDay = session.scenario.restockDay + session.scenario.safetyMarginDays;
     SiteActions.scenario = session.scenario;
     Dashboard.syncDay(DeskScreens);
-    // Every screen that shows a number computed from the form is drawn again:
-    // the days-left card and plan teaser on the first screen, the transfer
-    // source on the in-house screen, then results and plan.
+    // Every screen that shows a number computed from the form is drawn again.
     DeskScreens.renderBlock();
     DeskScreens.renderShortage();
     DeskScreens.renderChanges();
@@ -702,6 +656,7 @@ export class DeskScreens {
           callQuote: (id, args) => DeskScreens.callQuote(id, args),
         });
       }
+      DeskScreens.renderBlock();
       DeskScreens.renderResults();
       DeskScreens.renderPlan();
       DeskScreens.renderHolds();
@@ -780,39 +735,12 @@ export class DeskScreens {
   }
 
   static async savedQuote(supplierId, args) {
-    const response = await fetch(new URL("./saved/" + supplierId + ".json?v=5699a234c3a6", import.meta.url));
+    const response = await fetch(new URL("./saved/" + supplierId + ".json?v=dc5c08babf25", import.meta.url));
     if (!response.ok) {
       throw new Error("saved");
     }
     const catalog = await response.json();
     return quoteBySpec(args, catalog);
-  }
-
-  static itemById(itemId) {
-    return DeskScreens.session.store.usableItems().find((item) => item.itemId === itemId);
-  }
-
-  static resultLabel(gate) {
-    const results = COPY["desk.results"];
-    if (gate.result === "meets_all_listed_specs") return copyText(results.meetsAllListedSpecs);
-    if (gate.result === "nonclinical_differences") return copyText(results.nonclinicalDifferences);
-    const first = gate.reasons[0] && gate.reasons[0].text;
-    if (first && first.includes("contains latex")) return copyText(results.blockedContainsLatex);
-    if (first && first.includes("Latex") && first.includes("not stated")) return copyText(results.blockedLatexNotStated);
-    if (first && first.includes("Powder") && first.includes("not stated")) return copyText(results.blockedPowderNotStated);
-    return copyText(results.blocked);
-  }
-
-  static resultClass(gate) {
-    if (gate.result === "meets_all_listed_specs") return "card-meets";
-    if (gate.result === "nonclinical_differences") return "card-note";
-    return "card-blocked";
-  }
-
-  static resultIcon(gate) {
-    if (gate.result === "meets_all_listed_specs") return icon("check");
-    if (gate.result === "nonclinical_differences") return icon("note");
-    return icon("stop");
   }
 
   static fieldsCompared(item, gate) {
@@ -836,121 +764,35 @@ export class DeskScreens {
     return parts.join("; ");
   }
 
-  static daysAdded(item, scenario = DeskScreens.session.scenario) {
-    const before = coverSupply({
-      onHandEaches: scenario.onHandEaches,
-      dailyUseEaches: scenario.dailyUseEaches,
-      deliveries: [],
-    });
-    const after = coverSupply({
-      onHandEaches: scenario.onHandEaches,
-      dailyUseEaches: scenario.dailyUseEaches,
-      deliveries: [{
-        arrivalDays: item.arrivalDays,
-        eaches: casesToEaches(item.casesAvailable, item.eachesPerBox, item.boxesPerCase),
-      }],
-    });
-    // On a later day the days without stock before arrival are not days added.
-    const empty = Dashboard.day > 0 ? after.gap : 0;
-    return Math.floor(after.reach - empty) - Math.floor(before.reach);
-  }
-
   static renderResults() {
     const results = COPY["desk.results"];
     const session = DeskScreens.session;
     const root = document.querySelector("#screen-results");
-    const waiting = session.store.usableItems().length === 0;
-    root.classList?.toggle("is-short", waiting);
     const day = Dashboard.day;
-    const scenario = day > 0 ? DeskScreens.picture(day).planScenario : session.scenario;
-    const decisions = session.store.decisions({ request: session.request, scenario });
-    const rankedRows = decisions.ranked.ranked.map((row) => {
-      const item = DeskScreens.itemById(row.itemId);
-      if (!item) return "";
-      const gate = gateItem(session.request, item);
-      const eaches = casesToEaches(item.casesAvailable, item.eachesPerBox, item.boxesPerCase);
-      return `<tr>
-        <td><span class="item-code">${escapeHtml(item.itemId)}</span>${contractChip(item.itemId)}<details class="notice-fold"><summary>${copyText(COPY["desk.v5"].comparedFields)}</summary>${DeskScreens.fieldChips(item, gate)}</details></td>
-        <td>${escapeHtml(item.supplierId.toUpperCase())}</td>
-        <td class="result-${gate.result === "meets_all_listed_specs" ? "pass" : "note"}">${DeskScreens.resultIcon(gate)}${DeskScreens.resultLabel(gate)}</td>
-        <td>${gate.nonclinical && gate.nonclinical.length ? gate.nonclinical.map((note) => `<span class="chip chip-diff">${escapeHtml(note.text || note)}</span>`).join(" ") : ""}</td>
-        <td>${fill(copyText(results.arrivesDay), { day: day + item.arrivalDays })}</td>
-        <td>${item.casesAvailable}</td>
-        <td>${eaches}</td>
-        <td>${formatCostPerEach(item.priceCentsPerCase, casesToEaches(1, item.eachesPerBox, item.boxesPerCase))}</td>
-        <td>${DeskScreens.daysAdded(item, scenario)}</td>
-        <td class="quote-time">${DeskScreens.quoteTime(session.store.rawQuote(item.supplierId)?.quotedAt)}</td>
-      </tr>`;
-    }).join("");
-    const blockedRows = decisions.blocked.map((row) => {
-      const item = DeskScreens.itemById(row.itemId);
-      if (!item) return "";
-      const gate = gateItem(session.request, item);
-      return `<tr>
-        <td><span class="item-code">${escapeHtml(item.itemId)}</span> ${contractChip(item.itemId)}</td>
-        <td>${escapeHtml(item.supplierId.toUpperCase())}</td>
-        <td class="result-blocked">${icon("stop")}${DeskScreens.resultLabel(gate)}</td>
-        <td>${(gate.reasons || []).map((reason) => `<span class="chip chip-blocked">${escapeHtml(reason.text)}</span>`).join(" ")} <span class="latex-chip">${copyText(COPY["desk.reasons"].fields.latex)}: ${copyText(COPY["desk.reasons"].values.latex.not_made_with_latex)}</span></td>
-        <td>${fill(copyText(results.arrivesDay), { day: day + item.arrivalDays })}</td>
-        <td>${item.casesAvailable}</td>
-        <td>${casesToEaches(item.casesAvailable, item.eachesPerBox, item.boxesPerCase)}</td>
-        <td>${formatCostPerEach(item.priceCentsPerCase, casesToEaches(1, item.eachesPerBox, item.boxesPerCase))}</td>
-        <td>${DeskScreens.daysAdded(item, scenario)}</td>
-        <td class="quote-time">${DeskScreens.quoteTime(session.store.rawQuote(item.supplierId)?.quotedAt)}</td>
-      </tr>`;
-    }).join("");
+    const pic = DeskScreens.picture();
+    const source = DeskScreens.planSource();
+    const scenario = day > 0 ? pic.planScenario : session.scenario;
+    const ranked = source ? source.store.decisions({ request: session.request, scenario }).ranked.ranked.map((row) => row.itemId) : [];
+    const asked = Boolean(source?.fromAnswers);
     const statusLines = ["a", "b", "c"].map((id) => {
       const state = session.store.supplierState(id);
       if (state.status === "declined") {
-        return `<p>${copyText(COPY["desk.common"]["supplier" + id.toUpperCase()])}: ${copyText(results.notAsked)}</p>`;
+        return `<p class="eval-silent">${copyText(COPY["desk.common"]["supplier" + id.toUpperCase()])}: ${copyText(results.notAsked)}</p>`;
       }
       if (state.status === "unreachable" || state.status === "bad") {
-        return `<p>${state.message}</p>`;
+        return `<p class="eval-silent">${state.message}</p>`;
       }
       return "";
     }).join("");
-    root.innerHTML = `
-      <h2 id="results-heading">${copyText(results.heading)}</h2>
-      ${waiting ? `<p>${copyText(COPY["desk.dash"].waitingResults)}</p>` : ""}
-      ${statusLines}
-      ${session.store.usableItems().length ? `<h3>${copyText(results.rankedHeading)}</h3>
-      <p class="quiet">${copyText(COPY["desk.contract"].ranking)}</p>
-      ${rankedRows ? `<div class="table-wrap"><table class="result-table"><thead><tr>
-        <th>${copyText(results.colItem)}</th>
-        <th>${copyText(results.colSupplier)}</th>
-        <th>${copyText(results.colResult)}</th>
-        <th>${copyText(COPY["desk.v5"].notesColumn)}</th>
-        <th>${copyText(results.colArrival)}</th>
-        <th>${copyText(results.colCases)}</th>
-        <th>${copyText(results.colEaches)}</th>
-        <th>${copyText(results.colCostPerEach)}</th>
-        <th>${copyText(results.colDaysAdded)}</th>
-        <th>${copyText(results.colQuotedAt)}</th>
-      </tr></thead><tbody>${rankedRows}</tbody></table></div>` : `<p>${copyText(results.emptyRanked)}</p>`}
-      <h3>${copyText(results.blockedHeading)}</h3>
-      ${blockedRows ? `<div class="table-wrap"><table class="result-table"><thead><tr>
-        <th>${copyText(results.colItem)}</th>
-        <th>${copyText(results.colSupplier)}</th>
-        <th>${copyText(results.colResult)}</th>
-        <th>${copyText(COPY["desk.v5"].notesColumn)}</th>
-        <th>${copyText(results.colArrival)}</th>
-        <th>${copyText(results.colCases)}</th>
-        <th>${copyText(results.colEaches)}</th>
-        <th>${copyText(results.colCostPerEach)}</th>
-        <th>${copyText(results.colDaysAdded)}</th>
-        <th>${copyText(results.colQuotedAt)}</th>
-      </tr></thead><tbody>${blockedRows}</tbody></table></div>` : `<p>${copyText(results.emptyBlocked)}</p>`}
-      <div class="actions">
-        <button type="button" id="see-plan-button">${copyText(results.seePlan)}</button>
-      </div>` : ""}
-    `;
-    // On a phone each row is a card, so every cell carries its column name.
-    for (const table of root.querySelectorAll?.(".result-table") || []) {
-      const names = [...table.querySelectorAll("th")].map((th) => th.textContent);
-      for (const row of table.querySelectorAll("tbody tr")) [...row.children].forEach((td, index) => { td.dataset.label = names[index]; });
-    }
-    root.querySelector("#see-plan-button")?.addEventListener("click", () => {
-      reveal("#screen-plan");
+    root.innerHTML = evaluationHtml({
+      pic,
+      ranked,
+      items: source ? source.store.usableItems() : [],
+      request: session.request,
+      asked,
+      statusLines,
+      quotedAt: (id) => (asked ? DeskScreens.quoteTime(session.store.rawQuote(id)?.quotedAt) : ""),
+      fields: (item, gate) => DeskScreens.fieldChips(item, gate),
     });
   }
 
@@ -1030,126 +872,37 @@ export class DeskScreens {
   }
 
   static renderPlan() {
-    const planCopy = COPY["desk.plan"];
     const session = DeskScreens.session;
     const root = document.querySelector("#screen-plan");
-    const day = Dashboard.day;
-    const pic = day > 0 ? DeskScreens.picture(day) : null;
-    const decisions = session.store.decisions({
-      request: session.request,
-      scenario: session.scenario,
-    });
+    const pic = DeskScreens.picture();
+    const { day } = pic;
     SiteActions.store = session.store;
     SiteActions.request = session.request;
     SiteActions.scenario = session.scenario;
-    const waiting = session.store.usableItems().length === 0;
+    const answered = pic.source === "answers" && !pic.noAnswers;
     // Before any supplier is asked, this section shows the same sample plan as
     // the dashboard and its tile, and says what in-house stock does alone.
-    const asked = ["a", "b", "c"].some((id) => session.store.supplierState(id).status !== "idle");
-    // Asked and nothing usable came back: there is no plan to show on any day.
-    const silent = waiting && asked;
-    const dayPlan = pic && !silent ? { lines: pic.lines, totalCents: pic.totalCents, reach: pic.reachDay, message: null } : null;
-    const plan = dayPlan && !waiting ? dayPlan : decisions.plan;
-    const samplePlan = waiting && !asked ? dayPlan || DeskScreens.currentPlan()?.plan : null;
-    const sample = samplePlan?.lines.length ? samplePlan : null;
-    const shown = sample || plan;
-    const briefs = COPY["desk.briefs"];
-    const headline = pic && !silent ? DeskScreens.daySummary(pic, Boolean(sample))
+    const sample = pic.source === "saved" && pic.lines.length > 0;
+    const headline = day > 0 ? DeskScreens.daySummary(pic, sample)
       : sample
-        ? fill(copyText(briefs.planSaved), { day: Math.min(Math.floor(sample.reach), session.scenario.targetDay), cost: moneyFromCents(sample.totalCents) })
+        ? fill(copyText(COPY["desk.briefs"].planSaved), { day: Math.min(pic.reachDay, pic.targetDay), cost: moneyFromCents(pic.totalCents) })
         : SiteActions.readComparison().planSummary;
-    // Said where the day figures cover days that the plan does not count.
-    const restockNote = pic && !silent && pic.planEmptyAhead !== pic.emptyAhead ? `<p class="quiet">${copyText(planCopy.noRestockCount)}</p>` : "";
-    const cost = planCostDelta(shown, session.scenario.usualPriceCentsPerCase);
-    const lines = shown.lines.map((line) => escapeHtml(fill(copyText(countEntry(planCopy.planCases, planCopy.planCasesOne, line.cases)), {
-      item: line.itemId,
-      cases: line.cases,
-    }))).join(", ");
-    root.innerHTML = `
-      <h2 id="plan-heading">${copyText(planCopy.heading)}</h2>
-      <section class="recommendation" id="recommendation"${plan.message && session.store.usableItems().length ? ' data-level="critical"' : ""}>
-        <p class="plan-headline" id="plan-headline">${escapeHtml(headline)}</p>
-        ${sample ? `<p class="plan-headline plan-in-house" id="plan-in-house">${DeskScreens.inHouseOnlyLine()}</p>` : ""}
-        ${waiting ? `<p class="quiet">${copyText(COPY["desk.dash"].waitingPlan)}</p>` : ""}${restockNote}
-        <ol class="step-list">
-          <li><span class="step-badge">1</span><div><b>${copyText(COPY["desk.v5"].stepTransfer)}</b><p>${DeskScreens.inHouseSentence()}</p></div></li>${waiting && !sample ? "" : `
-          <li><span class="step-badge">2</span><div><b>${copyText(COPY["desk.v5"].stepHold)}</b><p>${lines || copyText(planCopy.noPlan)}</p></div></li>
-          <li><span class="step-badge">3</span><div><b>${copyText(COPY["desk.v5"].stepTotal)}</b><p class="price-cell"><strong>${moneyFromCents(cost.totalCents)}</strong></p>${DeskScreens.costLine(cost)}</div></li>`}
-        </ol>
-      </section>
-      <section class="card" id="timeline-card">
-        <h3>${copyText(sample ? briefs.timelineInHouse : COPY["desk.v5"].timelineHeading)}</h3>
-        <div class="day-strip" id="day-strip">${DeskScreens.dayStrip()}</div>
-      </section>
-      ${plan.message && !sample && !pic ? `<p>${plan.message}</p>` : ""}
-      ${DeskScreens.session.savedAnswers ? `<p class="quiet">${copyText(COPY["desk.walkthrough"].savedLabel)}</p>` : ""}
-      ${DeskScreens.holdButtons(plan)}
-    `;
-    DeskScreens.fitTimelineLabels();
-    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => DeskScreens.fitTimelineLabels());
-    if (!DeskScreens.timelineFitBound && typeof window !== "undefined") {
-      DeskScreens.timelineFitBound = true;
-      window.addEventListener("resize", () => DeskScreens.fitTimelineLabels());
-    }
-  }
-
-  /**
-   * Say how the plan total compares with the same case count at the usual
-   * price. No plan gives no line, because there is nothing to compare.
-   *
-   * :param cost: Result of planCostDelta.
-   * :return: HTML for the line, or an empty string.
-   */
-  static costLine(cost) {
-    const planCopy = COPY["desk.plan"];
-    if (cost.direction === "none") return "";
-    if (cost.direction === "same") return `<p id="plan-cost-line">${copyText(planCopy.costsSame)}</p>`;
-    const entry = cost.direction === "less" ? planCopy.costsLess : planCopy.costsMore;
-    return `<p id="plan-cost-line">${fill(copyText(entry), { amount: moneyFromCents(Math.abs(cost.deltaCents)) })}</p>`;
-  }
-
-  /**
-   * Label for one hold button, with "1 case" when the line has one case.
-   *
-   * :param line: Plan line with cases and supplierId.
-   * :return: Button text.
-   */
-  static holdLabel(line) {
-    const planCopy = COPY["desk.plan"];
-    return fill(copyText(countEntry(planCopy.holdButton, planCopy.holdButtonOne, line.cases)), {
-      cases: line.cases,
-      supplier: copyText(COPY["desk.common"]["supplier" + String(line.supplierId || "").toUpperCase()]),
-    });
-  }
-
-  /**
-   * One button per plan line, labeled from the plan itself.
-   * The buttons are disabled: this sample has no hold step yet, so a button
-   * that looked ready would do nothing. No plan lines gives no buttons.
-   *
-   * :param plan: Current plan.
-   * :return: HTML for the button row, or an empty string.
-   */
-  static holdButtons(plan) {
-    if (!plan.lines.length) return "";
-    const buttons = plan.lines.map((line, index) => (
-      `<button type="button" id="hold-${escapeHtml(line.supplierId || index)}" class="${index ? "ghost" : ""}" disabled>${escapeHtml(DeskScreens.holdLabel(line))}</button>`
-    )).join("\n        ");
-    return `<div class="actions" id="hold-actions">
-        ${buttons}
-      </div>
-      <p class="quiet">${copyText(COPY["desk.dash"].holdsOff)}</p>`;
-  }
-
-  static fitTimelineLabels() {
-    if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return;
-    document.querySelectorAll("#day-strip .source-seg").forEach((segment) => {
-      const full = segment.dataset.full || "";
-      const short = segment.dataset.short || full;
-      segment.classList.remove("is-wrapped");
-      segment.textContent = full;
-      if (segment.scrollWidth > segment.clientWidth + 1) segment.textContent = short;
-      if (segment.scrollWidth > segment.clientWidth + 1) segment.classList.add("is-wrapped");
+    root.innerHTML = planHtml({
+      pic,
+      scenario: session.scenario,
+      headline,
+      sample,
+      critical: Boolean((answered && pic.message) || pic.noHelp),
+      inHouse: DeskScreens.inHouseSentence(),
+      inHouseOnly: sample && day === 0 ? DeskScreens.inHouseOnlyLine() : "",
+      unit: DeskScreens.unitWord(),
+      runs: dayRuns(pic.view.plan.out),
+      cost: pic.cost,
+      // Said where the day figures count days that the plan does not.
+      restockNote: pic.planEmptyAhead !== pic.emptyAhead ? `<p class="quiet">${copyText(COPY["desk.plan"].noRestockCount)}</p>` : "",
+      savedNote: Boolean(session.savedAnswers),
+      message: answered && day === 0 && pic.message !== headline ? pic.message : "",
+      asked: answered,
     });
   }
 
@@ -1159,7 +912,7 @@ export class DeskScreens {
     if (!root) return;
     root.innerHTML = `
       <h2 id="holds-heading">${copyText(holds.heading)}</h2>
-      <p>${copyText(holds.empty)}</p>
+      <p>${copyText(holds.empty)} ${copyText(COPY["desk.dash"].holdsOff)}</p>
     `;
   }
 
@@ -1185,7 +938,6 @@ export class DeskScreens {
         </tr>`).join("")
       : "";
     const aiUsed = DeskScreens.aiUsed();
-    root.classList?.add("is-short");
     root.innerHTML = `
       <h2 id="privacy-heading">${copyText(privacy.heading)}</h2>
       ${rows.length ? `<p>${fill(copyText(privacy.sentTo), { names: [...new Set(rows.map((row) => row.who))].join(", ") })}</p>
@@ -1341,7 +1093,6 @@ export class DeskScreens {
     return `<dl class="product-block">
       <div><dt>${copyText(copy.internalNumber)}</dt><dd class="item-code">${escapeHtml(DeskScreens.productNumber || "")}</dd></div>
       <div><dt>${copyText(copy.pack)}</dt><dd>${fill(copyText(COPY["desk.whyDetail"].packSizeValue), { box: request.eachesPerBox, boxes: request.boxesPerCase })}</dd></div>
-      <div><dt>${copyText(copy.usage)}</dt><dd>${DeskScreens.usageText()}</dd></div>
       <div><dt>${copyText(copy.usualSupplier)}</dt><dd>${copyText(copy.usualSupplierValue)}</dd></div>
       <div><dt>${copyText(reasons.fields.latex)}</dt><dd>${copyText(reasons.values.latex.not_made_with_latex)}</dd></div>
     </dl>`;
@@ -1368,33 +1119,26 @@ export class DeskScreens {
     });
   }
 
-  static sideSummary() {
-    if (!DeskScreens.catalogs) return "";
-    const teaser = DeskScreens.computedPlanSummary() || copyText(COPY["desk.plan"].noPlan);
-    return `<div class="card side-summary">
-      <p class="side-label">${copyText(COPY["desk.v5"].recommendation)}</p>
-      <p>${escapeHtml(teaser)}</p>
-    </div>`;
-  }
-
   static supplierCards() {
     if (!DeskScreens.catalogs) return "";
     const copy = COPY["desk.v5"];
+    const layout = COPY["desk.layout"];
     const rows = contractFirst(supplierRows(DeskScreens.requestContext(), DeskScreens.catalogs));
-    const maxCases = Math.max(...rows.map((row) => row.casesAvailable), 1);
-    const day = Dashboard.day;
-    const daysLeft = Math.floor(DeskScreens.daysLeftStatus().value);
+    const pic = DeskScreens.picture();
     return rows.map((row) => {
-      const width = Math.max(8, Math.round((row.casesAvailable / maxCases) * 100));
       const status = row.blocked
         ? `<span class="chip chip-blocked">${copyText(copy.specBlocked)}: ${escapeHtml((row.blockReason || "").split(", ")[0])}</span>`
         : `<span class="chip chip-passed">${copyText(copy.specPassed)}</span>`;
-      const late = !row.blocked && row.arrivalDays > daysLeft;
+      const line = pic.lines.find((each) => each.itemId === row.itemId);
+      const late = !line && pic.suppliers.some((each) => each.itemId === row.itemId && each.late);
+      const planned = line
+        ? fill(copyText(countEntry(layout.planned, layout.plannedOne, line.cases)), { n: line.cases })
+        : copyText(layout.notPlanned);
       return `<article class="card supplier-card"${row.blocked || late ? ' data-level="low"' : ""} data-supplier-card="${escapeHtml(row.itemId)}" tabindex="0" aria-label="${escapeHtml(copyText(copy.openDetail) + ": " + row.supplierName + " " + row.itemId)}">
       <p class="supplier-title"><b>${escapeHtml(row.supplierName)}</b> <span class="item-code">${escapeHtml(row.itemId)}</span></p>
-      <div class="mini-bar" aria-hidden="true"><span class="bar-${barStatus(row.casesAvailable, maxCases)}" style="width:${width}%"></span></div>
-      <p class="supplier-facts"><span>${fill(copyText(countEntry(copy.casesAvailable, copy.casesAvailableOne, row.casesAvailable)), { n: row.casesAvailable })}</span> <span class="label-chip"><span>${copyText(copy.readyLabel)}</span> ${day + row.arrivalDays}</span> <span class="label-chip">${fill(copyText(copy.priceSlash), { price: moneyFromCents(row.priceCentsPerCase) })}</span></p>
-      <p>${contractChip(row.itemId)} ${status}${late ? ` <span class="flag" data-level="low">${copyText(COPY["desk.briefs"].cardLate)}</span>` : ""}</p>
+      <p class="supplier-plan${line ? " is-planned" : ""}">${planned}</p>
+      <p class="supplier-facts"><span>${fill(copyText(countEntry(copy.casesAvailable, copy.casesAvailableOne, row.casesAvailable)), { n: row.casesAvailable })}</span> <span class="label-chip"><span>${copyText(copy.readyLabel)}</span> ${pic.day + row.arrivalDays}</span> <span class="label-chip">${fill(copyText(copy.priceSlash), { price: moneyFromCents(row.priceCentsPerCase) })}</span></p>
+      <p class="supplier-flags">${contractChip(row.itemId)} ${status}${late ? ` <span class="flag" data-level="low">${copyText(COPY["desk.briefs"].cardLate)}</span>` : ""}</p>
       <button type="button" class="textish" data-ask-supplier="${escapeHtml(row.supplierName)}">${copyText(copy.askAssistant)}</button>
     </article>`;
     }).join("");
@@ -1442,52 +1186,6 @@ export class DeskScreens {
       const cls = latex ? "latex-chip" : diff ? "chip chip-diff" : "chip";
       return `<span class="${cls}">${escapeHtml(part)}</span>`;
     }).join("")}</div>`;
-  }
-
-  static dayStrip() {
-    const session = DeskScreens.session;
-    const target = session.scenario.targetDay;
-    const copy = COPY["desk.v5"];
-    // Supplier lines once a supplier has answered, else the in-house transfer
-    // that arrives in time: what the plan steps above describe.
-    const pic = DeskScreens.picture();
-    const spans = pic.source === "answers" ? pic.spans : pic.inHouseSpans;
-    const spanText = (span) => {
-      if (span.kind === "onhand") return fill(copyText(copy.segmentOnHand), { start: span.start, end: span.end });
-      if (span.kind === "restock") return fill(copyText(COPY["desk.plan"].segmentRestock), { start: span.start, end: span.end });
-      if (span.kind === "inhouse") return fill(copyText(copy.segmentTransfer), { start: span.start, end: span.end });
-      if (span.kind === "supplier") return fill(copyText(copy.segmentSupplier), { item: span.label, start: span.start, end: span.end });
-      return fill(copyText(copy.segmentGap), { start: span.start, end: span.end });
-    };
-    const labels = spans.map((span) => escapeHtml(spanText(span))).join(" \u00b7 ");
-    const bands = spans.map((span) => {
-      const width = span.end - span.start + 1;
-      const text = spanText(span);
-      let short = copyText(copy.sourceGap);
-      let tone = span.kind;
-      if (span.kind === "onhand") {
-        short = copyText(copy.sourceOnHand);
-      } else if (span.kind === "restock") {
-        short = copyText(COPY["desk.plan"].sourceRestock);
-      } else if (span.kind === "inhouse") {
-        short = copyText(copy.sourceInHouse);
-      } else if (span.kind === "supplier") {
-        short = span.label;
-        tone = String(span.label).startsWith("C-") ? "supplier-c" : String(span.label).startsWith("B-") ? "supplier-b" : "supplier-a";
-      }
-      return `<span class="source-seg day-${tone}" style="flex:${width}" data-full="${escapeHtml(text)}" data-short="${escapeHtml(short)}" title="${escapeHtml(text)}" aria-label="${escapeHtml(text)}">${escapeHtml(text)}</span>`;
-    }).join("");
-    const ticks = Array.from({ length: target }, (_, index) => `<span>${index + 1}</span>`).join("");
-    return `<div class="timeline-bar-wrap">
-      <span class="today-flag">${pic.day > 0 ? fill(copyText(COPY["desk.plan"].stripOrder), { day: pic.day }) : copyText(copy.todayMarker)}</span>
-      <div class="bar-with-marker">
-        <span class="target-flag">${fill(copyText(copy.targetMarker), { day: target })}</span>
-        <div class="source-bar">${bands}</div>
-        <span class="target-line" aria-hidden="true"></span>
-      </div>
-    </div>
-      <div class="day-ticks" aria-hidden="true">${ticks}</div>
-      <p class="sr-only">${labels}</p>`;
   }
 
   static askAssistant(question) {
@@ -1539,6 +1237,15 @@ export class DeskScreens {
     if (document.body.dataset.v5Bound === "1") return;
     document.body.dataset.v5Bound = "1";
     document.body.addEventListener("click", (event) => {
+      if (event.target.closest("[data-plan-today]")) {
+        Dashboard.goToday();
+        document.querySelector("#plan-main")?.focus();
+        return;
+      }
+      if (event.target.closest("#export-schedule")) {
+        downloadSchedule(DeskScreens.picture(), { name: DeskScreens.productName, itemNumber: DeskScreens.productNumber });
+        return;
+      }
       const ask = event.target.closest("[data-ask-supplier], [data-why-ask], [data-supplier-ask]");
       if (ask) {
         const supplier = ask.dataset.askSupplier || "";

@@ -1,9 +1,9 @@
-;(globalThis.deskBuilds ??= new Map()).set("shared/inhouse.mjs", "5699a234c3a6");
+;(globalThis.deskBuilds ??= new Map()).set("shared/inhouse.mjs", "dc5c08babf25");
 // In-house transfer coverage from sample internal sites.
 // This math is separate from the supplier plan.
 
-import { coverSupply } from "./coverage.mjs?v=5699a234c3a6";
-import { casesToEaches } from "./units.mjs?v=5699a234c3a6";
+import { coverSupply } from "./coverage.mjs?v=dc5c08babf25";
+import { casesToEaches } from "./units.mjs?v=dc5c08babf25";
 
 /**
  * Convert a transfer time in hours to an arrival day.

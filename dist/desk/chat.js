@@ -1,10 +1,11 @@
-;(globalThis.deskBuilds ??= new Map()).set("chat.js", "5699a234c3a6");
+;(globalThis.deskBuilds ??= new Map()).set("chat.js", "dc5c08babf25");
 // The Assistant section around the vendored chat runtime: a welcome part that
 // gives way to the messages, suggested requests, and one place to reach
 // settings, new chat and the developer view. Nothing here sends anything.
 
-import { COPY } from "./shared/copy.mjs?v=5699a234c3a6";
-import { DeskScreens } from "./screens.js?v=5699a234c3a6";
+import { COPY } from "./shared/copy.mjs?v=dc5c08babf25";
+import { DeskScreens } from "./screens.js?v=dc5c08babf25";
+import { icon } from "./dashboard.js?v=dc5c08babf25";
 
 const say = (key, values = {}) => COPY["desk.chat"][key].text.replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
 const PROMPTS = ["promptQuotes", "promptCompare", "promptWhy"];
@@ -86,7 +87,13 @@ export function mountChat({ needsKey }) {
     at("#chat-agents-label").textContent = say("agents", { n: all.length });
     const own = all[0]?.querySelector(".ns-aname");
     if (own) own.textContent = say("deskName");
-    for (const chip of all) {
+    for (const [index, chip] of all.entries()) {
+      // The desk's own line icons in place of the runtime's emoji.
+      const mark = chip.querySelector(".ns-aicon");
+      if (mark && !mark.querySelector("svg")) {
+        mark.setAttribute("aria-hidden", "true");
+        mark.innerHTML = icon(index ? "box" : "home");
+      }
       chip.tabIndex = 0;
       chip.setAttribute("role", "button");
     }

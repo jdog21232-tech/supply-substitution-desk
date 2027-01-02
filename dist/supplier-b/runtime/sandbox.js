@@ -4,7 +4,7 @@
 // Spawns the worker (same-origin as the page, so it is trusted host glue) and
 // brokers requests to it. The worker is where untrusted tool code actually runs.
 
-import { trustedScriptUrl } from "./trusted-types.js?v=5699a234c3a6";
+import { trustedScriptUrl } from "./trusted-types.js?v=dc5c08babf25";
 
 export class ToolSandbox {
   constructor({ workerUrl, trace }) {
