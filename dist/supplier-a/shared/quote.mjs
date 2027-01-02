@@ -1,8 +1,8 @@
 // Supplier quote_by_spec. Pure catalog lookup: no match judgment.
 // The supplier returns every listed item in the requested category and size.
 
-import { ALLOWED_VALUES, CATEGORY_FIELDS, fieldsFor, requestValueAllowed } from "./spec-fields.mjs?v=456258d3884e";
-import { dateFromDayNumber } from "./dates.mjs?v=456258d3884e";
+import { ALLOWED_VALUES, CATEGORY_FIELDS, fieldsFor, requestValueAllowed } from "./spec-fields.mjs?v=a69bef946a27";
+import { dateFromDayNumber } from "./dates.mjs?v=a69bef946a27";
 
 export const QUOTE_FIELDS = [
   "category",

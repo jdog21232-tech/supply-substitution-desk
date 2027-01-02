@@ -1,7 +1,7 @@
 // Sample contracts and sample discontinued items. Every value is made up.
 // Pure module: no page or network access.
 
-import { gateItem } from "./gate.mjs?v=456258d3884e";
+import { gateItem } from "./gate.mjs?v=a69bef946a27";
 
 /** Listed items on a sample contract. The catalog price is the contract price. */
 export const CONTRACTS = Object.freeze({

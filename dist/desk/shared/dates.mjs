@@ -1,4 +1,4 @@
-;(globalThis.deskBuilds ??= new Map()).set("shared/dates.mjs", "456258d3884e");
+;(globalThis.deskBuilds ??= new Map()).set("shared/dates.mjs", "a69bef946a27");
 // Calendar day numbers. Day 0 is today. Pure module, no clock reads.
 
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;

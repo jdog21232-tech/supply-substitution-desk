@@ -5,7 +5,7 @@
 // built from the applied setup, so it changes after Save and start, not while the visitor
 // edits the form.
 
-import { isPlaceholderModel, normalizeModelName } from "./model.js?v=456258d3884e";
+import { isPlaceholderModel, normalizeModelName } from "./model.js?v=a69bef946a27";
 
 /**
  * Builds the "In use" line from the setup the chat uses.

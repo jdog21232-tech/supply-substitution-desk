@@ -1,8 +1,8 @@
 // Discover the native HTML contract of site-owner-selected pages. No page scripts
 // execute during discovery. JavaScript-only forms need a registered site module.
 // Changed by agentic-web. See README.md in this folder for what changed.
-import { validateData } from "./actions.js?v=456258d3884e";
-import { trustedHtml } from "./trusted-types.js?v=456258d3884e";
+import { validateData } from "./actions.js?v=a69bef946a27";
+import { trustedHtml } from "./trusted-types.js?v=a69bef946a27";
 
 const secret = /password|passwd|secret|token|csrf|authorization|cookie|credit.?card|card.?number|cvv|cvc|otp/i;
 const unsafe = new Set(["__proto__", "constructor", "prototype"]);

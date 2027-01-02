@@ -1,10 +1,10 @@
-;(globalThis.deskBuilds ??= new Map()).set("shared/plan.mjs", "456258d3884e");
+;(globalThis.deskBuilds ??= new Map()).set("shared/plan.mjs", "a69bef946a27");
 // Ranking and supply plans. Pure module: gate, units, and coverage only.
 // No page, network, or model calls. Money stays in whole cents.
 
-import { coverSupply } from "./coverage.mjs?v=456258d3884e";
-import { gateItem } from "./gate.mjs?v=456258d3884e";
-import { casesToEaches, compareCostPerEach, requireWholeCount } from "./units.mjs?v=456258d3884e";
+import { coverSupply } from "./coverage.mjs?v=a69bef946a27";
+import { gateItem } from "./gate.mjs?v=a69bef946a27";
+import { casesToEaches, compareCostPerEach, requireWholeCount } from "./units.mjs?v=a69bef946a27";
 
 function itemKey(item) {
   return String(item.supplierId) + ":" + String(item.itemId);

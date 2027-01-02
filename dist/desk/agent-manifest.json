@@ -4,7 +4,7 @@
     {
       "name": "supply_desk",
       "front_man": "supply_desk_assistant",
-      "hocon": "./supply_desk.network.json?v=456258d3884e",
+      "hocon": "./supply_desk.network.json?v=a69bef946a27",
       "description": "Ask three sample supplier sites for exam glove quotes after you agree on a card.",
       "tags": [
         "agentified-website"
@@ -69,7 +69,7 @@
   },
   "actions": {
     "version": 1,
-    "module": "./site-actions.js?v=456258d3884e",
+    "module": "./site-actions.js?v=a69bef946a27",
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "get_desk_state",

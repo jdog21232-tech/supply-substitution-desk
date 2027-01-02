@@ -1,4 +1,4 @@
-;(globalThis.deskBuilds ??= new Map()).set("shared/copy.mjs", "456258d3884e");
+;(globalThis.deskBuilds ??= new Map()).set("shared/copy.mjs", "a69bef946a27");
 // Site copy for the Hospital Supply Substitution Desk and the three sample supplier sites.
 // T05: labels, reasons, card text, status lines, buttons, empty and error states.
 // Pure ES module with no imports. Every entry is { screen, text }.

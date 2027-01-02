@@ -1,20 +1,20 @@
-;(globalThis.deskBuilds ??= new Map()).set("dashboard.js", "456258d3884e");
+;(globalThis.deskBuilds ??= new Map()).set("dashboard.js", "a69bef946a27");
 // The dashboard: the first screen of the desk. It shows the current item's
 // real figures and starts the desk's existing flows. It owns no data. Each
 // number comes from the scenario, the plan, the sample catalogs or the
 // arithmetic in shared/dashboard.mjs.
 
-import { isOnContract } from "./shared/contracts.mjs?v=456258d3884e";
-import { fitDashboard, reveal } from "./sections.js?v=456258d3884e";
-import { COPY, countEntry } from "./shared/copy.mjs?v=456258d3884e";
-import { groupBriefs } from "./shared/briefs.mjs?v=456258d3884e";
-import { BAR_THRESHOLDS, barStatus } from "./shared/bars.mjs?v=456258d3884e";
-import { casesForEaches, coverageFigures, dayView, gaugeSegments, peakStock, searchEntries, specCounts, trendTop, watchGroups } from "./shared/dashboard.mjs?v=456258d3884e";
-import { transferArrivalDays } from "./shared/inhouse.mjs?v=456258d3884e";
-import { planCostDelta } from "./shared/plan-cost.mjs?v=456258d3884e";
-import { supplierRows } from "./shared/supply-detail.mjs?v=456258d3884e";
-import { casesToEaches, formatDollarsFromCents } from "./shared/units.mjs?v=456258d3884e";
-import { SCENE, project, sceneSvg } from "./scene.js?v=456258d3884e";
+import { isOnContract } from "./shared/contracts.mjs?v=a69bef946a27";
+import { fitDashboard, reveal } from "./sections.js?v=a69bef946a27";
+import { COPY, countEntry } from "./shared/copy.mjs?v=a69bef946a27";
+import { groupBriefs } from "./shared/briefs.mjs?v=a69bef946a27";
+import { BAR_THRESHOLDS, barStatus } from "./shared/bars.mjs?v=a69bef946a27";
+import { casesForEaches, coverageFigures, dayView, gaugeSegments, peakStock, searchEntries, specCounts, trendTop, watchGroups } from "./shared/dashboard.mjs?v=a69bef946a27";
+import { transferArrivalDays } from "./shared/inhouse.mjs?v=a69bef946a27";
+import { planCostDelta } from "./shared/plan-cost.mjs?v=a69bef946a27";
+import { supplierRows } from "./shared/supply-detail.mjs?v=a69bef946a27";
+import { casesToEaches, formatDollarsFromCents } from "./shared/units.mjs?v=a69bef946a27";
+import { SCENE, project, sceneSvg } from "./scene.js?v=a69bef946a27";
 
 const DASH = COPY["desk.dash"];
 const GAUGE_SEGMENTS = 27;
