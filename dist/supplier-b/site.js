@@ -1,11 +1,11 @@
 // Supplier home page: sample catalog table, then the assistant.
 
-import { CONTRACTS, contractFirst, isOnContract, replacesItem } from "./shared/contracts.mjs?v=a69bef946a27";
-import { watchRedWords } from "./shared/red-words.mjs?v=a69bef946a27";
-import { COPY, countEntry } from "./shared/copy.mjs?v=a69bef946a27";
-import { casesToEaches, formatCostPerEach } from "./shared/units.mjs?v=a69bef946a27";
-import { barRule, barStatus, statusWord, stockMeterMarkup } from "./shared/bars.mjs?v=a69bef946a27";
-import { bindWhyDialog } from "./shared/why-dialog.mjs?v=a69bef946a27";
+import { CONTRACTS, contractFirst, isOnContract, replacesItem } from "./shared/contracts.mjs?v=ee803bce3edf";
+import { watchRedWords } from "./shared/red-words.mjs?v=ee803bce3edf";
+import { COPY, countEntry } from "./shared/copy.mjs?v=ee803bce3edf";
+import { casesToEaches, formatCostPerEach } from "./shared/units.mjs?v=ee803bce3edf";
+import { barRule, barStatus, statusWord, stockMeterMarkup } from "./shared/bars.mjs?v=ee803bce3edf";
+import { bindWhyDialog } from "./shared/why-dialog.mjs?v=ee803bce3edf";
 
 const LETTER = "b";
 
@@ -103,7 +103,7 @@ export class CatalogPage {
 
     const root = document.querySelector("#catalog-root");
     try {
-      const response = await fetch(new URL("./catalog.json?v=a69bef946a27", import.meta.url));
+      const response = await fetch(new URL("./catalog.json?v=ee803bce3edf", import.meta.url));
       if (!response.ok) {
         throw new Error("catalog");
       }
@@ -340,10 +340,10 @@ export class AssistantMount {
     const status = document.querySelector("#assistant-status");
     const siteBase = new URL("./", import.meta.url).href;
     try {
-      const { boot } = await import("./runtime/index.js?v=a69bef946a27");
+      const { boot } = await import("./runtime/index.js?v=ee803bce3edf");
       const booted = await boot("#agent-app", {
         originUrl: siteBase,
-        sandboxWorkerUrl: new URL("runtime/sandbox-worker.js?v=a69bef946a27", siteBase).href,
+        sandboxWorkerUrl: new URL("runtime/sandbox-worker.js?v=ee803bce3edf", siteBase).href,
       });
       AssistantMount.engine = booted.engine;
       // Settings start closed, the same as on the desk. The status line says where to add a key.

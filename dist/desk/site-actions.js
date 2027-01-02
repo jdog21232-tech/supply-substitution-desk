@@ -1,10 +1,10 @@
-;(globalThis.deskBuilds ??= new Map()).set("site-actions.js", "a69bef946a27");
+;(globalThis.deskBuilds ??= new Map()).set("site-actions.js", "ee803bce3edf");
 // Page actions for the buyer desk. Later tasks fill in the real desk reads.
 
-import { COPY, countEntry } from "./shared/copy.mjs?v=a69bef946a27";
-import { gateItem } from "./shared/gate.mjs?v=a69bef946a27";
-import { buildRequestText } from "./shared/request.mjs?v=a69bef946a27";
-import { formatDollarsFromCents } from "./shared/units.mjs?v=a69bef946a27";
+import { COPY, countEntry } from "./shared/copy.mjs?v=ee803bce3edf";
+import { gateItem } from "./shared/gate.mjs?v=ee803bce3edf";
+import { buildRequestText } from "./shared/request.mjs?v=ee803bce3edf";
+import { formatDollarsFromCents } from "./shared/units.mjs?v=ee803bce3edf";
 
 const SIZE_M = {
   category: "exam_glove",
@@ -202,6 +202,17 @@ function supplierLabel(supplierId) {
   return String(supplierId || "");
 }
 
+/** "A-101 x 5 cases at Supplier A and C-101 x 3 cases at Supplier C". */
+export function planLineText(lines) {
+  const copy = COPY["desk.plan"];
+  const parts = lines.map((line) => fill(copyText(countEntry(copy.planSummaryLine, copy.planSummaryLineOne, line.cases)), {
+    item: line.itemId,
+    cases: line.cases,
+    supplier: supplierLabel(line.supplierId),
+  }));
+  return parts.reduce((left, right) => fill(copyText(copy.planSummaryJoin), { left, right }));
+}
+
 /**
  * Build the assistant plan sentence from a plan object.
  *
@@ -214,17 +225,8 @@ export function buildPlanSummary(plan) {
   if (lines.length === 0) {
     return copyText(copy.planSummaryNoPlan);
   }
-  const parts = lines.map((line) => fill(copyText(countEntry(copy.planSummaryLine, copy.planSummaryLineOne, line.cases)), {
-    item: line.itemId,
-    cases: line.cases,
-    supplier: supplierLabel(line.supplierId),
-  }));
-  let joined = parts[0];
-  for (let i = 1; i < parts.length; i += 1) {
-    joined = fill(copyText(copy.planSummaryJoin), { left: joined, right: parts[i] });
-  }
   return fill(copyText(copy.planSummary), {
-    lines: joined,
+    lines: planLineText(lines),
     day: Math.floor(plan.reach),
     total: formatDollarsFromCents(plan.totalCents),
   });

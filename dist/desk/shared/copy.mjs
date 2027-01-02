@@ -1,4 +1,4 @@
-;(globalThis.deskBuilds ??= new Map()).set("shared/copy.mjs", "a69bef946a27");
+;(globalThis.deskBuilds ??= new Map()).set("shared/copy.mjs", "ee803bce3edf");
 // Site copy for the Hospital Supply Substitution Desk and the three sample supplier sites.
 // T05: labels, reasons, card text, status lines, buttons, empty and error states.
 // Pure ES module with no imports. Every entry is { screen, text }.
@@ -153,6 +153,22 @@ export const COPY = deepFreeze({
     reasonShort: e("desk.dash", "{n} days short"),
     reasonShortOne: e("desk.dash", "1 day short"),
     groupToday: e("desk.dash", "today"),
+    waitHint: e("desk.dash", "Pick a later day to see what waiting costs."),
+    waitLine: e("desk.dash", "Waiting to Day {day}: {days}, {money}."),
+    waitDays: e("desk.dash", "{n} more days without stock"),
+    waitDaysOne: e("desk.dash", "1 more day without stock"),
+    waitDaysNone: e("desk.dash", "no extra days without stock"),
+    waitFewer: e("desk.dash", "{n} fewer days without stock"),
+    waitFewerOne: e("desk.dash", "1 fewer day without stock"),
+    waitLess: e("desk.dash", "{amount} less to buy for fewer days"),
+    waitMore: e("desk.dash", "{amount} more to buy"),
+    waitSame: e("desk.dash", "same cost to buy"),
+    waitNothing: e("desk.dash", "nothing to buy either way"),
+    waitNoHelp: e("desk.dash", "no order can help now"),
+    waitRestocked: e("desk.dash", "the restock has arrived"),
+    groupDay: e("desk.dash", "Day {day}"),
+    alertNoHelp: e("desk.dash", "No listed supplier can help on Day {day}"),
+    alertNoHelpBody: e("desk.dash", "Nothing ordered then arrives in time to save a day without stock."),
     assumeShow: e("desk.dash", "Assumptions and made-up restock"),
     versionLabel: e("desk.dash", "Version {v}"),
     stale: e("desk.dash", "This page is out of date. Reload it."),
@@ -208,6 +224,8 @@ export const COPY = deepFreeze({
 
   // ---------- Screen 2: shortage ----------
   "desk.shortage": {
+    onDay: e("desk.shortage", "After day {day}:"),
+    formToday: e("desk.shortage", "The boxes hold today's numbers."),
     heading: e("desk.shortage", "Shortage"),
     sizeM: e("desk.shortage", "Size M"),
     sizeL: e("desk.shortage", "Size L"),
@@ -472,6 +490,16 @@ export const COPY = deepFreeze({
     planSummaryLine: e("desk.plan", "{item} x {cases} cases at {supplier}"),
     planSummaryLineOne: e("desk.plan", "{item} x 1 case at {supplier}"),
     planSummaryJoin: e("desk.plan", "{left} and {right}"),
+    dayPlan: e("desk.plan", "Order on Day {day}: hold {lines}. Lasts through day {reach}, without restock. Total cost {total}."),
+    daySample: e("desk.plan", "Sample plan, order on Day {day}: day {reach}, {total}."),
+    dayEmpty: e("desk.plan", "{n} days without stock in all: {days}."),
+    dayEmptyOne: e("desk.plan", "1 day without stock in all: {days}."),
+    dayNoHelp: e("desk.plan", "No listed supplier can help: nothing ordered on Day {day} arrives in time to save a day without stock."),
+    dayNotNeeded: e("desk.plan", "No order needed on Day {day}: stock covers the target."),
+    noRestockCount: e("desk.plan", "The plan does not count on the restock arriving, as a safety margin. The day figures show it."),
+    stripOrder: e("desk.plan", "Today. Order on Day {day}"),
+    segmentRestock: e("desk.plan", "Restock, days {start} to {end}"),
+    sourceRestock: e("desk.plan", "Restock"),
     planSummaryNoPlan: e("desk.plan", "No plan reaches the target. Items that passed the spec check cannot cover the gap."),
     inHouseHeading: e("desk.plan", "In-house first"),
     inHousePartial: e("desk.plan", "{cases} cases from {site}, through day {day}."),
@@ -515,6 +543,7 @@ export const COPY = deepFreeze({
   },
 
   "desk.internal": {
+    backToToday: e("desk.internal", "Back to today to request"),
     heading: e("desk.internal", "Other sites with stock"),
     sampleLabel: e("desk.internal", "Sample data"),
     qty: e("desk.internal", "{n} cases may be on hand"),
@@ -723,6 +752,13 @@ export const COPY = deepFreeze({
     planSaved: e("desk.briefs", "Sample plan: day {day}, {cost}."),
     planNone: e("desk.briefs", "No plan reaches day {target}."),
     planNotNeeded: e("desk.briefs", "No plan needed. Stock covers day {target}."),
+    planDay: e("desk.briefs", "Order on Day {day}: covers through day {reach} of {target}. {cost}."),
+    planDayEmpty: e("desk.briefs", "Order on Day {day}: {n} days without stock. {cost}."),
+    planDayEmptyOne: e("desk.briefs", "Order on Day {day}: 1 day without stock. {cost}."),
+    planDayNone: e("desk.briefs", "No listed supplier can help on Day {day}."),
+    planDayNotNeeded: e("desk.briefs", "No order needed on Day {day}."),
+    empty: e("desk.briefs", "{n} empty days"),
+    emptyOne: e("desk.briefs", "1 empty day"),
     inHouseOnly: e("desk.briefs", "In-house stock only: day {day} of {target}, no plan reaches the target."),
     inHouseOnlyFull: e("desk.briefs", "In-house stock only: covers day {target}."),
     timelineInHouse: e("desk.briefs", "Day by day, in-house stock only"),

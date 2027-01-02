@@ -1,26 +1,26 @@
-;(globalThis.deskBuilds ??= new Map()).set("screens.js", "a69bef946a27");
+;(globalThis.deskBuilds ??= new Map()).set("screens.js", "ee803bce3edf");
 // Desk screens 1 to 5. Decisions come from shared gate, units, coverage and plan.
 
-import { COPY, countEntry } from "./shared/copy.mjs?v=a69bef946a27";
-import { gateItem } from "./shared/gate.mjs?v=a69bef946a27";
-import { coverSupply, coverageSpans } from "./shared/coverage.mjs?v=a69bef946a27";
-import { casesToEaches, formatCostPerEach, formatDollarsFromCents } from "./shared/units.mjs?v=a69bef946a27";
-import { quoteBySpec } from "./shared/quote.mjs?v=a69bef946a27";
-import { buildRequestText } from "./shared/request.mjs?v=a69bef946a27";
-import { quoteCardModel, showConsentCard } from "./consent.js?v=a69bef946a27";
-import { askSupplier } from "./registry.js?v=a69bef946a27";
-import { ActionBridgeClient } from "./runtime/action-transport.js?v=a69bef946a27";
-import { SiteActions, buildPlanSummary } from "./site-actions.js?v=a69bef946a27";
-import { QuoteStore } from "./quotes.js?v=a69bef946a27";
-import { CONTRACTS, changeRows, contractFirst, isOnContract, replacesItem } from "./shared/contracts.mjs?v=a69bef946a27";
-import { reveal } from "./sections.js?v=a69bef946a27";
-import { barRule, barStatus, meterMarkup, statusWord, whyButton } from "./shared/bars.mjs?v=a69bef946a27";
-import { bindWhyDialog } from "./shared/why-dialog.mjs?v=a69bef946a27";
-import { inHouseCover, transferArrivalDays } from "./shared/inhouse.mjs?v=a69bef946a27";
-import { productDetail, supplierRows } from "./shared/supply-detail.mjs?v=a69bef946a27";
-import { planCostDelta } from "./shared/plan-cost.mjs?v=a69bef946a27";
-import { Dashboard } from "./dashboard.js?v=a69bef946a27";
-import { itemOnDay } from "./shared/dashboard.mjs?v=a69bef946a27";
+import { COPY, countEntry } from "./shared/copy.mjs?v=ee803bce3edf";
+import { gateItem } from "./shared/gate.mjs?v=ee803bce3edf";
+import { coverSupply, coverageSpans } from "./shared/coverage.mjs?v=ee803bce3edf";
+import { casesToEaches, formatCostPerEach, formatDollarsFromCents } from "./shared/units.mjs?v=ee803bce3edf";
+import { quoteBySpec } from "./shared/quote.mjs?v=ee803bce3edf";
+import { buildRequestText } from "./shared/request.mjs?v=ee803bce3edf";
+import { quoteCardModel, showConsentCard } from "./consent.js?v=ee803bce3edf";
+import { askSupplier } from "./registry.js?v=ee803bce3edf";
+import { ActionBridgeClient } from "./runtime/action-transport.js?v=ee803bce3edf";
+import { SiteActions, buildPlanSummary, planLineText } from "./site-actions.js?v=ee803bce3edf";
+import { QuoteStore } from "./quotes.js?v=ee803bce3edf";
+import { CONTRACTS, changeRows, contractFirst, isOnContract, replacesItem } from "./shared/contracts.mjs?v=ee803bce3edf";
+import { reveal } from "./sections.js?v=ee803bce3edf";
+import { barRule, barStatus, meterMarkup, statusWord, whyButton } from "./shared/bars.mjs?v=ee803bce3edf";
+import { bindWhyDialog } from "./shared/why-dialog.mjs?v=ee803bce3edf";
+import { productDetail, supplierRows } from "./shared/supply-detail.mjs?v=ee803bce3edf";
+import { planCostDelta } from "./shared/plan-cost.mjs?v=ee803bce3edf";
+import { Dashboard, dayRuns } from "./dashboard.js?v=ee803bce3edf";
+import { deskDay } from "./shared/day.mjs?v=ee803bce3edf";
+import { itemOnDay } from "./shared/dashboard.mjs?v=ee803bce3edf";
 
 function escapeHtml(text) {
   return String(text)
@@ -227,6 +227,8 @@ export class DeskScreens {
     DeskScreens.bindTransferDialog();
     DeskScreens.bindV5();
     Dashboard.bind(DeskScreens);
+    // Labels on the day line are fitted again once the section is on screen.
+    document.querySelector("#group-plan")?.addEventListener?.("toggle", () => DeskScreens.fitTimelineLabels());
   }
 
   static nextStepText() {
@@ -236,6 +238,7 @@ export class DeskScreens {
   }
 
   static computedPlanSummary() {
+    if (Dashboard.day > 0) return DeskScreens.daySummary(DeskScreens.picture());
     const current = DeskScreens.currentPlan();
     if (!current) return "";
     if (current.fromAnswers) return SiteActions.readComparison().planSummary;
@@ -252,19 +255,103 @@ export class DeskScreens {
   static currentPlan() {
     const session = DeskScreens.session;
     if (!session || !session.store) return null;
-    const fromAnswers = session.store.usableItems().length > 0;
-    let store = session.store;
-    if (!fromAnswers) {
-      if (!DeskScreens.catalogs) return null;
-      store = new QuoteStore();
-      for (const letter of ["a", "b", "c"]) {
-        const catalog = DeskScreens.catalogs[letter];
-        if (!catalog) return null;
-        store.keep(letter, quoteBySpec(session.request.spec, catalog), session.request.spec);
-      }
-    }
+    const source = DeskScreens.planSource();
+    if (!source) return null;
+    const { store, fromAnswers } = source;
     const { plan } = store.decisions({ request: session.request, scenario: session.scenario });
     return { plan, items: store.usableItems(), fromAnswers };
+  }
+
+  /** The quotes the plan is built from: supplier answers, else the saved catalogs. */
+  static planSource() {
+    const session = DeskScreens.session;
+    if (session.store.usableItems().length > 0) return { store: session.store, fromAnswers: true };
+    if (!DeskScreens.catalogs) return null;
+    const store = new QuoteStore();
+    for (const letter of ["a", "b", "c"]) {
+      const catalog = DeskScreens.catalogs[letter];
+      if (!catalog) return null;
+      store.keep(letter, quoteBySpec(session.request.spec, catalog), session.request.spec);
+    }
+    return { store, fromAnswers: false };
+  }
+
+  /** The listed items for this request, each with its supplier letter. */
+  static listedRows() {
+    if (!DeskScreens.catalogs) return [];
+    return supplierRows(DeskScreens.requestContext(), DeskScreens.catalogs).map((row) => ({
+      ...row,
+      supplierId: ["a", "b", "c"].find((id) => (DeskScreens.catalogs[id]?.items || []).some((item) => item.itemId === row.itemId)) || "",
+    }));
+  }
+
+  /**
+   * The one place the desk reads a day's figures: shared/day.mjs, given what
+   * is on the page. The same inputs give the same kept answer.
+   *
+   * :param day: The selected day.
+   * :return: The picture from deskDay.
+   */
+  static picture(day = Dashboard.day) {
+    const session = DeskScreens.session;
+    const source = DeskScreens.planSource();
+    // Sample quotes are rebuilt on each read, so leave their time out of the key.
+    const items = source ? source.store.usableItems().map(({ arrivalDate, ...item }) => item) : [];
+    const input = {
+      scenario: session.scenario,
+      request: session.request,
+      items,
+      sites: DeskScreens.internalSites(),
+      listed: DeskScreens.listedRows(),
+      source: source?.fromAnswers ? "answers" : "saved",
+      contacts: Object.fromEntries(["a", "b", "c"].map((id) => [id, session.store.supplierState(id).status])),
+      restockLabel: copyText(COPY["desk.dash"].restockName),
+      transferLabel: copyText(COPY["desk.v5"].sourceInHouse),
+    };
+    const key = JSON.stringify(input);
+    if (key !== DeskScreens.pictureKey) {
+      DeskScreens.pictureKey = key;
+      DeskScreens.pictures = new Map();
+    }
+    if (!DeskScreens.pictures.has(day)) DeskScreens.pictures.set(day, deskDay({ ...input, day }));
+    return DeskScreens.pictures.get(day);
+  }
+
+  /** The plan of a later day in words, from the day picture alone. */
+  static daySummary(pic, sample = false) {
+    const copy = COPY["desk.plan"];
+    const { day } = pic;
+    if (!pic.lines.length) return fill(copyText(pic.noHelp ? copy.dayNoHelp : copy.dayNotNeeded), { day });
+    const head = fill(copyText(sample ? copy.daySample : copy.dayPlan), {
+      day,
+      lines: planLineText(pic.lines),
+      reach: pic.reachDay,
+      total: moneyFromCents(pic.totalCents),
+    });
+    return pic.emptyDays ? head + " " + DeskScreens.emptyLine(pic) : head;
+  }
+
+  static emptyLine(pic) {
+    const copy = COPY["desk.plan"];
+    return fill(copyText(countEntry(copy.dayEmpty, copy.dayEmptyOne, pic.emptyDays)), { n: pic.emptyDays, days: dayRuns(pic.emptyRuns) });
+  }
+
+  /** Draw the sections again for the day on the bar, keeping the reader's place. */
+  static followDay() {
+    const root = document.querySelector("#sections");
+    const active = root?.contains(document.activeElement) ? document.activeElement : null;
+    const marks = ["data-supplier-card", "data-transfer", "data-ask-supplier", "data-jump"];
+    const mark = active && marks.find((name) => active.hasAttribute(name));
+    const again = active?.id ? "#" + active.id : mark ? `[${mark}="${CSS.escape(active.getAttribute(mark))}"]` : "";
+    const folds = () => [...document.querySelectorAll("#screen-results details, #screen-plan details")];
+    const open = folds().map((fold) => fold.open);
+    DeskScreens.renderBlock();
+    DeskScreens.renderShortageLine();
+    DeskScreens.renderInternal();
+    DeskScreens.renderResults();
+    DeskScreens.renderPlan();
+    folds().forEach((fold, index) => { fold.open = Boolean(open[index]); });
+    if (again) document.querySelector(again)?.focus({ preventScroll: true });
   }
 
   /**
@@ -272,18 +359,21 @@ export class DeskScreens {
    *
    * :return: { status, statusText, why }.
    */
-  static daysLeftStatus() {
-    const { onHandEaches, dailyUseEaches, targetDay } = DeskScreens.session.scenario;
-    const value = onHandEaches / dailyUseEaches;
+  static daysLeftStatus(day = Dashboard.day) {
+    const { scenario } = DeskScreens.session;
+    const { targetDay, dailyUseEaches } = scenario;
+    const pic = day > 0 ? DeskScreens.picture(day) : null;
+    const value = (pic ? pic.stock : scenario.onHandEaches) / dailyUseEaches;
+    const goal = pic ? pic.goalDays : targetDay;
     const { status, statusText, whyLabel, detail } = meterDetail({
       label: copyText(COPY["desk.shortage"].daysLeft),
       valueText: daysLeftValue(Math.floor(value)),
       value,
-      target: targetDay,
+      target: goal,
       daysLeft: true,
       targetText: String(targetDay),
     });
-    return { status, statusText, why: whyButton(status, whyLabel, detail) };
+    return { status, statusText, why: whyButton(status, whyLabel, detail), value, goal };
   }
 
   /**
@@ -424,6 +514,7 @@ export class DeskScreens {
   }
 
   static renderAll() {
+    Dashboard.syncDay(DeskScreens);
     const consentHeading = document.querySelector("#consent-heading");
     if (consentHeading) {
       consentHeading.textContent = copyText(COPY["desk.consent"].heading);
@@ -449,17 +540,18 @@ export class DeskScreens {
     const heading = custom
       ? copyText(COPY["desk.scenarios"][example.headingKey])
       : copyText(DeskScreens.size === "L" ? block.headingL : block.heading);
+    const days = DeskScreens.daysLeftStatus();
     root.innerHTML = `
       <h2 id="block-heading">${heading}</h2>
       ${DeskScreens.regularItemDetail()}
       <div class="desk-split">
-        <div class="card days-card" data-level="${DeskScreens.daysLeftStatus().status}">
+        <div class="card days-card" data-level="${days.status}">
           <div class="timeline">${deskMeter({
             label: copyText(COPY["desk.shortage"].daysLeft),
-            valueText: daysLeftValue(Math.floor(DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches)),
-            value: DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches,
-            target: DeskScreens.session.scenario.targetDay,
-            end: DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches,
+            valueText: daysLeftValue(Math.floor(days.value)),
+            value: days.value,
+            target: days.goal,
+            end: days.value,
             daysLeft: true,
             targetText: String(DeskScreens.session.scenario.targetDay),
           })}</div>
@@ -496,8 +588,6 @@ export class DeskScreens {
     const shortage = COPY["desk.shortage"];
     const session = DeskScreens.session;
     const scenario = session.scenario;
-    const runOut = scenario.onHandEaches / scenario.dailyUseEaches;
-    const target = scenario.restockDay + scenario.safetyMarginDays;
     const root = document.querySelector("#screen-shortage");
     root.innerHTML = `
       <h2 id="shortage-heading">${copyText(shortage.heading)}</h2>
@@ -517,11 +607,12 @@ export class DeskScreens {
           <input id="safety-margin" type="number" min="0" step="1" value="${scenario.safetyMarginDays}"></div>
         </div>
         <div>
-          <p class="shortage-line"><b>${daysLeftValue(Math.floor(runOut))}.</b> ${fill(copyText(shortage.summary), { target, price: moneyFromCents(scenario.usualPriceCentsPerCase) })} <span class="quiet">${copyText(shortage.staysHere)}</span></p>
+          <p class="shortage-line" id="shortage-line"></p>
           <p id="daily-use-error" class="card-blocked" hidden>${copyText(shortage.dailyUseError)}</p>
         </div>
       </div>
     `;
+    DeskScreens.renderShortageLine();
     root.querySelector("#size-m")?.addEventListener("click", () => {
       DeskScreens.size = "M";
       DeskScreens.scenarioId = "gloves";
@@ -539,6 +630,19 @@ export class DeskScreens {
     }
   }
 
+  // Only this line follows the day, so typed numbers stay in their boxes.
+  static renderShortageLine() {
+    const line = document.querySelector("#shortage-line");
+    if (!line) return;
+    const shortage = COPY["desk.shortage"];
+    const scenario = DeskScreens.session.scenario;
+    const day = Dashboard.day;
+    const left = day > 0 ? DeskScreens.picture(day).daysLeft : Math.floor(scenario.onHandEaches / scenario.dailyUseEaches);
+    const target = scenario.restockDay + scenario.safetyMarginDays;
+    const when = day > 0 ? fill(copyText(shortage.onDay), { day }) + " " : "";
+    line.innerHTML = `<b>${when}${daysLeftValue(left)}.</b> ${fill(copyText(shortage.summary), { target, price: moneyFromCents(scenario.usualPriceCentsPerCase) })} <span class="quiet">${copyText(shortage.staysHere)}${day > 0 ? " " + copyText(shortage.formToday) : ""}</span>`;
+  }
+
   static readShortageForm() {
     const session = DeskScreens.session;
     const daily = Number(document.querySelector("#daily-use").value);
@@ -554,6 +658,7 @@ export class DeskScreens {
     session.scenario.safetyMarginDays = Number(document.querySelector("#safety-margin").value);
     session.scenario.targetDay = session.scenario.restockDay + session.scenario.safetyMarginDays;
     SiteActions.scenario = session.scenario;
+    Dashboard.syncDay(DeskScreens);
     // Every screen that shows a number computed from the form is drawn again:
     // the days-left card and plan teaser on the first screen, the transfer
     // source on the in-house screen, then results and plan.
@@ -570,6 +675,8 @@ export class DeskScreens {
     if (DeskScreens.asking) return;
     DeskScreens.asking = true;
     try {
+      // Asking is a real action, so it happens today.
+      Dashboard.goToday();
       const session = DeskScreens.session;
       const root = document.querySelector("#consent-root");
       root.replaceChildren();
@@ -673,7 +780,7 @@ export class DeskScreens {
   }
 
   static async savedQuote(supplierId, args) {
-    const response = await fetch(new URL("./saved/" + supplierId + ".json?v=a69bef946a27", import.meta.url));
+    const response = await fetch(new URL("./saved/" + supplierId + ".json?v=ee803bce3edf", import.meta.url));
     if (!response.ok) {
       throw new Error("saved");
     }
@@ -729,8 +836,7 @@ export class DeskScreens {
     return parts.join("; ");
   }
 
-  static daysAdded(item) {
-    const scenario = DeskScreens.session.scenario;
+  static daysAdded(item, scenario = DeskScreens.session.scenario) {
     const before = coverSupply({
       onHandEaches: scenario.onHandEaches,
       dailyUseEaches: scenario.dailyUseEaches,
@@ -744,7 +850,9 @@ export class DeskScreens {
         eaches: casesToEaches(item.casesAvailable, item.eachesPerBox, item.boxesPerCase),
       }],
     });
-    return Math.floor(after.reach) - Math.floor(before.reach);
+    // On a later day the days without stock before arrival are not days added.
+    const empty = Dashboard.day > 0 ? after.gap : 0;
+    return Math.floor(after.reach - empty) - Math.floor(before.reach);
   }
 
   static renderResults() {
@@ -753,10 +861,9 @@ export class DeskScreens {
     const root = document.querySelector("#screen-results");
     const waiting = session.store.usableItems().length === 0;
     root.classList?.toggle("is-short", waiting);
-    const decisions = session.store.decisions({
-      request: session.request,
-      scenario: session.scenario,
-    });
+    const day = Dashboard.day;
+    const scenario = day > 0 ? DeskScreens.picture(day).planScenario : session.scenario;
+    const decisions = session.store.decisions({ request: session.request, scenario });
     const rankedRows = decisions.ranked.ranked.map((row) => {
       const item = DeskScreens.itemById(row.itemId);
       if (!item) return "";
@@ -767,11 +874,11 @@ export class DeskScreens {
         <td>${escapeHtml(item.supplierId.toUpperCase())}</td>
         <td class="result-${gate.result === "meets_all_listed_specs" ? "pass" : "note"}">${DeskScreens.resultIcon(gate)}${DeskScreens.resultLabel(gate)}</td>
         <td>${gate.nonclinical && gate.nonclinical.length ? gate.nonclinical.map((note) => `<span class="chip chip-diff">${escapeHtml(note.text || note)}</span>`).join(" ") : ""}</td>
-        <td>${fill(copyText(results.arrivesDay), { day: item.arrivalDays })}</td>
+        <td>${fill(copyText(results.arrivesDay), { day: day + item.arrivalDays })}</td>
         <td>${item.casesAvailable}</td>
         <td>${eaches}</td>
         <td>${formatCostPerEach(item.priceCentsPerCase, casesToEaches(1, item.eachesPerBox, item.boxesPerCase))}</td>
-        <td>${DeskScreens.daysAdded(item)}</td>
+        <td>${DeskScreens.daysAdded(item, scenario)}</td>
         <td class="quote-time">${DeskScreens.quoteTime(session.store.rawQuote(item.supplierId)?.quotedAt)}</td>
       </tr>`;
     }).join("");
@@ -784,11 +891,11 @@ export class DeskScreens {
         <td>${escapeHtml(item.supplierId.toUpperCase())}</td>
         <td class="result-blocked">${icon("stop")}${DeskScreens.resultLabel(gate)}</td>
         <td>${(gate.reasons || []).map((reason) => `<span class="chip chip-blocked">${escapeHtml(reason.text)}</span>`).join(" ")} <span class="latex-chip">${copyText(COPY["desk.reasons"].fields.latex)}: ${copyText(COPY["desk.reasons"].values.latex.not_made_with_latex)}</span></td>
-        <td>${fill(copyText(results.arrivesDay), { day: item.arrivalDays })}</td>
+        <td>${fill(copyText(results.arrivesDay), { day: day + item.arrivalDays })}</td>
         <td>${item.casesAvailable}</td>
         <td>${casesToEaches(item.casesAvailable, item.eachesPerBox, item.boxesPerCase)}</td>
         <td>${formatCostPerEach(item.priceCentsPerCase, casesToEaches(1, item.eachesPerBox, item.boxesPerCase))}</td>
-        <td>${DeskScreens.daysAdded(item)}</td>
+        <td>${DeskScreens.daysAdded(item, scenario)}</td>
         <td class="quote-time">${DeskScreens.quoteTime(session.store.rawQuote(item.supplierId)?.quotedAt)}</td>
       </tr>`;
     }).join("");
@@ -926,11 +1033,12 @@ export class DeskScreens {
     const planCopy = COPY["desk.plan"];
     const session = DeskScreens.session;
     const root = document.querySelector("#screen-plan");
+    const day = Dashboard.day;
+    const pic = day > 0 ? DeskScreens.picture(day) : null;
     const decisions = session.store.decisions({
       request: session.request,
       scenario: session.scenario,
     });
-    const plan = decisions.plan;
     SiteActions.store = session.store;
     SiteActions.request = session.request;
     SiteActions.scenario = session.scenario;
@@ -938,13 +1046,20 @@ export class DeskScreens {
     // Before any supplier is asked, this section shows the same sample plan as
     // the dashboard and its tile, and says what in-house stock does alone.
     const asked = ["a", "b", "c"].some((id) => session.store.supplierState(id).status !== "idle");
-    const samplePlan = waiting && !asked ? DeskScreens.currentPlan()?.plan : null;
+    // Asked and nothing usable came back: there is no plan to show on any day.
+    const silent = waiting && asked;
+    const dayPlan = pic && !silent ? { lines: pic.lines, totalCents: pic.totalCents, reach: pic.reachDay, message: null } : null;
+    const plan = dayPlan && !waiting ? dayPlan : decisions.plan;
+    const samplePlan = waiting && !asked ? dayPlan || DeskScreens.currentPlan()?.plan : null;
     const sample = samplePlan?.lines.length ? samplePlan : null;
     const shown = sample || plan;
     const briefs = COPY["desk.briefs"];
-    const headline = sample
-      ? fill(copyText(briefs.planSaved), { day: Math.min(Math.floor(sample.reach), session.scenario.targetDay), cost: moneyFromCents(sample.totalCents) })
-      : SiteActions.readComparison().planSummary;
+    const headline = pic && !silent ? DeskScreens.daySummary(pic, Boolean(sample))
+      : sample
+        ? fill(copyText(briefs.planSaved), { day: Math.min(Math.floor(sample.reach), session.scenario.targetDay), cost: moneyFromCents(sample.totalCents) })
+        : SiteActions.readComparison().planSummary;
+    // Said where the day figures cover days that the plan does not count.
+    const restockNote = pic && !silent && pic.planEmptyAhead !== pic.emptyAhead ? `<p class="quiet">${copyText(planCopy.noRestockCount)}</p>` : "";
     const cost = planCostDelta(shown, session.scenario.usualPriceCentsPerCase);
     const lines = shown.lines.map((line) => escapeHtml(fill(copyText(countEntry(planCopy.planCases, planCopy.planCasesOne, line.cases)), {
       item: line.itemId,
@@ -955,7 +1070,7 @@ export class DeskScreens {
       <section class="recommendation" id="recommendation"${plan.message && session.store.usableItems().length ? ' data-level="critical"' : ""}>
         <p class="plan-headline" id="plan-headline">${escapeHtml(headline)}</p>
         ${sample ? `<p class="plan-headline plan-in-house" id="plan-in-house">${DeskScreens.inHouseOnlyLine()}</p>` : ""}
-        ${waiting ? `<p class="quiet">${copyText(COPY["desk.dash"].waitingPlan)}</p>` : ""}
+        ${waiting ? `<p class="quiet">${copyText(COPY["desk.dash"].waitingPlan)}</p>` : ""}${restockNote}
         <ol class="step-list">
           <li><span class="step-badge">1</span><div><b>${copyText(COPY["desk.v5"].stepTransfer)}</b><p>${DeskScreens.inHouseSentence()}</p></div></li>${waiting && !sample ? "" : `
           <li><span class="step-badge">2</span><div><b>${copyText(COPY["desk.v5"].stepHold)}</b><p>${lines || copyText(planCopy.noPlan)}</p></div></li>
@@ -966,7 +1081,7 @@ export class DeskScreens {
         <h3>${copyText(sample ? briefs.timelineInHouse : COPY["desk.v5"].timelineHeading)}</h3>
         <div class="day-strip" id="day-strip">${DeskScreens.dayStrip()}</div>
       </section>
-      ${plan.message && !sample ? `<p>${plan.message}</p>` : ""}
+      ${plan.message && !sample && !pic ? `<p>${plan.message}</p>` : ""}
       ${DeskScreens.session.savedAnswers ? `<p class="quiet">${copyText(COPY["desk.walkthrough"].savedLabel)}</p>` : ""}
       ${DeskScreens.holdButtons(plan)}
     `;
@@ -1210,7 +1325,7 @@ export class DeskScreens {
             <td data-label="${copyText(copy.colSupplier)}">${escapeHtml(row.supplierName)}</td>
             <td data-label="${copyText(copy.colItem)}"><span class="item-code">${escapeHtml(row.itemId)}</span></td>
             <td data-label="${copyText(copy.colCases)}">${row.casesAvailable}</td>
-            <td data-label="${copyText(copy.colReady)}">${fill(copyText(copy.readyDay), { day: row.arrivalDays })}</td>
+            <td data-label="${copyText(copy.colReady)}">${fill(copyText(copy.readyDay), { day: Dashboard.day + row.arrivalDays })}</td>
             <td data-label="${copyText(copy.colPrice)}" class="price-cell">${fill(copyText(copy.pricePerCase), { price: moneyFromCents(row.priceCentsPerCase) })}</td>
             <td data-label="${copyText(copy.colStatus)}">${row.blocked ? (row.reasons || []).map((part) => `<span class="chip chip-blocked">${escapeHtml(part)}</span>`).join(" ") : `<span class="chip chip-passed">${copyText(copy.listsIt)}</span>`}</td>
           </tr>`).join("")}
@@ -1267,7 +1382,8 @@ export class DeskScreens {
     const copy = COPY["desk.v5"];
     const rows = contractFirst(supplierRows(DeskScreens.requestContext(), DeskScreens.catalogs));
     const maxCases = Math.max(...rows.map((row) => row.casesAvailable), 1);
-    const daysLeft = Math.floor(DeskScreens.session.scenario.onHandEaches / DeskScreens.session.scenario.dailyUseEaches);
+    const day = Dashboard.day;
+    const daysLeft = Math.floor(DeskScreens.daysLeftStatus().value);
     return rows.map((row) => {
       const width = Math.max(8, Math.round((row.casesAvailable / maxCases) * 100));
       const status = row.blocked
@@ -1277,7 +1393,7 @@ export class DeskScreens {
       return `<article class="card supplier-card"${row.blocked || late ? ' data-level="low"' : ""} data-supplier-card="${escapeHtml(row.itemId)}" tabindex="0" aria-label="${escapeHtml(copyText(copy.openDetail) + ": " + row.supplierName + " " + row.itemId)}">
       <p class="supplier-title"><b>${escapeHtml(row.supplierName)}</b> <span class="item-code">${escapeHtml(row.itemId)}</span></p>
       <div class="mini-bar" aria-hidden="true"><span class="bar-${barStatus(row.casesAvailable, maxCases)}" style="width:${width}%"></span></div>
-      <p class="supplier-facts"><span>${fill(copyText(countEntry(copy.casesAvailable, copy.casesAvailableOne, row.casesAvailable)), { n: row.casesAvailable })}</span> <span class="label-chip"><span>${copyText(copy.readyLabel)}</span> ${row.arrivalDays}</span> <span class="label-chip">${fill(copyText(copy.priceSlash), { price: moneyFromCents(row.priceCentsPerCase) })}</span></p>
+      <p class="supplier-facts"><span>${fill(copyText(countEntry(copy.casesAvailable, copy.casesAvailableOne, row.casesAvailable)), { n: row.casesAvailable })}</span> <span class="label-chip"><span>${copyText(copy.readyLabel)}</span> ${day + row.arrivalDays}</span> <span class="label-chip">${fill(copyText(copy.priceSlash), { price: moneyFromCents(row.priceCentsPerCase) })}</span></p>
       <p>${contractChip(row.itemId)} ${status}${late ? ` <span class="flag" data-level="low">${copyText(COPY["desk.briefs"].cardLate)}</span>` : ""}</p>
       <button type="button" class="textish" data-ask-supplier="${escapeHtml(row.supplierName)}">${copyText(copy.askAssistant)}</button>
     </article>`;
@@ -1286,9 +1402,10 @@ export class DeskScreens {
 
   /** How far stock on hand plus the best in-house transfer goes with no supplier. */
   static inHouseOnlyLine() {
-    const { onHandEaches, dailyUseEaches, targetDay } = DeskScreens.session.scenario;
-    const cover = DeskScreens.inHouseCoverResult();
-    const day = Math.max(Math.floor(onHandEaches / dailyUseEaches), cover && cover.gap === 0 ? cover.reachDay : 0);
+    const pic = DeskScreens.picture();
+    const { targetDay } = DeskScreens.session.scenario;
+    const cover = pic.transfer;
+    const day = Math.max(pic.view.none.reachDay, cover && cover.gap === 0 ? cover.reachDay : 0);
     const copy = COPY["desk.briefs"];
     return fill(copyText(day >= targetDay ? copy.inHouseOnlyFull : copy.inHouseOnly), { day, target: targetDay });
   }
@@ -1296,7 +1413,7 @@ export class DeskScreens {
   static inHouseSentence() {
     const copy = COPY["desk.plan"];
     const internal = COPY["desk.internal"];
-    const cover = DeskScreens.inHouseCoverResult();
+    const cover = DeskScreens.picture().transfer;
     if (!cover) return "";
     const site = copyText(internal[cover.nameKey]);
     if (cover.coversTarget) return copyText(copy.inHouseFull);
@@ -1327,68 +1444,17 @@ export class DeskScreens {
     }).join("")}</div>`;
   }
 
-  /**
-   * Deliveries the day-by-day bar draws, in the same shape coverSupply takes.
-   *
-   * With supplier lines, the bar shows exactly the plan in the headline:
-   * on hand, then each hold. The in-house transfer is not stacked on top,
-   * because the plan was worked out without it.
-   * With no supplier lines, the bar shows the best in-house transfer when
-   * it arrives before stock runs out, which is what step 1 describes.
-   *
-   * :param plan: Current plan.
-   * :return: [{ kind, label, arrivalDays, eaches }, ...].
-   */
-  static timelineDeliveries(plan) {
-    const session = DeskScreens.session;
-    const copy = COPY["desk.v5"];
-    const deliveries = [];
-    for (const line of plan.lines) {
-      const item = DeskScreens.itemById(line.itemId);
-      if (!item) continue;
-      deliveries.push({
-        kind: "supplier",
-        label: line.itemId,
-        arrivalDays: item.arrivalDays,
-        eaches: casesToEaches(line.cases, item.eachesPerBox, item.boxesPerCase),
-      });
-    }
-    if (deliveries.length) return deliveries;
-    const cover = DeskScreens.inHouseCoverResult();
-    const site = cover && cover.gap === 0
-      ? DeskScreens.internalSites().find((row) => row.id === cover.siteId)
-      : null;
-    if (site) {
-      deliveries.push({
-        kind: "inhouse",
-        label: copyText(copy.sourceInHouse),
-        arrivalDays: transferArrivalDays(site.transferHours),
-        eaches: casesToEaches(site.cases, session.request.eachesPerBox, session.request.boxesPerCase),
-      });
-    }
-    return deliveries;
-  }
-
   static dayStrip() {
     const session = DeskScreens.session;
     const target = session.scenario.targetDay;
     const copy = COPY["desk.v5"];
-    const plan = session.store.decisions({ request: session.request, scenario: session.scenario }).plan;
-    // The spans come from the shared coverage module, so the bar, the plan
-    // reach and the gap are one calculation.
-    const spans = coverageSpans({
-      onHandEaches: session.scenario.onHandEaches,
-      dailyUseEaches: session.scenario.dailyUseEaches,
-      deliveries: DeskScreens.timelineDeliveries(plan),
-      targetDay: target,
-    }).map((span) => ({
-      kind: span.kind === "delivery" ? span.delivery.kind : span.kind,
-      label: span.delivery ? span.delivery.label : "",
-      start: span.start,
-      end: span.end,
-    }));
+    // Supplier lines once a supplier has answered, else the in-house transfer
+    // that arrives in time: what the plan steps above describe.
+    const pic = DeskScreens.picture();
+    const spans = pic.source === "answers" ? pic.spans : pic.inHouseSpans;
     const spanText = (span) => {
       if (span.kind === "onhand") return fill(copyText(copy.segmentOnHand), { start: span.start, end: span.end });
+      if (span.kind === "restock") return fill(copyText(COPY["desk.plan"].segmentRestock), { start: span.start, end: span.end });
       if (span.kind === "inhouse") return fill(copyText(copy.segmentTransfer), { start: span.start, end: span.end });
       if (span.kind === "supplier") return fill(copyText(copy.segmentSupplier), { item: span.label, start: span.start, end: span.end });
       return fill(copyText(copy.segmentGap), { start: span.start, end: span.end });
@@ -1401,6 +1467,8 @@ export class DeskScreens {
       let tone = span.kind;
       if (span.kind === "onhand") {
         short = copyText(copy.sourceOnHand);
+      } else if (span.kind === "restock") {
+        short = copyText(COPY["desk.plan"].sourceRestock);
       } else if (span.kind === "inhouse") {
         short = copyText(copy.sourceInHouse);
       } else if (span.kind === "supplier") {
@@ -1411,7 +1479,7 @@ export class DeskScreens {
     }).join("");
     const ticks = Array.from({ length: target }, (_, index) => `<span>${index + 1}</span>`).join("");
     return `<div class="timeline-bar-wrap">
-      <span class="today-flag">${copyText(copy.todayMarker)}</span>
+      <span class="today-flag">${pic.day > 0 ? fill(copyText(COPY["desk.plan"].stripOrder), { day: pic.day }) : copyText(copy.todayMarker)}</span>
       <div class="bar-with-marker">
         <span class="target-flag">${fill(copyText(copy.targetMarker), { day: target })}</span>
         <div class="source-bar">${bands}</div>
@@ -1458,7 +1526,7 @@ export class DeskScreens {
             <p><b>${copyText(copy[site.nameKey])}</b><span>${fill(copyText(countEntry(copy.qty, copy.qtyOne, site.cases)), { n: site.cases })}. ${DeskScreens.transferLabel(site.transferHours)}, ${fill(copyText(countEntry(copy.distance, copy.distanceOne, site.distanceMiles)), { n: site.distanceMiles })}.</span></p>
             ${done
               ? `<p class="quiet">${copyText(copy.requested)}</p>`
-              : `<button type="button" class="ghost" data-transfer="${site.id}">${copyText(copy.requestTransfer)}</button>`}
+              : `<button type="button" class="ghost" data-transfer="${site.id}">${copyText(Dashboard.day > 0 ? copy.backToToday : copy.requestTransfer)}</button>`}
           </article>`;
         }).join("")}
       </div>`;
@@ -1540,6 +1608,12 @@ export class DeskScreens {
   }
 
   static openTransfer(siteId) {
+    // A request is made today: on another day the button only goes back.
+    if (Dashboard.day > 0) {
+      Dashboard.goToday();
+      document.querySelector(`[data-transfer="${siteId}"]`)?.focus();
+      return;
+    }
     const dialog = document.querySelector("#transfer-dialog");
     const copy = COPY["desk.internal"];
     DeskScreens.transferOpener = document.querySelector(`[data-transfer="${siteId}"]`);
@@ -1552,22 +1626,6 @@ export class DeskScreens {
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
     dialog.querySelector("[data-transfer-close]")?.focus();
-  }
-
-  static inHouseCoverResult() {
-    const session = DeskScreens.session;
-    const sites = DeskScreens.internalSites();
-    if (!sites.length) return null;
-    return inHouseCover({
-      sites,
-      scenario: {
-        onHandEaches: session.scenario.onHandEaches,
-        dailyUseEaches: session.scenario.dailyUseEaches,
-        targetDay: session.scenario.targetDay,
-        eachesPerBox: session.request.eachesPerBox,
-        boxesPerCase: session.request.boxesPerCase,
-      },
-    });
   }
 }
 

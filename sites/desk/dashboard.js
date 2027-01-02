@@ -8,9 +8,7 @@ import { fitDashboard, reveal } from "./sections.js";
 import { COPY, countEntry } from "./shared/copy.mjs";
 import { groupBriefs } from "./shared/briefs.mjs";
 import { BAR_THRESHOLDS, barStatus } from "./shared/bars.mjs";
-import { casesForEaches, coverageFigures, dayView, gaugeSegments, peakStock, searchEntries, specCounts, trendTop, watchGroups } from "./shared/dashboard.mjs";
-import { transferArrivalDays } from "./shared/inhouse.mjs";
-import { planCostDelta } from "./shared/plan-cost.mjs";
+import { casesForEaches, gaugeSegments, peakStock, searchEntries, specCounts, watchGroups } from "./shared/dashboard.mjs";
 import { supplierRows } from "./shared/supply-detail.mjs";
 import { casesToEaches, formatDollarsFromCents } from "./shared/units.mjs";
 import { SCENE, project, sceneSvg } from "./scene.js";
@@ -64,7 +62,7 @@ function chip(status, text) {
 }
 
 // "Day 5" or "Days 5 to 11" for each run of days with no stock.
-function dayRuns(runs) {
+export function dayRuns(runs) {
   return runs.map(([first, last]) => say(first === last ? DASH.trendDay : DASH.trendDayRange, { first, last })).join(", ");
 }
 
@@ -126,93 +124,71 @@ export class Dashboard {
   static itemKey = "";
 
   /**
-   * Collect the figures for the current item.
+   * Collect what does not depend on the day for the current item.
    *
    * :param desk: DeskScreens.
-   * :return: Everything the cards and the room draw.
+   * :return: The scenario, listed items and counts the cards draw.
    */
   static figures(desk) {
     const { scenario, request, store } = desk.session;
-    const current = desk.currentPlan() || { plan: { lines: [], totalCents: 0, reach: 0 }, items: [], fromAnswers: false };
-    const eachesPerCase = casesToEaches(1, request.eachesPerBox, request.boxesPerCase);
-    const deliveries = current.plan.lines.map((line) => {
-      const item = current.items.find((row) => row.itemId === line.itemId);
-      return {
-        label: line.itemId,
-        cases: line.cases,
-        arrivalDays: item.arrivalDays,
-        eaches: casesToEaches(line.cases, item.eachesPerBox, item.boxesPerCase),
-      };
-    });
-    const cover = desk.inHouseCoverResult();
-    const site = cover ? desk.internalSites().find((row) => row.id === cover.siteId) : null;
-    const transfer = site ? [{
-      label: COPY["desk.v5"].sourceInHouse.text,
-      arrivalDays: transferArrivalDays(site.transferHours),
-      eaches: casesToEaches(site.cases, request.eachesPerBox, request.boxesPerCase),
-    }] : [];
-    const rows = desk.catalogs ? supplierRows(desk.requestContext(), desk.catalogs).map((row) => ({
-      ...row,
-      supplierId: LETTERS.find((letter) => (desk.catalogs[letter]?.items || []).some((item) => item.itemId === row.itemId)) || "",
-    })) : [];
+    const rows = desk.listedRows();
     return {
       scenario,
       store,
       rows,
-      site,
-      deliveries,
-      eachesPerCase,
+      eachesPerCase: casesToEaches(1, request.eachesPerBox, request.boxesPerCase),
       unit: desk.unitWord(),
-      plan: current.plan,
-      fromAnswers: current.fromAnswers,
-      none: coverageFigures({ scenario, deliveries: [] }),
-      withPlan: coverageFigures({ scenario, deliveries }),
-      withTransfer: coverageFigures({ scenario, deliveries: transfer }),
-      cost: planCostDelta(current.plan, scenario.usualPriceCentsPerCase),
       spec: specCounts(rows),
       changes: desk.changes(),
-      status: desk.daysLeftStatus(),
-      transfer,
     };
   }
 
   /**
-   * The figures for the selected day. data holds what is true today; this is
-   * what the bar shows. Nothing here is written back to the scenario.
+   * The figures for the selected day, all from the desk's one day picture.
+   * Nothing here is written back to the scenario.
    */
   static view() {
-    const { data, day, desk } = Dashboard;
-    const at = dayView({ scenario: data.scenario, plan: data.deliveries, transfer: data.transfer, day, restockLabel: say(DASH.restockName) });
+    const { day, desk } = Dashboard;
+    const pic = desk.picture(day);
     const words = { ok: COPY["desk.bars"].statusOk.text, low: COPY["desk.bars"].statusLow.text, critical: COPY["desk.bars"].statusCritical.text };
     return {
-      ...at,
+      ...pic.view,
+      pic,
+      deliveries: pic.deliveries,
+      site: pic.transfer,
       words,
-      statusText: words[at.status],
+      statusText: words[pic.status],
       watch: watchGroups(desk.watchItems(day), 2, WATCH_ROWS),
     };
+  }
+
+  /** Keep the selected day with the item: another item or target starts today. */
+  static syncDay(desk) {
+    const target = desk.session.scenario.targetDay;
+    const key = desk.productNumber + ":" + target;
+    if (key !== Dashboard.itemKey) {
+      Dashboard.itemKey = key;
+      Dashboard.day = 0;
+    }
+    Dashboard.day = Math.min(Dashboard.day, target);
   }
 
   static render(desk) {
     const root = document.querySelector("#dashboard");
     if (!root) return;
-    const key = desk.productNumber + ":" + desk.session.scenario.targetDay;
-    if (key !== Dashboard.itemKey) {
-      Dashboard.itemKey = key;
-      Dashboard.day = 0;
-    }
     Dashboard.desk = desk;
+    Dashboard.syncDay(desk);
     const data = Dashboard.figures(desk);
     Dashboard.data = data;
-    Dashboard.day = Math.min(Dashboard.day, data.scenario.targetDay);
     document.querySelector("#item-name").textContent = Dashboard.itemName(desk);
     document.querySelector("#item-number").textContent = desk.productNumber || "";
-    root.querySelector("#dash-small").innerHTML = Dashboard.smallCards(data);
-    root.querySelector("#dash-source").textContent = say(data.fromAnswers ? DASH.fromAnswers : DASH.fromSaved);
+    root.querySelector("#dash-source").textContent = say(desk.picture(0).source === "answers" ? DASH.fromAnswers : DASH.fromSaved);
     root.querySelector("#day-assume").textContent = say(DASH.assume) + (data.scenario.restockEaches > 0
       ? " " + say(DASH.assumeRestock, { n: count(data.scenario.restockEaches), unit: data.unit, day: data.scenario.restockDay })
       : "");
+    // The caller has just drawn the sections for this day.
+    Dashboard.followed = Dashboard.day;
     Dashboard.draw();
-    Dashboard.renderBriefs();
     // Another item or new answers change the heights, so size the page again.
     fitDashboard();
   }
@@ -225,32 +201,62 @@ export class Dashboard {
     Dashboard.shown = view;
     document.querySelector("#dash-stats").innerHTML = Dashboard.statCards(Dashboard.data, view);
     document.querySelector("#dash-requests").innerHTML = Dashboard.requestCards(Dashboard.data, view);
+    document.querySelector("#dash-small").innerHTML = Dashboard.smallCards(Dashboard.data, view);
     document.querySelector("#dash-gauge").innerHTML = Dashboard.gaugeCard(Dashboard.data, view);
     Dashboard.renderTrend();
     Dashboard.renderRoom();
     Dashboard.renderAlerts();
+    Dashboard.renderBriefs();
     Dashboard.sizeLabels();
+    if (Dashboard.followed !== Dashboard.day) {
+      Dashboard.followed = Dashboard.day;
+      Dashboard.desk.followDay();
+    }
+  }
+
+  /** Go back to today at once, for the actions that happen today. */
+  static goToday() {
+    if (!Dashboard.data || Dashboard.day === 0) return;
+    Dashboard.day = 0;
+    Dashboard.draw();
   }
 
   /** The summary line, flags and next step on each group under the dashboard. */
   static renderBriefs() {
-    const { rows, none, withPlan, status, plan, scenario, store, spec, changes, deliveries, fromAnswers, cost } = Dashboard.data;
+    const { rows, scenario, store, spec, changes } = Dashboard.data;
+    const view = Dashboard.shown;
+    const { pic, day } = view;
+    const fromAnswers = pic.source === "answers";
+    const target = scenario.targetDay;
     const copy = COPY["desk.briefs"];
     const briefs = groupBriefs({
-      daysLeft: none.daysLeft,
-      status: status.status,
+      daysLeft: view.daysLeft,
+      status: view.status,
       rows,
       unanswered: LETTERS.filter((id) => ["unreachable", "bad"].includes(store.supplierState(id).status)).length,
       answered: fromAnswers,
-      hasPlan: deliveries.length > 0 || Boolean(plan.message),
-      shortDays: withPlan.shortDays,
+      hasPlan: pic.lines.length > 0 || Boolean(pic.message) || pic.noHelp,
+      shortDays: pic.shortDays,
+      emptyDays: day > 0 ? pic.emptyDays : 0,
       changes,
     });
+    const cost = formatDollarsFromCents(pic.totalCents);
+    const reach = Math.min(pic.reachDay, target);
+    let planLine;
+    if (day === 0) {
+      planLine = pic.lines.length
+        ? say(fromAnswers ? copy.plan : copy.planSaved, { day: reach, target, cost })
+        : say(pic.shortDays > 0 ? copy.planNone : copy.planNotNeeded, { target });
+    } else if (!pic.lines.length) {
+      planLine = say(pic.noHelp ? copy.planDayNone : copy.planDayNotNeeded, { day });
+    } else {
+      planLine = pic.emptyDays
+        ? sayCount(copy.planDayEmpty, copy.planDayEmptyOne, pic.emptyDays, { day, cost })
+        : say(copy.planDay, { day, reach, target, cost });
+    }
     const lines = {
       item: say(copy.item, { passed: spec.passed, listed: spec.listed }),
-      plan: deliveries.length
-        ? say(fromAnswers ? copy.plan : copy.planSaved, { day: Math.min(withPlan.reachDay, scenario.targetDay), target: scenario.targetDay, cost: formatDollarsFromCents(cost.totalCents) })
-        : say(withPlan.shortDays > 0 ? copy.planNone : copy.planNotNeeded, { target: scenario.targetDay }),
+      plan: planLine,
       changes: say(copy.changes, { old: changes.length, contract: changes.filter((row) => row.onContract).length }),
       assistant: say(copy.assistant),
     };
@@ -260,8 +266,10 @@ export class Dashboard {
       const step = say(copy.steps[brief.next], { item: brief.item });
       const text = (flag) => sayCount(copy[flag.key], copy[flag.key + "One"] || copy[flag.key], flag.n);
       group.querySelector(".group-hint").textContent = lines[id];
-      // These tiles keep today's numbers while another day is shown.
-      group.querySelector(".group-today").textContent = id === "assistant" ? "" : say(DASH.groupToday);
+      // Item changes do not depend on the day. The tiles that follow the day
+      // name it when it is not today.
+      group.querySelector(".group-today").textContent = id === "changes" ? say(DASH.groupToday)
+        : id !== "assistant" && day > 0 ? say(DASH.groupDay, { day }) : "";
       group.querySelector(".group-flags").innerHTML = brief.flags
         .map((flag) => `<span class="flag" data-level="${flag.level}">${esc(text(flag))}</span>`).join("");
       group.querySelector("summary").classList.toggle("has-flags", brief.flags.length > 0);
@@ -270,6 +278,23 @@ export class Dashboard {
         .map((flag) => `<button type="button" class="flag" data-level="${flag.level}" data-jump="${flag.to}">${esc(text(flag))}</button>`).join("")
         + (act ? `<button type="button" class="group-go" ${act}>${esc(step)}</button>` : `<span class="quiet">${esc(step)}</span>`);
     }
+  }
+
+  /** What waiting to the selected day does, days without stock first. */
+  static waitText(view) {
+    const { pic, day } = view;
+    if (day === 0) return say(DASH.waitHint);
+    const { emptyDays, totalCents } = pic.vsToday;
+    const days = emptyDays > 0 ? sayCount(DASH.waitDays, DASH.waitDaysOne, emptyDays)
+      : emptyDays < 0 ? sayCount(DASH.waitFewer, DASH.waitFewerOne, -emptyDays)
+        : say(DASH.waitDaysNone);
+    const amount = formatDollarsFromCents(Math.abs(totalCents));
+    const restocked = !pic.needed && day > Dashboard.data.scenario.restockDay && Dashboard.data.scenario.restockEaches > 0;
+    const money = restocked ? say(DASH.waitRestocked) : pic.noHelp ? say(DASH.waitNoHelp)
+      : totalCents < 0 ? say(DASH.waitLess, { amount })
+        : totalCents > 0 ? say(DASH.waitMore, { amount })
+          : say(pic.totalCents ? DASH.waitSame : DASH.waitNothing);
+    return say(DASH.waitLine, { day, days, money });
   }
 
   static itemName(desk) {
@@ -330,7 +355,7 @@ export class Dashboard {
     const passed = data.rows.filter((row) => !row.blocked).sort((a, b) => a.arrivalDays - b.arrivalDays).slice(0, 2);
     if (!passed.length) return `<p class="request-none">${say(DASH.requestsNone)}</p>`;
     return passed.map((row) => {
-      const line = data.deliveries.find((item) => item.label === row.itemId);
+      const line = view.deliveries.find((item) => item.label === row.itemId);
       const letter = row.supplierId.toUpperCase();
       return `<article class="request">
         <div class="request-top">
@@ -346,14 +371,15 @@ export class Dashboard {
     }).join("");
   }
 
-  static smallCards(data) {
-    const { cost, spec, none } = data;
+  static smallCards(data, view) {
+    const { spec } = data;
+    const { cost, needed } = view.pic;
     const delta = cost.direction === "more"
       ? say(DASH.deltaMore, { amount: formatDollarsFromCents(cost.deltaCents) })
       : cost.direction === "less"
         ? say(DASH.deltaLess, { amount: formatDollarsFromCents(-cost.deltaCents) })
         : cost.direction === "same" ? say(DASH.deltaSame) : "";
-    const noPlan = none.shortDays === 0 ? DASH.planCostNotNeeded : DASH.planCostNone;
+    const noPlan = !needed ? DASH.planCostNotNeeded : DASH.planCostNone;
     return `
       <article class="tile small">
         <div class="tile-top">${icon("coin")}<button type="button" class="round" data-jump="#screen-plan" aria-label="${say(DASH.openPlan)}">${icon("open")}</button></div>
@@ -368,7 +394,7 @@ export class Dashboard {
   }
 
   static gaugeCard(data, view) {
-    const { scenario, status } = data;
+    const { scenario } = data;
     const target = scenario.targetDay;
     const { day, goalDays, coveredDays, percent } = view;
     const words = { critical: say(DASH.gaugeCritical), low: say(DASH.gaugeLow), ok: say(DASH.gaugeOk) };
@@ -382,7 +408,8 @@ export class Dashboard {
         : say(DASH.gaugeDaysTarget, { n: view.daysLeft, day: target });
     // Today's Low or Critical keeps the desk's own dialog. Every other day, and
     // an OK today, explains the figures of the day shown.
-    const why = day === 0 && status.why ? status.why : Dashboard.dayWhy(data, view);
+    const status = day === 0 ? Dashboard.desk.daysLeftStatus(0) : null;
+    const why = status && status.why ? status.why : Dashboard.dayWhy(data, view);
     return `
       <div class="gauge-main">
         <div class="gauge-head"><h2 class="tile-title">${say(DASH.gaugeHeading)}</h2>${why}</div>
@@ -400,7 +427,7 @@ export class Dashboard {
     const values = { after: day, n: count(view.eaches), unit, left: daysLeft, goal: goalDays, day: target };
     const now = say(day === 0 ? DASH.whyNowToday : day < target ? DASH.whyNowAfter : DASH.whyNowPast, values);
     const rule = say(DASH.whyRule, { percent, status: statusText });
-    const order = data.deliveries.length ? say(DASH.whyOrder, { after: day, reach: view.plan.reachDay }) : "";
+    const order = view.deliveries.length ? say(DASH.whyOrder, { after: day, reach: view.plan.reachDay }) : "";
     const attributes = {
       "data-why": "1",
       "data-own": "1",
@@ -441,8 +468,8 @@ export class Dashboard {
     const { series } = path;
     const { day, targetDay: target } = view;
     const { restockDay } = data.scenario;
-    const order = mode === "plan" ? data.deliveries : mode === "transfer" ? data.transfer : [];
-    const top = trendTop({ scenario: data.scenario, order });
+    const order = mode === "plan" ? view.deliveries : mode === "transfer" && view.site ? [view.site] : [];
+    const top = view.pic.top[mode];
     const onHandDay = Math.floor(data.scenario.onHandEaches / data.scenario.dailyUseEaches);
     // The most useful marks first. A mark too close to a kept one is left
     // out. Its value is still in the words, the readout and the table.
@@ -592,10 +619,10 @@ export class Dashboard {
     const blocked = data.rows.filter((row) => row.blocked);
     // Nothing is ordered before the selected day, so nothing has come in yet.
     const pallets = passed.map((row) => ({ itemId: row.itemId, cases: row.casesAvailable }));
-    const transferCases = data.site ? data.site.cases : 0;
+    const transferCases = view.site ? view.site.cases : 0;
     const title = say(DASH.roomTitle, {
       hand: cases(handCases),
-      move: data.site ? cases(transferCases) : say(DASH.roomNone),
+      move: view.site ? cases(transferCases) : say(DASH.roomNone),
       pass: pallets.map((row) => `${row.itemId} ${cases(row.cases)}`).join(", ") || say(DASH.roomNone),
       held: blocked.map((row) => `${row.itemId} ${cases(row.casesAvailable)}`).join(", ") || say(DASH.roomNone),
     });
@@ -613,7 +640,7 @@ export class Dashboard {
       pins.push(`<button type="button" class="pin pin-${side}" style="left:${(x / SCENE.width) * 100}%;top:${(y / SCENE.height) * 100}%" ${attribute}><span class="pin-dot" aria-hidden="true"></span><span class="pin-text"><span>${esc(text).replace(", ", "<i>, </i><b>")}${text.includes(", ") ? "</b>" : ""}</span></span></button>`);
     };
     pin(project(0, 3.7, 1.1, 1.5), "right", say(DASH.pinOnHand, { cases: cases(handCases) }), 'data-jump="#screen-shortage"');
-    if (data.site) pin(project(0, 3.9, 4.85, 0.75), "left", say(DASH.pinTransfer, { cases: cases(transferCases) }), 'data-jump="#screen-internal"');
+    if (view.site) pin(project(0, 3.9, 4.85, 0.75), "left", say(DASH.pinTransfer, { cases: cases(transferCases) }), 'data-jump="#screen-internal"');
     const spots = [[project(1, 5.6, 2.6, 0.95), "right"], [project(1, 3.2, 4.85, 0.6), "left"]];
     pallets.forEach((row, index) => {
       pin(spots[index][0], spots[index][1], say(DASH.pinItem, { item: row.itemId, cases: cases(row.cases) }), `data-open-item="${esc(row.itemId)}"`);
@@ -637,8 +664,10 @@ export class Dashboard {
     input.max = String(target);
     input.value = String(day);
     const words = day === 0 ? say(DASH.dialToday) : say(DASH.dialDay, { day });
-    const stockText = say(day > 0 && data.deliveries.length ? DASH.dialOrder : DASH.dialStock, { n: count(stock), unit: data.unit, day });
-    input.setAttribute("aria-valuetext", [words + ". " + stockText + ".", ...outcomeWords(view[mode])].join(" "));
+    const stockText = say(day > 0 && view.deliveries.length ? DASH.dialOrder : DASH.dialStock, { n: count(stock), unit: data.unit, day });
+    const waiting = Dashboard.waitText(view);
+    input.setAttribute("aria-valuetext", [words + ". " + stockText + ".", ...outcomeWords(view[mode]), ...(day > 0 ? [waiting] : [])].join(" "));
+    document.querySelector("#day-wait").textContent = waiting;
     document.querySelector("#day-label").textContent = words;
     document.querySelector("#day-stock").textContent = stockText;
     // Six ticks for each day, on a shallow arc. Whole days are longer.
@@ -670,9 +699,9 @@ export class Dashboard {
   // ---------- Alerts and search ----------
 
   static alerts() {
-    const { scenario, withPlan, spec, plan } = Dashboard.data;
+    const { scenario, spec } = Dashboard.data;
     const view = Dashboard.shown;
-    const { day } = view;
+    const { day, pic } = view;
     const bars = COPY["desk.bars"];
     const list = [];
     if (view.status !== "ok") {
@@ -691,13 +720,15 @@ export class Dashboard {
         to: "#screen-shortage",
       });
     }
-    if (day === 0 && plan.message) {
+    if (day === 0 && pic.message) {
       list.push({
-        title: sayCount(DASH.alertShort, DASH.alertShortOne, withPlan.shortDays),
-        body: say(DASH.alertShortBody, { reach: withPlan.reachDay, day: scenario.targetDay }),
+        title: sayCount(DASH.alertShort, DASH.alertShortOne, pic.shortDays),
+        body: say(DASH.alertShortBody, { reach: pic.reachDay, day: scenario.targetDay }),
         to: "#screen-plan",
       });
-    } else if (day > 0 && Dashboard.data.deliveries.length && view.plan.outDays > 0) {
+    } else if (day > 0 && pic.noHelp) {
+      list.push({ title: say(DASH.alertNoHelp, { day }), body: say(DASH.alertNoHelpBody), to: "#screen-plan" });
+    } else if (day > 0 && view.deliveries.length && view.plan.outDays > 0) {
       list.push({
         title: sayCount(DASH.alertOrderShort, DASH.alertOrderShortOne, view.plan.outDays, { day }),
         body: dayRuns(view.plan.out) + ".",

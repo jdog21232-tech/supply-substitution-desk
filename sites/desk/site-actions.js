@@ -201,6 +201,17 @@ function supplierLabel(supplierId) {
   return String(supplierId || "");
 }
 
+/** "A-101 x 5 cases at Supplier A and C-101 x 3 cases at Supplier C". */
+export function planLineText(lines) {
+  const copy = COPY["desk.plan"];
+  const parts = lines.map((line) => fill(copyText(countEntry(copy.planSummaryLine, copy.planSummaryLineOne, line.cases)), {
+    item: line.itemId,
+    cases: line.cases,
+    supplier: supplierLabel(line.supplierId),
+  }));
+  return parts.reduce((left, right) => fill(copyText(copy.planSummaryJoin), { left, right }));
+}
+
 /**
  * Build the assistant plan sentence from a plan object.
  *
@@ -213,17 +224,8 @@ export function buildPlanSummary(plan) {
   if (lines.length === 0) {
     return copyText(copy.planSummaryNoPlan);
   }
-  const parts = lines.map((line) => fill(copyText(countEntry(copy.planSummaryLine, copy.planSummaryLineOne, line.cases)), {
-    item: line.itemId,
-    cases: line.cases,
-    supplier: supplierLabel(line.supplierId),
-  }));
-  let joined = parts[0];
-  for (let i = 1; i < parts.length; i += 1) {
-    joined = fill(copyText(copy.planSummaryJoin), { left: joined, right: parts[i] });
-  }
   return fill(copyText(copy.planSummary), {
-    lines: joined,
+    lines: planLineText(lines),
     day: Math.floor(plan.reach),
     total: formatDollarsFromCents(plan.totalCents),
   });

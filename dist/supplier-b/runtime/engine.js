@@ -4,21 +4,21 @@
 // the intrinsics (LLM client, sandbox, trace) and implements resolveRemote, the
 // fetch-and-run-locally bridge that turns a peer URL into a runnable Session.
 
-import { parseHocon } from "./hocon.js?v=a69bef946a27";
-import { AgentNetwork, validateNetwork, parseExternalAgent, redactSlyData, ChatMessageType, filterSlyData, allowedUpstreamSly } from "./kernel.js?v=a69bef946a27";
-import { LlmClient } from "./llm.js?v=a69bef946a27";
-import { ToolSandbox } from "./sandbox.js?v=a69bef946a27";
-import { TraceBus } from "./trace.js?v=a69bef946a27";
-import { fetchManifest, fetchText, resolveUrl, RemoteRegistry } from "./remote.js?v=a69bef946a27";
-import { DeadlineClock, runAgent, toolFailure } from "./runner.js?v=a69bef946a27";
-import { McpClient } from "./mcp.js?v=a69bef946a27";
-import { fallbackModel, normalizeModelName } from "./model.js?v=a69bef946a27";
-import { interactionMessage } from "./cruse.js?v=a69bef946a27";
-import { createTurnEventStream } from "./execution-stream.js?v=a69bef946a27";
-import { TurnControl } from "./turn-control.js?v=a69bef946a27";
-import { ActionRegistry, actionBindings, cloneData } from "./actions.js?v=a69bef946a27";
-import { loadActionModule, registerRemoteActions } from "./action-transport.js?v=a69bef946a27";
-import { randomUuid } from "./web-crypto.js?v=a69bef946a27";
+import { parseHocon } from "./hocon.js?v=ee803bce3edf";
+import { AgentNetwork, validateNetwork, parseExternalAgent, redactSlyData, ChatMessageType, filterSlyData, allowedUpstreamSly } from "./kernel.js?v=ee803bce3edf";
+import { LlmClient } from "./llm.js?v=ee803bce3edf";
+import { ToolSandbox } from "./sandbox.js?v=ee803bce3edf";
+import { TraceBus } from "./trace.js?v=ee803bce3edf";
+import { fetchManifest, fetchText, resolveUrl, RemoteRegistry } from "./remote.js?v=ee803bce3edf";
+import { DeadlineClock, runAgent, toolFailure } from "./runner.js?v=ee803bce3edf";
+import { McpClient } from "./mcp.js?v=ee803bce3edf";
+import { fallbackModel, normalizeModelName } from "./model.js?v=ee803bce3edf";
+import { interactionMessage } from "./cruse.js?v=ee803bce3edf";
+import { createTurnEventStream } from "./execution-stream.js?v=ee803bce3edf";
+import { TurnControl } from "./turn-control.js?v=ee803bce3edf";
+import { ActionRegistry, actionBindings, cloneData } from "./actions.js?v=ee803bce3edf";
+import { loadActionModule, registerRemoteActions } from "./action-transport.js?v=ee803bce3edf";
+import { randomUuid } from "./web-crypto.js?v=ee803bce3edf";
 
 function normOrigin(url) {
   try { return new URL(url).origin; } catch { return String(url || ""); }
@@ -41,7 +41,7 @@ function sameRouter(left, right) {
 export async function isPublishedMockRouter(router, fetchImpl = fetch) {
   try {
     const url = new URL(router);
-    const response = await fetchImpl(`${url.origin}/agent-manifest.json?v=a69bef946a27`, { cache: "no-store", credentials: "omit" });
+    const response = await fetchImpl(`${url.origin}/agent-manifest.json?v=ee803bce3edf`, { cache: "no-store", credentials: "omit" });
     if (!response.ok) return false;
     const manifest = await response.json();
     const declared = manifest?.llm_router || {};
@@ -112,7 +112,7 @@ export class Engine {
   constructor({ originUrl, trace, sandboxWorkerUrl, byokKey, routerOverride } = {}) {
     this.originUrl = (originUrl || (typeof location !== "undefined" ? location.origin : "")).replace(/\/$/, "");
     this.trace = trace || new TraceBus();
-    this.sandboxWorkerUrl = sandboxWorkerUrl || "/runtime/sandbox-worker.js?v=a69bef946a27";
+    this.sandboxWorkerUrl = sandboxWorkerUrl || "/runtime/sandbox-worker.js?v=ee803bce3edf";
     this.byokKey = byokKey || "";
     this.routerOverride = routerOverride || "";
     this.modelOverride = normalizeModelName(arguments[0] && arguments[0].modelOverride);
@@ -197,7 +197,7 @@ export class Engine {
 
   // Load the prebuilt LangChain.js AgentRunner bundle and use it as the loop.
   async enableLangChain() {
-    const mod = await import("./generated/agent-runner.bundle.js?v=a69bef946a27");
+    const mod = await import("./generated/agent-runner.bundle.js?v=ee803bce3edf");
     this.agentRunner = mod.runAgentLangChain || mod.default;
     return this.agentRunner;
   }
@@ -300,7 +300,7 @@ export class Engine {
 
   async _loadPublishedLinks(base, networkName) {
     try {
-      const resp = await fetch(resolveUrl(base, "/links.json?v=a69bef946a27"), { cache: "no-store", credentials: "omit" });
+      const resp = await fetch(resolveUrl(base, "/links.json?v=ee803bce3edf"), { cache: "no-store", credentials: "omit" });
       if (!resp.ok) return {};
       const doc = await resp.json();
       return doc?.networks?.[networkName] || {};

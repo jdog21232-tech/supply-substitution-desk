@@ -1,17 +1,17 @@
-;(globalThis.deskBuilds ??= new Map()).set("site.js", "a69bef946a27");
+;(globalThis.deskBuilds ??= new Map()).set("site.js", "ee803bce3edf");
 // Mounts the assistant on the buyer desk. Load with:
 //   <script type="module" src="site.js"></script>
 
-import "./build-check.js?v=a69bef946a27";
-import { fitDashboard, startSections } from "./sections.js?v=a69bef946a27";
-import { watchRedWords } from "./shared/red-words.mjs?v=a69bef946a27";
-import { COPY } from "./shared/copy.mjs?v=a69bef946a27";
-import { buildRequestText } from "./shared/request.mjs?v=a69bef946a27";
-import { askQuoteConsent, quoteCardModel } from "./consent.js?v=a69bef946a27";
-import { QuoteStore } from "./quotes.js?v=a69bef946a27";
-import { wrapRegistry } from "./registry.js?v=a69bef946a27";
-import { SiteActions } from "./site-actions.js?v=a69bef946a27";
-import { DeskScreens } from "./screens.js?v=a69bef946a27";
+import "./build-check.js?v=ee803bce3edf";
+import { fitDashboard, startSections } from "./sections.js?v=ee803bce3edf";
+import { watchRedWords } from "./shared/red-words.mjs?v=ee803bce3edf";
+import { COPY } from "./shared/copy.mjs?v=ee803bce3edf";
+import { buildRequestText } from "./shared/request.mjs?v=ee803bce3edf";
+import { askQuoteConsent, quoteCardModel } from "./consent.js?v=ee803bce3edf";
+import { QuoteStore } from "./quotes.js?v=ee803bce3edf";
+import { wrapRegistry } from "./registry.js?v=ee803bce3edf";
+import { SiteActions } from "./site-actions.js?v=ee803bce3edf";
+import { DeskScreens } from "./screens.js?v=ee803bce3edf";
 
 function copyText(entry) {
   return entry && entry.text ? entry.text : "";
@@ -62,10 +62,10 @@ export class AssistantMount {
     }
     const siteBase = new URL("./", import.meta.url).href;
     try {
-      const { boot } = await import("./runtime/index.js?v=a69bef946a27");
+      const { boot } = await import("./runtime/index.js?v=ee803bce3edf");
       const booted = await boot("#agent-app", {
         originUrl: siteBase,
-        sandboxWorkerUrl: new URL("runtime/sandbox-worker.js?v=a69bef946a27", siteBase).href,
+        sandboxWorkerUrl: new URL("runtime/sandbox-worker.js?v=ee803bce3edf", siteBase).href,
       });
       AssistantMount.engine = booted.engine;
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
@@ -183,7 +183,7 @@ if (typeof window !== "undefined") {
   SiteActions.spec = DeskSession.spec;
   SiteActions.store = DeskSession.store;
   try {
-    const response = await fetch(new URL("./scenarios.json?v=a69bef946a27", import.meta.url));
+    const response = await fetch(new URL("./scenarios.json?v=ee803bce3edf", import.meta.url));
     const data = await response.json();
     DeskScreens.examples = data.examples || [];
   } catch {
@@ -192,14 +192,14 @@ if (typeof window !== "undefined") {
   DeskScreens.catalogs = {};
   for (const letter of ["a", "b", "c"]) {
     try {
-      const response = await fetch(new URL("./saved/" + letter + ".json?v=a69bef946a27", import.meta.url));
+      const response = await fetch(new URL("./saved/" + letter + ".json?v=ee803bce3edf", import.meta.url));
       DeskScreens.catalogs[letter] = await response.json();
     } catch {
       DeskScreens.catalogs[letter] = { items: [] };
     }
   }
   try {
-    const response = await fetch(new URL("./internal-sites.json?v=a69bef946a27", import.meta.url));
+    const response = await fetch(new URL("./internal-sites.json?v=ee803bce3edf", import.meta.url));
     DeskScreens.internal = await response.json();
   } catch {
     DeskScreens.internal = { scenarios: {} };

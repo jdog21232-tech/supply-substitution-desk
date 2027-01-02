@@ -546,8 +546,9 @@ test("dashboard: the day bar drives every tile that follows the day, and saves n
       arrivals: text('.request-day'),
       alerts: text('#alerts-list b'),
       room: text('#room-pins .pin'),
-      fixed: text('#dash-small .small-line'),
-      below: text('#sections .group-hint, #sections .group-flags, #screen-plan'),
+      cost: text('#dash-small .small-line'),
+      wait: text('#day-wait'),
+      below: text('#sections .group-hint, #sections .group-flags, #screen-plan, #screen-results, #screen-block, #shortage-line'),
     };
   })()`);
   const saved = () => page.evaluate("import('./screens.js?v=" + BUILD + "').then(({ DeskScreens }) => JSON.stringify([DeskScreens.session.scenario, DeskScreens.session.request]))");
@@ -560,23 +561,58 @@ test("dashboard: the day bar drives every tile that follows the day, and saves n
     const today = await read();
     await slide(8);
     const eighth = await read();
-    for (const tile of ["onHand", "reach", "gauge", "trend", "bars", "list", "arrivals", "alerts", "room"]) {
+    for (const tile of ["onHand", "reach", "gauge", "trend", "bars", "list", "arrivals", "alerts", "room", "cost", "wait", "below"]) {
       assert.notDeepEqual(eighth[tile], today[tile], tile);
     }
     assert.deepEqual(eighth.onHand, ["Critical", "0gloves"]);
-    assert.deepEqual(eighth.reach, ["Critical", "Day 22of 15"]);
+    // The day 8 plan: 4 cases of A-101, usable after day 11, last through day 15.
+    assert.deepEqual(eighth.reach, ["Critical", "Day 15of 15"]);
     assert.deepEqual(eighth.gauge, ["0%", "0 of 7 days to Day 15"]);
-    assert.deepEqual(eighth.trend, ["22", "7 days with no stock: Days 5 to 11.", "Lasts through Day 22, without restock."]);
+    assert.deepEqual(eighth.trend, ["15", "7 days with no stock: Days 5 to 11.", "Lasts through Day 15, without restock."]);
     assert.deepEqual(eighth.arrivals, ["Day 10", "Day 11"]);
+    // $368.00 is $662.00 less than the $1,030.00 of ordering today.
+    assert.deepEqual(eighth.cost, ["$368.00$32.00 over usual", "2/4passed"]);
+    assert.deepEqual(eighth.wait, ["Waiting to Day 8: 7 more days without stock, $662.00 less to buy for fewer days."]);
     assert.deepEqual(eighth.alerts.slice(0, 3), ["Critical: 0 days left", "Out of stock until the day 12 restock", "Order on Day 8 leaves 7 days with no stock"]);
     assert.equal(eighth.room[0], "On hand, 0 cases");
-    assert.deepEqual(eighth.fixed, today.fixed);
-    assert.deepEqual(eighth.below, today.below);
     assert.equal(await page.evaluate("document.activeElement.id"), "day-range");
     assert.match(await page.evaluate("document.activeElement.getAttribute('aria-valuetext')"), /^After day 8\. 0 gloves in stock, order on Day 8\. 7 days with no stock/);
     await slide(0);
     assert.deepEqual(await read(), today);
     assert.equal(await saved(), scenario);
+  } finally {
+    await page.close();
+  }
+});
+
+test("sections follow the day, keep the reader's place, and real actions happen today", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await openDesk();
+  const slide = async (day) => {
+    await page.evaluate(`(() => { const bar = document.querySelector('#day-range'); bar.value = '${day}'; bar.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await page.waitFor(`document.querySelector('#day-label').textContent === '${day ? "After day " + day : "Today"}'`);
+  };
+  const sections = "['#screen-block', '#screen-shortage', '#screen-internal', '#screen-plan', '#screen-results'].map((id) => document.querySelector(id).textContent.replace(/\\s+/g, ' ').trim())";
+  try {
+    const today = await page.evaluate(sections);
+    // A typed number that is not yet saved, and an open fold, both stay.
+    await page.evaluate("document.querySelector('#on-hand').value = '3500'; document.querySelector('#screen-plan').closest('details').open = true; true");
+    await slide(8);
+    assert.equal(await page.evaluate("document.querySelector('#on-hand').value"), "3500");
+    assert.equal(await page.evaluate("document.querySelector('#group-plan').open"), true);
+    assert.equal(await page.evaluate(headline), "Sample plan, order on Day 8: day 15, $368.00. 7 days without stock in all: Days 5 to 11.");
+    assert.match(await page.evaluate(planText), /\$368\.00/);
+    assert.match(await page.evaluate("document.querySelector('#shortage-line').textContent"), /^After day 8: 0 days left\./);
+    assert.match(await page.evaluate("document.querySelector('#screen-internal').textContent"), /Back to today to request/);
+    // The first press only goes back to today.
+    await page.evaluate("document.querySelector('[data-transfer]').click()");
+    assert.equal(await page.evaluate("document.querySelector('#day-label').textContent"), "Today");
+    assert.equal(await page.evaluate("document.querySelector('#transfer-dialog').open"), false);
+    assert.deepEqual(await page.evaluate(sections), today);
+    await slide(8);
+    await page.evaluate("document.querySelector('#dash-ask').click()");
+    await page.waitFor(dialogOpen);
+    assert.equal(await page.evaluate("document.querySelector('#day-label').textContent"), "Today");
   } finally {
     await page.close();
   }

@@ -1,7 +1,7 @@
 // Ranking and supply plans. Pure module: gate, units, and coverage only.
 // No page, network, or model calls. Money stays in whole cents.
 
-import { coverSupply } from "./coverage.mjs";
+import { coverSupply, coverageSpans } from "./coverage.mjs";
 import { gateItem } from "./gate.mjs";
 import { casesToEaches, compareCostPerEach, requireWholeCount } from "./units.mjs";
 
@@ -451,4 +451,88 @@ export function buildSupplyPlan({ request, scenario, items, holds }) {
   }
 
   return publicPlan(considerFallback(scenario, passing, itemsByKey), targetDay);
+}
+
+// ---------- The plan when days without stock cannot all be avoided ----------
+
+/** Whole days from day 1 to targetDay that the given lines leave without stock. */
+export function emptyDaysWith(scenario, lines, items, targetDay) {
+  const itemsByKey = new Map(items.map((item) => [itemKey(item), item]));
+  return coverageSpans({
+    onHandEaches: scenario.onHandEaches,
+    dailyUseEaches: scenario.dailyUseEaches,
+    deliveries: lines.map((line) => deliveryFor(itemsByKey.get(lineKey(line)), line.cases)),
+    targetDay,
+  }).filter((span) => span.kind === "gap").reduce((sum, span) => sum + span.end - span.start + 1, 0);
+}
+
+// Every order of one supplier, or of two different suppliers.
+function* orders(items) {
+  const line = (item, cases) => ({ itemId: item.itemId, supplierId: item.supplierId, cases });
+  for (let i = 0; i < items.length; i += 1) {
+    for (let cases = 1; cases <= itemCasesAvailable(items[i]); cases += 1) {
+      yield [line(items[i], cases)];
+      for (let j = i + 1; j < items.length; j += 1) {
+        if (items[i].supplierId === items[j].supplierId) continue;
+        for (let other = 1; other <= itemCasesAvailable(items[j]); other += 1) {
+          yield [line(items[i], cases), line(items[j], other)];
+        }
+      }
+    }
+  }
+}
+
+/**
+ * The plan for an order placed on a later day. The scenario holds that day's
+ * stock and the days still to go.
+ *
+ * Where buildSupplyPlan gives lines, or stock already covers the days to go,
+ * this gives exactly what it gives. AGENT CHOICE: where it gives no lines
+ * because some days without stock can no longer be avoided, take the fewest
+ * such days first, then the same preference order (reaches the target,
+ * contracts, one or two suppliers, cost). An order must save at least one
+ * whole day without stock, or there are no lines.
+ *
+ * :param request: Gate request.
+ * :param scenario: Coverage scenario with restockDay and safetyMarginDays.
+ * :param items: Catalog items with supplierId.
+ * :return: The same shape as buildSupplyPlan.
+ */
+export function buildDayPlan({ request, scenario, items }) {
+  const base = buildSupplyPlan({ request, scenario, items });
+  const targetDay = scenarioTargetDay(scenario);
+  const onHand = coverSupply({
+    onHandEaches: scenario.onHandEaches,
+    dailyUseEaches: scenario.dailyUseEaches,
+    deliveries: [],
+  });
+  if (base.lines.length || reachesTarget(onHand, targetDay)) return base;
+
+  const passing = usablePassing(passingItems(request, items, new Set()));
+  const itemsByKey = new Map(items.map((item) => [itemKey(item), item]));
+  let fewest = emptyDaysWith(scenario, [], items, targetDay) - 1;
+  let found = [];
+  for (const lines of orders(passing)) {
+    const empty = emptyDaysWith(scenario, lines, items, targetDay);
+    if (empty > fewest) continue;
+    if (empty < fewest) {
+      fewest = empty;
+      found = [];
+    }
+    found.push(planFromLines(scenario, lines, itemsByKey));
+  }
+  if (!found.length) return base;
+
+  const reaching = found.filter((plan) => Math.floor(plan.reach) >= targetDay);
+  let single = null;
+  let split = null;
+  for (const plan of reaching.length ? reaching : found) {
+    if (plan.lines.length === 1) {
+      if (betterSingle(plan, single)) single = plan;
+    } else if (betterSplit(plan, split)) {
+      split = plan;
+    }
+  }
+  const pick = single && (!split || single.offContract <= split.offContract) ? single : split;
+  return publicPlan(pick, targetDay);
 }

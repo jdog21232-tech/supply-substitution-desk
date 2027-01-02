@@ -273,6 +273,7 @@ button:disabled { cursor: not-allowed; }
 .dial p { margin: 0; line-height: 1.4; }
 #day-label { font: 700 16px/1.4 var(--head); letter-spacing: -0.03em; }
 #day-stock { font-size: 13px; color: var(--muted); }
+#day-wait { font-size: 13px; color: var(--ink); min-height: 2.8em; text-wrap: balance; }
 .tick { stroke: var(--faint); stroke-width: 2.2; } .tick-on { stroke: var(--ink); stroke-width: 2.2; }
 .knob { fill: var(--strong); stroke: var(--bg); stroke-width: 3; } .knob-eye { fill: var(--on-strong); } .knob-stem { stroke: var(--strong); stroke-width: 3; stroke-linecap: round; }
 .dial-steps { position: absolute; left: 6px; bottom: 176px; display: grid; gap: 8px; z-index: 2; }
@@ -520,6 +521,7 @@ button.bar-why:hover:not(:disabled) { background: var(--well); }
 .source-seg.is-wrapped { white-space: normal; overflow: visible; line-height: 1.25; }
 .day-onhand { background: var(--strong); color: var(--on-strong); }
 .day-inhouse { background: var(--mid); color: var(--on-mid); }
+.day-restock { background: var(--well); color: var(--ink); box-shadow: inset 0 0 0 1px var(--field); }
 .day-supplier-a { background: var(--mid); color: var(--on-mid); }
 .day-supplier-b, .day-supplier-c { background: var(--faint); color: var(--ink); }
 .day-gap { color: var(--ink); background: repeating-linear-gradient(135deg, var(--hatch) 0 2px, transparent 2px 8px) var(--card); box-shadow: inset 0 0 0 1px var(--field); }
@@ -845,13 +847,18 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
 .dash { --floor: calc(11.05px / var(--z, 1)); }
 .dash.dash :is(.state, .watch .key, .trend-outcome) { font-size: max(12px, var(--floor)); }
 .dash.dash :is(.watch-item, .dash-source) { font-size: max(12.5px, var(--floor)); }
-.dash.dash :is(.sample-line, .request-sub, .request-item, .request-state, .request-deal, .pin-text, .small-line span, .tile-sub, .gauge-days, button.bar-why, .dash-room #day-stock, .watch-item b) { font-size: max(13px, var(--floor)); }
+.dash.dash :is(.sample-line, .request-sub, .request-item, .request-state, .request-deal, .pin-text, .small-line span, .tile-sub, .gauge-days, button.bar-why, .dash-room #day-stock, .dash-room #day-wait, .watch-item b) { font-size: max(13px, var(--floor)); }
 @media (min-width: 1241px) and (max-width: 1340px) { .dash.dash .gauge-head h2, .dash.dash .watch > h2 { font-size: max(13.5px, var(--floor)); } }
 .dash.dash :is(.tile-label, .tile-number span, .request-name, .text-button, .trend-number span) { font-size: max(14px, var(--floor)); }
 @media (min-width: 1241px) { .dash.dash .trend-figure { height: max(44px, calc(3.6 * var(--floor))); } }
 @media (max-width: 520px) { .dash-room .dial-steps { bottom: 146px; } }
 @media (max-width: 380px) { .dash-room .dial-steps { bottom: 122px; } }
-@media (min-width: 1241px) and (max-width: 1340px) { .sections .group:not([open]) .group-flags { gap: 4px; } .sections .group:not([open]) .group-flags .flag { gap: 5px; padding-inline: 7px; font-size: 12px; } }
+/* On a phone the day is on the bar above, so the closed tiles keep their room for flags. */
+@media (max-width: 520px) { .sections .group:not([open]) .group-today { display: none; }
+  /* Three flags take their own line, not three lines beside the title. */
+  .sections .group:not([open]) > summary:has(.group-flags .flag:nth-child(3)) { flex-wrap: wrap; row-gap: 2px; } .sections summary .group-flags:has(.flag:nth-child(3)) { flex-basis: 100%; } }
+/* Three flags stay on one line, so a later day does not make a tile taller. */
+@media (min-width: 1241px) { .sections .group:not([open]) > summary { padding-right: 30px; padding-left: 12px; } .sections .group:not([open]) .group-flags { gap: 3px; } .sections .group:not([open]) .group-flags .flag { gap: 4px; padding-inline: 6px; font-size: 12px; } .sections .group:not([open]) .group-flags .flag::before { width: 6px; height: 6px; } }
 </style>
     <link rel="modulepreload" href="site.js">
     <link rel="modulepreload" href="screens.js">
@@ -924,6 +931,7 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
             <input type="range" id="day-range" min="0" max="15" step="1" value="0" aria-label="Day to show">
             <p id="day-label">Today</p>
             <p id="day-stock"></p>
+            <p id="day-wait"></p>
           </div>
         </section>
         <div class="dash-right">
