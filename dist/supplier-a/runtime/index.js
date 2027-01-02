@@ -5,19 +5,19 @@
 // the origin's published network, compiles it, mounts the themeable UI, and is
 // ready to run — entirely in the browser, with no agent server.
 
-export { Engine } from "./engine.js?v=dc5c08babf25";
-export { TraceBus } from "./trace.js?v=dc5c08babf25";
-export { mountApp } from "./ui.js?v=dc5c08babf25";
-export { AgentNetwork, validateNetwork, ChatMessageType } from "./kernel.js?v=dc5c08babf25";
-export { parseHocon } from "./hocon.js?v=dc5c08babf25";
-export { ActionRegistry } from "./actions.js?v=dc5c08babf25";
+export { Engine } from "./engine.js?v=3f3c0239c735";
+export { TraceBus } from "./trace.js?v=3f3c0239c735";
+export { mountApp } from "./ui.js?v=3f3c0239c735";
+export { AgentNetwork, validateNetwork, ChatMessageType } from "./kernel.js?v=3f3c0239c735";
+export { parseHocon } from "./hocon.js?v=3f3c0239c735";
+export { ActionRegistry } from "./actions.js?v=3f3c0239c735";
 
-import { Engine } from "./engine.js?v=dc5c08babf25";
-import { TraceBus } from "./trace.js?v=dc5c08babf25";
-import { mountApp } from "./ui.js?v=dc5c08babf25";
-import { getSelectedByokProfile, loadTabByokSetup } from "./byok.js?v=dc5c08babf25";
-import { OpenRouterConnect } from "./openrouter-connect.js?v=dc5c08babf25";
-import { OtariConnect } from "./otari-connect.js?v=dc5c08babf25";
+import { Engine } from "./engine.js?v=3f3c0239c735";
+import { TraceBus } from "./trace.js?v=3f3c0239c735";
+import { mountApp } from "./ui.js?v=3f3c0239c735";
+import { getSelectedByokProfile, loadTabByokSetup } from "./byok.js?v=3f3c0239c735";
+import { OpenRouterConnect } from "./openrouter-connect.js?v=3f3c0239c735";
+import { OtariConnect } from "./otari-connect.js?v=3f3c0239c735";
 
 export async function boot(rootSelector = "#app", opts = {}) {
   // Finish an OpenRouter or Otari sign-in first. It takes the one-time code out of the
@@ -54,7 +54,7 @@ export async function boot(rootSelector = "#app", opts = {}) {
   const engine = new Engine({
     originUrl: siteBase,
     trace,
-    sandboxWorkerUrl: opts.sandboxWorkerUrl || "/runtime/sandbox-worker.js?v=dc5c08babf25",
+    sandboxWorkerUrl: opts.sandboxWorkerUrl || "/runtime/sandbox-worker.js?v=3f3c0239c735",
     byokKey: opts.byokKey || tabSetup.key,
     routerOverride: opts.router || tabSetup.router,
     modelOverride: opts.model || tabSetup.model,

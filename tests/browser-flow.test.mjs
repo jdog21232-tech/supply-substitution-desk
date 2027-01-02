@@ -593,7 +593,7 @@ test("sections follow the day, keep the reader's place, and real actions happen 
     assert.equal(await page.evaluate(headline), "Sample plan, order on Day 8: day 15, $368.00. 7 days without stock in all: Days 5 to 11.");
     assert.match(await page.evaluate(planText), /\$368\.00/);
     assert.match(await page.evaluate("document.querySelector('#shortage-line').textContent"), /^After day 8: 0 days left\./);
-    assert.match(await page.evaluate("document.querySelector('#screen-internal').textContent"), /Back to today to request/);
+    assert.match(await page.evaluate("document.querySelector('#screen-internal').textContent"), /Back to today/);
     // The first press only goes back to today.
     await page.evaluate("document.querySelector('[data-transfer]').click()");
     assert.equal(await page.evaluate("document.querySelector('#day-label').textContent"), "Today");

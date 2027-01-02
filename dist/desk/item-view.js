@@ -1,12 +1,12 @@
-;(globalThis.deskBuilds ??= new Map()).set("item-view.js", "dc5c08babf25");
+;(globalThis.deskBuilds ??= new Map()).set("item-view.js", "3f3c0239c735");
 // The Item and suppliers section: three tiles, the supply and coverage roadmap,
 // one row for each order, and the supplier allocation. Every figure comes from
 // the day picture.
 
-import { COPY } from "./shared/copy.mjs?v=dc5c08babf25";
-import { coveredRuns, supplyRows, timelineHtml } from "./timeline.js?v=dc5c08babf25";
-import { contractChip, copyText, count, counted, daysLeftValue, escapeHtml, fill, moneyFromCents, supplierName } from "./view-util.js?v=dc5c08babf25";
-import { noHelpLine } from "./plan-view.js?v=dc5c08babf25";
+import { COPY } from "./shared/copy.mjs?v=3f3c0239c735";
+import { coveredRuns, supplyRows, timelineHtml } from "./timeline.js?v=3f3c0239c735";
+import { contractChip, copyText, count, counted, daysLeftValue, escapeHtml, fill, moneyFromCents, supplierName } from "./view-util.js?v=3f3c0239c735";
+import { noHelpLine } from "./plan-view.js?v=3f3c0239c735";
 
 const words = () => COPY["desk.layout"];
 

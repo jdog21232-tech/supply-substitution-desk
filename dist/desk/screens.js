@@ -1,26 +1,26 @@
-;(globalThis.deskBuilds ??= new Map()).set("screens.js", "dc5c08babf25");
+;(globalThis.deskBuilds ??= new Map()).set("screens.js", "3f3c0239c735");
 // Desk screens 1 to 5. Decisions come from shared gate, units, coverage and plan.
 
-import { COPY, countEntry } from "./shared/copy.mjs?v=dc5c08babf25";
-import { quoteBySpec } from "./shared/quote.mjs?v=dc5c08babf25";
-import { buildRequestText } from "./shared/request.mjs?v=dc5c08babf25";
-import { quoteCardModel, showConsentCard } from "./consent.js?v=dc5c08babf25";
-import { askSupplier } from "./registry.js?v=dc5c08babf25";
-import { ActionBridgeClient } from "./runtime/action-transport.js?v=dc5c08babf25";
-import { SiteActions, buildPlanSummary, planLineText } from "./site-actions.js?v=dc5c08babf25";
-import { QuoteStore } from "./quotes.js?v=dc5c08babf25";
-import { CONTRACTS, changeRows, contractFirst } from "./shared/contracts.mjs?v=dc5c08babf25";
-import { reveal } from "./sections.js?v=dc5c08babf25";
-import { barRule, barStatus, statusWord, whyButton } from "./shared/bars.mjs?v=dc5c08babf25";
-import { bindWhyDialog } from "./shared/why-dialog.mjs?v=dc5c08babf25";
-import { productDetail, supplierRows } from "./shared/supply-detail.mjs?v=dc5c08babf25";
-import { Dashboard, dayRuns } from "./dashboard.js?v=dc5c08babf25";
-import { deskDay } from "./shared/day.mjs?v=dc5c08babf25";
-import { itemOnDay } from "./shared/dashboard.mjs?v=dc5c08babf25";
-import { contractChip, copyText, count as formatCount, daysLeftValue, escapeHtml, fill, moneyFromCents } from "./view-util.js?v=dc5c08babf25";
-import { evaluationHtml, planHtml } from "./plan-view.js?v=dc5c08babf25";
-import { itemHtml } from "./item-view.js?v=dc5c08babf25";
-import { downloadSchedule } from "./export.js?v=dc5c08babf25";
+import { COPY, countEntry } from "./shared/copy.mjs?v=3f3c0239c735";
+import { quoteBySpec } from "./shared/quote.mjs?v=3f3c0239c735";
+import { buildRequestText } from "./shared/request.mjs?v=3f3c0239c735";
+import { quoteCardModel, showConsentCard } from "./consent.js?v=3f3c0239c735";
+import { askSupplier } from "./registry.js?v=3f3c0239c735";
+import { ActionBridgeClient } from "./runtime/action-transport.js?v=3f3c0239c735";
+import { SiteActions, buildPlanSummary, planLineText } from "./site-actions.js?v=3f3c0239c735";
+import { QuoteStore } from "./quotes.js?v=3f3c0239c735";
+import { CONTRACTS, changeRows, contractFirst } from "./shared/contracts.mjs?v=3f3c0239c735";
+import { reveal } from "./sections.js?v=3f3c0239c735";
+import { barRule, barStatus, statusWord, whyButton } from "./shared/bars.mjs?v=3f3c0239c735";
+import { bindWhyDialog } from "./shared/why-dialog.mjs?v=3f3c0239c735";
+import { productDetail, supplierRows } from "./shared/supply-detail.mjs?v=3f3c0239c735";
+import { Dashboard, dayRuns } from "./dashboard.js?v=3f3c0239c735";
+import { deskDay } from "./shared/day.mjs?v=3f3c0239c735";
+import { itemOnDay } from "./shared/dashboard.mjs?v=3f3c0239c735";
+import { contractChip, copyText, count as formatCount, daysLeftValue, escapeHtml, fill, moneyFromCents } from "./view-util.js?v=3f3c0239c735";
+import { evaluationHtml, planHtml } from "./plan-view.js?v=3f3c0239c735";
+import { itemHtml } from "./item-view.js?v=3f3c0239c735";
+import { downloadSchedule } from "./export.js?v=3f3c0239c735";
 
 const PRESETS = {
   M: {
@@ -735,7 +735,7 @@ export class DeskScreens {
   }
 
   static async savedQuote(supplierId, args) {
-    const response = await fetch(new URL("./saved/" + supplierId + ".json?v=dc5c08babf25", import.meta.url));
+    const response = await fetch(new URL("./saved/" + supplierId + ".json?v=3f3c0239c735", import.meta.url));
     if (!response.ok) {
       throw new Error("saved");
     }

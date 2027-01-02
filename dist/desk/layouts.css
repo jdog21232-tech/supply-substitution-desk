@@ -37,7 +37,8 @@
 .tl-axis { position: relative; height: 18px; align-self: end; font-size: 11px; color: var(--muted); }
 .tl-axis span { position: absolute; bottom: 2px; transform: translateX(-50%); white-space: nowrap; }
 .tl-track { position: relative; min-height: 26px; border-top: 1px solid var(--line); }
-.tl-block { position: absolute; top: 3px; bottom: 3px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; border-radius: 6px; border: 1px solid transparent; font-size: 11.5px; font-weight: 650; white-space: nowrap; container-type: inline-size; }
+/* Bars sit over the day and target lines, so a line never crosses a label. */
+.tl-block { position: absolute; z-index: 1; top: 3px; bottom: 3px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; border-radius: 6px; border: 1px solid transparent; font-size: 11.5px; font-weight: 650; white-space: nowrap; container-type: inline-size; }
 .tl-block + .tl-block { border-left-color: var(--card); }
 @container (max-width: 66px) { .tl-block > span { display: none; } }
 @container (max-width: 88px) { .tl-long > span { display: none; } }
@@ -47,7 +48,7 @@
 .tl-gap { color: var(--ink); border-color: var(--st-bad); background: repeating-linear-gradient(135deg, var(--hatch) 0 2px, transparent 2px 7px) var(--card); }
 .tl-gap > span { padding: 0 4px; border-radius: 4px; background: var(--card); }
 .tl-arrive { position: absolute; z-index: 2; top: 50%; width: 8px; height: 8px; margin: -5px 0 0 -9px; rotate: 45deg; background: var(--card); border: 2px solid var(--ink); }
-.tl-target, .tl-now { position: absolute; z-index: 1; top: -1px; bottom: 0; width: 0; pointer-events: none; }
+.tl-target, .tl-now { position: absolute; z-index: 0; top: -1px; bottom: 0; width: 0; pointer-events: none; }
 .tl-target { margin-left: -1px; border-left: 2px dashed var(--click-edge); }
 .tl-now { margin-left: -1px; border-left: 2px solid var(--ink); }
 .tl-row-cover .tl-track { border-top: 2px solid var(--faint); }

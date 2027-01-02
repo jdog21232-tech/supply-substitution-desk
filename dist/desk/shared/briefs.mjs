@@ -1,4 +1,4 @@
-;(globalThis.deskBuilds ??= new Map()).set("shared/briefs.mjs", "dc5c08babf25");
+;(globalThis.deskBuilds ??= new Map()).set("shared/briefs.mjs", "3f3c0239c735");
 // The short line, the flags and the next step of each group under the dashboard.
 // Flags use two levels, the same as the bars: "critical" is red, "low" is yellow.
 

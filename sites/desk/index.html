@@ -539,7 +539,8 @@ button.bar-why:hover:not(:disabled) { background: var(--well); }
 #agent-app .ns-anode { margin: 0; gap: 8px; min-height: var(--tap); padding: 4px 12px; border-radius: 12px; }
 #agent-app .ns-anode.active { border-width: 2px; }
 #agent-app .ns-anode .ns-aicon { font-size: 15px; }
-#agent-app .ns-dev { max-height: 360px; }
+#agent-app .ns-dev { max-height: 420px; padding-bottom: 12px; }
+#agent-app .ns-key-providers small { font-size: 11px; }
 #agent-app[data-dev="true"] #chat-agents-label { display: none; }
 #agent-app #assistant-status { margin: 12px 0; padding: 9px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--well); font-size: 13.5px; }
 #agent-app #chat-prompts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
@@ -553,7 +554,7 @@ button.bar-why:hover:not(:disabled) { background: var(--well); }
 #agent-app .ns-inputbar input { flex: 1 1 0; border: 0; background: transparent; color: var(--ink); min-height: var(--tap); }
 #agent-app #chat-gear { flex: none; display: inline-grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--click-text); }
 #agent-app #chat-gear .ico { fill: none; stroke: currentColor; stroke-width: 1.8; }
-#agent-app #assistant-note { margin: 8px 0; text-align: center; font-size: 12.5px; color: var(--muted); }
+#agent-app #assistant-note { margin: 8px 0 12px; text-align: center; font-size: 12.5px; color: var(--muted); }
 #agent-app.is-chatting .chat-welcome, #agent-app.is-chatting #chat-agents-label, #agent-app.is-chatting #assistant-status { display: none; }
 #agent-app.is-chatting [data-ns-slot="agents"] { margin: 10px 0; }
 #agent-app #chat-more-body { display: grid; gap: 8px; padding: 4px 0; font-size: 14px; }
@@ -811,6 +812,8 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
 @media (min-width: 1241px) { .dash.dash .trend-figure { height: max(44px, calc(3.6 * var(--floor))); } }
 @media (max-width: 520px) { .dash-room .dial-steps { bottom: 146px; } }
 @media (max-width: 380px) { .dash-room .dial-steps { bottom: 122px; } }
+/* Keeps the closed phone page under its height limit with three flags on every tile. */
+@media (max-width: 520px) { .dash.dash { gap: 10px; } .dash.dash h1 { margin-top: 14px; } body { padding-bottom: 20px; } }
 /* On a phone the day is on the bar above, so the closed tiles keep their room for flags. */
 @media (max-width: 520px) { .sections .group:not([open]) .group-today { display: none; }
   /* Three flags take their own line, not three lines beside the title. */

@@ -1,4 +1,4 @@
-;(globalThis.deskBuilds ??= new Map()).set("shared/gate.mjs", "dc5c08babf25");
+;(globalThis.deskBuilds ??= new Map()).set("shared/gate.mjs", "3f3c0239c735");
 // Substitution spec gate. Pure module: no page, network, or model calls.
 // Compares the eight clinical fields, then color and pack size.
 
@@ -6,7 +6,7 @@ import {
   ALLOWED_VALUES,
   fieldsFor,
   NOT_STATED,
-} from "./spec-fields.mjs?v=dc5c08babf25";
+} from "./spec-fields.mjs?v=3f3c0239c735";
 
 const REVIEW = "Send to clinical review.";
 

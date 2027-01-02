@@ -7,14 +7,14 @@
 // The plan does not count on a restock still to come (safety margin). The
 // day-by-day figures show it arriving.
 
-import { withContracts } from "./contracts.mjs?v=dc5c08babf25";
-import { coverSupply, coverageSpans } from "./coverage.mjs?v=dc5c08babf25";
-import { gateItem } from "./gate.mjs?v=dc5c08babf25";
-import { dayView, itemOnDay, restockDeliveries, trendDays, trendTop } from "./dashboard.mjs?v=dc5c08babf25";
-import { inHouseCover, transferArrivalDays } from "./inhouse.mjs?v=dc5c08babf25";
-import { planCostDelta } from "./plan-cost.mjs?v=dc5c08babf25";
-import { buildDayPlan, buildSupplyPlan, emptyDaysWith } from "./plan.mjs?v=dc5c08babf25";
-import { casesToEaches, requireWholeCount } from "./units.mjs?v=dc5c08babf25";
+import { withContracts } from "./contracts.mjs?v=3f3c0239c735";
+import { coverSupply, coverageSpans } from "./coverage.mjs?v=3f3c0239c735";
+import { gateItem } from "./gate.mjs?v=3f3c0239c735";
+import { dayView, itemOnDay, restockDeliveries, trendDays, trendTop } from "./dashboard.mjs?v=3f3c0239c735";
+import { inHouseCover, transferArrivalDays } from "./inhouse.mjs?v=3f3c0239c735";
+import { planCostDelta } from "./plan-cost.mjs?v=3f3c0239c735";
+import { buildDayPlan, buildSupplyPlan, emptyDaysWith } from "./plan.mjs?v=3f3c0239c735";
+import { casesToEaches, requireWholeCount } from "./units.mjs?v=3f3c0239c735";
 
 // The stock and the days still to go on a day, as the planner reads them.
 function scenarioOnDay(scenario, day) {

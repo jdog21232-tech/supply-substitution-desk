@@ -1,6 +1,6 @@
 // Page actions for a sample supplier. quote_by_spec returns listed items.
 
-import { quoteBySpec, quoteInputSchema } from "./shared/quote.mjs?v=dc5c08babf25";
+import { quoteBySpec, quoteInputSchema } from "./shared/quote.mjs?v=3f3c0239c735";
 
 class SiteActions {
   static registerActions(actions) {
@@ -18,7 +18,7 @@ class SiteActions {
   }
 
   static async loadCatalog() {
-    const response = await fetch(new URL("./catalog.json?v=dc5c08babf25", import.meta.url));
+    const response = await fetch(new URL("./catalog.json?v=3f3c0239c735", import.meta.url));
     if (!response.ok) {
       throw new Error("Could not read this quote");
     }

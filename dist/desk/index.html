@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="desk-build" content="dc5c08babf25">
+    <meta name="desk-build" content="3f3c0239c735">
     <title>Hospital Supply Substitution Desk</title>
     <script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
     <style>
@@ -539,7 +539,8 @@ button.bar-why:hover:not(:disabled) { background: var(--well); }
 #agent-app .ns-anode { margin: 0; gap: 8px; min-height: var(--tap); padding: 4px 12px; border-radius: 12px; }
 #agent-app .ns-anode.active { border-width: 2px; }
 #agent-app .ns-anode .ns-aicon { font-size: 15px; }
-#agent-app .ns-dev { max-height: 360px; }
+#agent-app .ns-dev { max-height: 420px; padding-bottom: 12px; }
+#agent-app .ns-key-providers small { font-size: 11px; }
 #agent-app[data-dev="true"] #chat-agents-label { display: none; }
 #agent-app #assistant-status { margin: 12px 0; padding: 9px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--well); font-size: 13.5px; }
 #agent-app #chat-prompts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
@@ -553,7 +554,7 @@ button.bar-why:hover:not(:disabled) { background: var(--well); }
 #agent-app .ns-inputbar input { flex: 1 1 0; border: 0; background: transparent; color: var(--ink); min-height: var(--tap); }
 #agent-app #chat-gear { flex: none; display: inline-grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--click-text); }
 #agent-app #chat-gear .ico { fill: none; stroke: currentColor; stroke-width: 1.8; }
-#agent-app #assistant-note { margin: 8px 0; text-align: center; font-size: 12.5px; color: var(--muted); }
+#agent-app #assistant-note { margin: 8px 0 12px; text-align: center; font-size: 12.5px; color: var(--muted); }
 #agent-app.is-chatting .chat-welcome, #agent-app.is-chatting #chat-agents-label, #agent-app.is-chatting #assistant-status { display: none; }
 #agent-app.is-chatting [data-ns-slot="agents"] { margin: 10px 0; }
 #agent-app #chat-more-body { display: grid; gap: 8px; padding: 4px 0; font-size: 14px; }
@@ -811,6 +812,8 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
 @media (min-width: 1241px) { .dash.dash .trend-figure { height: max(44px, calc(3.6 * var(--floor))); } }
 @media (max-width: 520px) { .dash-room .dial-steps { bottom: 146px; } }
 @media (max-width: 380px) { .dash-room .dial-steps { bottom: 122px; } }
+/* Keeps the closed phone page under its height limit with three flags on every tile. */
+@media (max-width: 520px) { .dash.dash { gap: 10px; } .dash.dash h1 { margin-top: 14px; } body { padding-bottom: 20px; } }
 /* On a phone the day is on the bar above, so the closed tiles keep their room for flags. */
 @media (max-width: 520px) { .sections .group:not([open]) .group-today { display: none; }
   /* Three flags take their own line, not three lines beside the title. */
@@ -818,15 +821,15 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
 /* Three flags stay on one line, so a later day does not make a tile taller. */
 @media (min-width: 1241px) { .sections .group:not([open]) > summary { padding-right: 30px; padding-left: 12px; } .sections .group:not([open]) .group-flags { gap: 3px; } .sections .group:not([open]) .group-flags .flag { gap: 4px; padding-inline: 6px; font-size: 12px; } .sections .group:not([open]) .group-flags .flag::before { width: 6px; height: 6px; } }
 </style>
-    <link rel="stylesheet" href="layouts.css?v=dc5c08babf25">
-    <link rel="modulepreload" href="site.js?v=dc5c08babf25">
-    <link rel="modulepreload" href="screens.js?v=dc5c08babf25">
-    <link rel="modulepreload" href="dashboard.js?v=dc5c08babf25">
-    <link rel="modulepreload" href="sections.js?v=dc5c08babf25">
-    <link rel="modulepreload" href="shared/copy.mjs?v=dc5c08babf25">
-    <link rel="stylesheet" href="styles.css?v=dc5c08babf25" media="print" onload="this.media='all'">
-    <script src="shared/theme.js?v=dc5c08babf25" defer></script>
-    <script type="module" src="site.js?v=dc5c08babf25"></script>
+    <link rel="stylesheet" href="layouts.css?v=3f3c0239c735">
+    <link rel="modulepreload" href="site.js?v=3f3c0239c735">
+    <link rel="modulepreload" href="screens.js?v=3f3c0239c735">
+    <link rel="modulepreload" href="dashboard.js?v=3f3c0239c735">
+    <link rel="modulepreload" href="sections.js?v=3f3c0239c735">
+    <link rel="modulepreload" href="shared/copy.mjs?v=3f3c0239c735">
+    <link rel="stylesheet" href="styles.css?v=3f3c0239c735" media="print" onload="this.media='all'">
+    <script src="shared/theme.js?v=3f3c0239c735" defer></script>
+    <script type="module" src="site.js?v=3f3c0239c735"></script>
   </head>
   <body>
     <a class="skip" href="#main" id="skip-link">Skip to main content</a>
@@ -986,7 +989,7 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
         <a id="link-b" href="https://sample-supplier-b.onrender.com/">Sample Supplier B</a>
         <a id="link-c" href="https://sample-supplier-c.onrender.com/">Sample Supplier C</a>
       </p>
-      <p class="footer">JustGreen Technology <span class="build" id="build-label">Version dc5c08</span></p>
+      <p class="footer">JustGreen Technology <span class="build" id="build-label">Version 3f3c02</span></p>
       </div>
     </main>
     <div class="alerts" id="alerts-panel" popover aria-labelledby="alerts-heading">
@@ -1037,7 +1040,7 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
       // Plain script in the page itself, so it still runs when the files it
       // checks are old. Each of this page's modules records its version.
       (function () {
-        var version = "dc5c08babf25";
+        var version = "3f3c0239c735";
         var files = "build-check.js chat.js consent.js dashboard.js export.js item-view.js plan-view.js quotes.js registry.js scene.js screens.js sections.js shared/bars.mjs shared/briefs.mjs shared/contracts.mjs shared/copy.mjs shared/coverage.mjs shared/dashboard.mjs shared/dates.mjs shared/day.mjs shared/gate.mjs shared/inhouse.mjs shared/plan-cost.mjs shared/plan.mjs shared/quote.mjs shared/red-words.mjs shared/request.mjs shared/spec-fields.mjs shared/supply-detail.mjs shared/units.mjs shared/why-dialog.mjs site-actions.js site.js timeline.js view-util.js".split(" ");
         addEventListener("load", function () {
           var seen = window.deskBuilds;

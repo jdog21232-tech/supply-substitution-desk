@@ -1,12 +1,12 @@
-;(globalThis.deskBuilds ??= new Map()).set("plan-view.js", "dc5c08babf25");
+;(globalThis.deskBuilds ??= new Map()).set("plan-view.js", "3f3c0239c735");
 // The Plan section: the supply timeline, what the plan costs, and one list that
 // compares the suppliers. Every figure comes from the day picture.
 
-import { COPY, countEntry } from "./shared/copy.mjs?v=dc5c08babf25";
-import { gateItem } from "./shared/gate.mjs?v=dc5c08babf25";
-import { casesToEaches, formatCostPerEach } from "./shared/units.mjs?v=dc5c08babf25";
-import { supplyRows, timelineHtml } from "./timeline.js?v=dc5c08babf25";
-import { contractChip, copyText, count, counted, escapeHtml, fill, icon, moneyFromCents } from "./view-util.js?v=dc5c08babf25";
+import { COPY, countEntry } from "./shared/copy.mjs?v=3f3c0239c735";
+import { gateItem } from "./shared/gate.mjs?v=3f3c0239c735";
+import { casesToEaches, formatCostPerEach } from "./shared/units.mjs?v=3f3c0239c735";
+import { supplyRows, timelineHtml } from "./timeline.js?v=3f3c0239c735";
+import { contractChip, copyText, count, counted, escapeHtml, fill, icon, moneyFromCents } from "./view-util.js?v=3f3c0239c735";
 
 const words = () => COPY["desk.layout"];
 
@@ -81,7 +81,7 @@ export function planHtml(view) {
     <h2 id="plan-heading">${copyText(COPY["desk.plan"].heading)}</h2>
     <section class="recommendation" id="recommendation"${view.critical ? ' data-level="critical"' : ""}>
       <p class="plan-headline" id="plan-headline">${escapeHtml(view.headline)}</p>
-      ${view.sample ? `<p class="quiet">${copyText(COPY["desk.dash"].waitingPlan)}</p>` : ""}
+      <p class="quiet">${view.sample ? `${copyText(COPY["desk.dash"].waitingPlan)} ` : ""}${copyText(COPY["desk.dash"].deliveryRule)}</p>
       ${timelineHtml({ lastDay: pic.view.lastDay, target: pic.targetDay, selected: pic.day, rows: supplyRows(pic, scenario), spoken: spoken(pic) })}
       <p class="cover-line" id="cover-line"${pic.view.plan.out.length ? ' data-level="critical"' : ""}>${escapeHtml(coverageLine(pic, view.runs))}</p>
       ${why ? `<p class="why-line">${escapeHtml(why)}</p>` : ""}${view.restockNote}

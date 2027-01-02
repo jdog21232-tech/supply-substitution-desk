@@ -4,7 +4,7 @@
     {
       "name": "supplier_b",
       "front_man": "supplier_b_assistant",
-      "hocon": "./supplier_b.network.json?v=dc5c08babf25",
+      "hocon": "./supplier_b.network.json?v=3f3c0239c735",
       "description": "Answer spec questions from this sample supplier catalog.",
       "tags": [
         "agentified-website"
@@ -65,7 +65,7 @@
   },
   "actions": {
     "version": 1,
-    "module": "./site-actions.js?v=dc5c08babf25",
+    "module": "./site-actions.js?v=3f3c0239c735",
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "quote_by_spec"

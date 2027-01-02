@@ -1,10 +1,10 @@
-;(globalThis.deskBuilds ??= new Map()).set("quotes.js", "dc5c08babf25");
+;(globalThis.deskBuilds ??= new Map()).set("quotes.js", "3f3c0239c735");
 // Raw supplier quotes and the decisions that come from shared gate and plan code.
 // The AI never retells a number the desk uses.
 
-import { COPY } from "./shared/copy.mjs?v=dc5c08babf25";
-import { withContracts } from "./shared/contracts.mjs?v=dc5c08babf25";
-import { rankCatalogItems, buildSupplyPlan } from "./shared/plan.mjs?v=dc5c08babf25";
+import { COPY } from "./shared/copy.mjs?v=3f3c0239c735";
+import { withContracts } from "./shared/contracts.mjs?v=3f3c0239c735";
+import { rankCatalogItems, buildSupplyPlan } from "./shared/plan.mjs?v=3f3c0239c735";
 
 const QUOTE_ITEM_FIELDS = [
   "itemId",

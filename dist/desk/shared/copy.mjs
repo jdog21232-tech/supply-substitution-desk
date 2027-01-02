@@ -1,4 +1,4 @@
-;(globalThis.deskBuilds ??= new Map()).set("shared/copy.mjs", "dc5c08babf25");
+;(globalThis.deskBuilds ??= new Map()).set("shared/copy.mjs", "3f3c0239c735");
 // Site copy for the Hospital Supply Substitution Desk and the three sample supplier sites.
 // T05: labels, reasons, card text, status lines, buttons, empty and error states.
 // Pure ES module with no imports. Every entry is { screen, text }.
@@ -201,6 +201,7 @@ export const COPY = deepFreeze({
     fromAnswers: e("desk.dash", "From the supplier answers on this page."),
     consentIntro: e("desk.dash", "Nothing is sent until you press Allow."),
     waitingResults: e("desk.dash", "No answers yet."),
+    deliveryRule: e("desk.dash", "Deliveries cover from the second day after they arrive, which allows a day for receiving."),
     waitingPlan: e("desk.dash", "From saved catalogs. Ask the suppliers to confirm it."),
     holdsOff: e("desk.dash", "Holds are not part of this sample."),
     footer: e("desk.dash", "JustGreen Technology"),
@@ -632,7 +633,7 @@ export const COPY = deepFreeze({
   },
 
   "desk.internal": {
-    backToToday: e("desk.internal", "Back to today to request"),
+    backToToday: e("desk.internal", "Back to today"),
     heading: e("desk.internal", "Other sites with stock"),
     sampleLabel: e("desk.internal", "Sample data"),
     qty: e("desk.internal", "{n} cases may be on hand"),

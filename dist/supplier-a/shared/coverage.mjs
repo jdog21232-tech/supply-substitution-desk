@@ -1,7 +1,7 @@
 // Coverage arithmetic. Pure module: no page or network access.
 // A delivery can be used from the morning after it arrives.
 
-import { requireWholeCount } from "./units.mjs?v=dc5c08babf25";
+import { requireWholeCount } from "./units.mjs?v=3f3c0239c735";
 
 /**
  * Compute reach and gap for on-hand stock plus deliveries.

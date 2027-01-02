@@ -1,11 +1,11 @@
-;(globalThis.deskBuilds ??= new Map()).set("chat.js", "dc5c08babf25");
+;(globalThis.deskBuilds ??= new Map()).set("chat.js", "3f3c0239c735");
 // The Assistant section around the vendored chat runtime: a welcome part that
 // gives way to the messages, suggested requests, and one place to reach
 // settings, new chat and the developer view. Nothing here sends anything.
 
-import { COPY } from "./shared/copy.mjs?v=dc5c08babf25";
-import { DeskScreens } from "./screens.js?v=dc5c08babf25";
-import { icon } from "./dashboard.js?v=dc5c08babf25";
+import { COPY } from "./shared/copy.mjs?v=3f3c0239c735";
+import { DeskScreens } from "./screens.js?v=3f3c0239c735";
+import { icon } from "./dashboard.js?v=3f3c0239c735";
 
 const say = (key, values = {}) => COPY["desk.chat"][key].text.replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
 const PROMPTS = ["promptQuotes", "promptCompare", "promptWhy"];

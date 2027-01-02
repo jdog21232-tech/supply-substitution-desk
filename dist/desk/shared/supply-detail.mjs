@@ -1,8 +1,8 @@
-;(globalThis.deskBuilds ??= new Map()).set("shared/supply-detail.mjs", "dc5c08babf25");
+;(globalThis.deskBuilds ??= new Map()).set("shared/supply-detail.mjs", "3f3c0239c735");
 // Product and supplier rows for the Critical and Low dialog.
 // Uses the sample catalogs only.
 
-import { gateItem } from "./gate.mjs?v=dc5c08babf25";
+import { gateItem } from "./gate.mjs?v=3f3c0239c735";
 
 function catalogItems(catalogs) {
   const items = [];

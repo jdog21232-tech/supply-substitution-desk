@@ -1,18 +1,18 @@
-;(globalThis.deskBuilds ??= new Map()).set("dashboard.js", "dc5c08babf25");
+;(globalThis.deskBuilds ??= new Map()).set("dashboard.js", "3f3c0239c735");
 // The dashboard: the first screen of the desk. It shows the current item's
 // real figures and starts the desk's existing flows. It owns no data. Each
 // number comes from the scenario, the plan, the sample catalogs or the
 // arithmetic in shared/dashboard.mjs.
 
-import { isOnContract } from "./shared/contracts.mjs?v=dc5c08babf25";
-import { fitDashboard, reveal } from "./sections.js?v=dc5c08babf25";
-import { COPY, countEntry } from "./shared/copy.mjs?v=dc5c08babf25";
-import { groupBriefs } from "./shared/briefs.mjs?v=dc5c08babf25";
-import { BAR_THRESHOLDS, barStatus } from "./shared/bars.mjs?v=dc5c08babf25";
-import { casesForEaches, gaugeSegments, peakStock, searchEntries, specCounts, watchGroups } from "./shared/dashboard.mjs?v=dc5c08babf25";
-import { supplierRows } from "./shared/supply-detail.mjs?v=dc5c08babf25";
-import { casesToEaches, formatDollarsFromCents } from "./shared/units.mjs?v=dc5c08babf25";
-import { SCENE, project, sceneSvg } from "./scene.js?v=dc5c08babf25";
+import { isOnContract } from "./shared/contracts.mjs?v=3f3c0239c735";
+import { fitDashboard, reveal } from "./sections.js?v=3f3c0239c735";
+import { COPY, countEntry } from "./shared/copy.mjs?v=3f3c0239c735";
+import { groupBriefs } from "./shared/briefs.mjs?v=3f3c0239c735";
+import { BAR_THRESHOLDS, barStatus } from "./shared/bars.mjs?v=3f3c0239c735";
+import { casesForEaches, gaugeSegments, peakStock, searchEntries, specCounts, watchGroups } from "./shared/dashboard.mjs?v=3f3c0239c735";
+import { supplierRows } from "./shared/supply-detail.mjs?v=3f3c0239c735";
+import { casesToEaches, formatDollarsFromCents } from "./shared/units.mjs?v=3f3c0239c735";
+import { SCENE, project, sceneSvg } from "./scene.js?v=3f3c0239c735";
 
 const DASH = COPY["desk.dash"];
 const GAUGE_SEGMENTS = 27;

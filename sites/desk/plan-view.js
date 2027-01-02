@@ -80,7 +80,7 @@ export function planHtml(view) {
     <h2 id="plan-heading">${copyText(COPY["desk.plan"].heading)}</h2>
     <section class="recommendation" id="recommendation"${view.critical ? ' data-level="critical"' : ""}>
       <p class="plan-headline" id="plan-headline">${escapeHtml(view.headline)}</p>
-      ${view.sample ? `<p class="quiet">${copyText(COPY["desk.dash"].waitingPlan)}</p>` : ""}
+      <p class="quiet">${view.sample ? `${copyText(COPY["desk.dash"].waitingPlan)} ` : ""}${copyText(COPY["desk.dash"].deliveryRule)}</p>
       ${timelineHtml({ lastDay: pic.view.lastDay, target: pic.targetDay, selected: pic.day, rows: supplyRows(pic, scenario), spoken: spoken(pic) })}
       <p class="cover-line" id="cover-line"${pic.view.plan.out.length ? ' data-level="critical"' : ""}>${escapeHtml(coverageLine(pic, view.runs))}</p>
       ${why ? `<p class="why-line">${escapeHtml(why)}</p>` : ""}${view.restockNote}
