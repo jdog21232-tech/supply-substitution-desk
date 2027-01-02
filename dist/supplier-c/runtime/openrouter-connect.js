@@ -5,7 +5,7 @@
 // OpenRouter account, so the visitor does not copy and paste one. Sites need no app
 // registration. The key is saved like a pasted key (byok.js).
 
-import { loadByokStore, saveTabByokSetup, upsertByokProfile } from "./byok.js?v=ee803bce3edf";
+import { loadByokStore, saveTabByokSetup, upsertByokProfile } from "./byok.js?v=5699a234c3a6";
 
 /**
  * Runs the "Connect with OpenRouter" sign-in and saves the key it returns.

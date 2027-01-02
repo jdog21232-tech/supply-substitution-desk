@@ -1,4 +1,4 @@
-;(globalThis.deskBuilds ??= new Map()).set("shared/day.mjs", "ee803bce3edf");
+;(globalThis.deskBuilds ??= new Map()).set("shared/day.mjs", "5699a234c3a6");
 // The whole picture of the desk for one selected day. Pure module: no page or
 // network access.
 //
@@ -8,13 +8,13 @@
 // The plan does not count on a restock still to come (safety margin). The
 // day-by-day figures show it arriving.
 
-import { withContracts } from "./contracts.mjs?v=ee803bce3edf";
-import { coverageSpans } from "./coverage.mjs?v=ee803bce3edf";
-import { dayView, itemOnDay, restockDeliveries, trendDays, trendTop } from "./dashboard.mjs?v=ee803bce3edf";
-import { inHouseCover, transferArrivalDays } from "./inhouse.mjs?v=ee803bce3edf";
-import { planCostDelta } from "./plan-cost.mjs?v=ee803bce3edf";
-import { buildDayPlan, buildSupplyPlan, emptyDaysWith } from "./plan.mjs?v=ee803bce3edf";
-import { casesToEaches, requireWholeCount } from "./units.mjs?v=ee803bce3edf";
+import { withContracts } from "./contracts.mjs?v=5699a234c3a6";
+import { coverageSpans } from "./coverage.mjs?v=5699a234c3a6";
+import { dayView, itemOnDay, restockDeliveries, trendDays, trendTop } from "./dashboard.mjs?v=5699a234c3a6";
+import { inHouseCover, transferArrivalDays } from "./inhouse.mjs?v=5699a234c3a6";
+import { planCostDelta } from "./plan-cost.mjs?v=5699a234c3a6";
+import { buildDayPlan, buildSupplyPlan, emptyDaysWith } from "./plan.mjs?v=5699a234c3a6";
+import { casesToEaches, requireWholeCount } from "./units.mjs?v=5699a234c3a6";
 
 // The stock and the days still to go on a day, as the planner reads them.
 function scenarioOnDay(scenario, day) {

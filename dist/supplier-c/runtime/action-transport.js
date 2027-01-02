@@ -1,7 +1,7 @@
 // Changed by agentic-web. See README.md in this folder for what changed.
-import { ActionRegistry, cloneData, pickSlyData, plain, validateData } from "./actions.js?v=ee803bce3edf";
-import { registerFormActions, watchHostForms } from "./form-actions.js?v=ee803bce3edf";
-import { loadDiscoveredActions } from "./discovered-actions.js?v=ee803bce3edf";
+import { ActionRegistry, cloneData, pickSlyData, plain, validateData } from "./actions.js?v=5699a234c3a6";
+import { registerFormActions, watchHostForms } from "./form-actions.js?v=5699a234c3a6";
+import { loadDiscoveredActions } from "./discovered-actions.js?v=5699a234c3a6";
 
 const protocol = "nsdeploy-actions-v1";
 export function sameOriginAsset(base, path) {
@@ -183,7 +183,7 @@ async function discoverRemoteActions(registry, scope, url, brand) {
 
 export async function serveActionBridge() {
   const base = new URL("./", location.href).href.replace(/\/$/, "");
-  const response = await fetch(`${base}/agent-manifest.json?v=ee803bce3edf`);
+  const response = await fetch(`${base}/agent-manifest.json?v=5699a234c3a6`);
   if (!response.ok) throw new Error("Cannot load action manifest.");
   const manifest = await response.json();
   const registry = new ActionRegistry();

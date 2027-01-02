@@ -1,4 +1,4 @@
-;(globalThis.deskBuilds ??= new Map()).set("sections.js", "ee803bce3edf");
+;(globalThis.deskBuilds ??= new Map()).set("sections.js", "5699a234c3a6");
 // The groups under the dashboard, and the dashboard fit. A group is a native
 // <details>, so opening and closing needs no script. This file only opens the
 // right group when something links into it, and keeps an opened group in view.
