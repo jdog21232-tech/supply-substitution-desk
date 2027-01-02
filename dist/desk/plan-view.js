@@ -1,12 +1,12 @@
-;(globalThis.deskBuilds ??= new Map()).set("plan-view.js", "b68ae5242c58");
+;(globalThis.deskBuilds ??= new Map()).set("plan-view.js", "73c1146038ba");
 // The Plan section: the supply timeline, what the plan costs, and one list that
 // compares the suppliers. Every figure comes from the day picture.
 
-import { COPY, countEntry } from "./shared/copy.mjs?v=b68ae5242c58";
-import { gateItem } from "./shared/gate.mjs?v=b68ae5242c58";
-import { casesToEaches, formatCostPerEach } from "./shared/units.mjs?v=b68ae5242c58";
-import { supplyRows, timelineHtml } from "./timeline.js?v=b68ae5242c58";
-import { caseWords, contractChip, copyText, count, counted, escapeHtml, fill, icon, moneyFromCents, pickText, siteName } from "./view-util.js?v=b68ae5242c58";
+import { COPY, countEntry } from "./shared/copy.mjs?v=73c1146038ba";
+import { gateItem } from "./shared/gate.mjs?v=73c1146038ba";
+import { casesToEaches, formatCostPerEach } from "./shared/units.mjs?v=73c1146038ba";
+import { supplyRows, timelineHtml } from "./timeline.js?v=73c1146038ba";
+import { caseWords, contractChip, copyText, count, counted, escapeHtml, fill, icon, moneyFromCents, pickText, siteName } from "./view-util.js?v=73c1146038ba";
 
 const words = () => COPY["desk.layout"];
 

@@ -830,6 +830,7 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
    seconds, then it stays solid. */
 #supply.is-alert, #dash-small.is-alert, #dash-trend.is-alert { background: color-mix(in srgb, var(--st-bad) 10%, var(--card)); box-shadow: inset 0 0 0 2px var(--st-bad), var(--lift); }
 .pin.is-alert .pin-text { box-shadow: 0 0 0 2px var(--st-bad), var(--lift); }
+.pin.is-alert .pin-text::before { background: var(--st-bad); }
 .cta.is-urgent, .cta.is-urgent:hover:not(:disabled) { background: var(--st-bad); border-color: var(--st-bad); color: var(--card); font-size: 14px; line-height: 1.2; padding-left: 12px; padding-right: 54px; }
 .cta.is-urgent .cta-end { background: var(--card); color: var(--st-bad); }
 @media (prefers-reduced-motion: no-preference) {

@@ -6,7 +6,7 @@
 // (--ns-primary, --ns-bg, --ns-font, etc.) set on the host page; this module
 // imposes layout, not brand.
 
-import { ChatMessageType } from "./kernel.js?v=b68ae5242c58";
+import { ChatMessageType } from "./kernel.js?v=73c1146038ba";
 import {
   canUseByokCookie,
   deleteByokProfile,
@@ -19,18 +19,18 @@ import {
   saveTabByokSetup,
   selectByokProfile,
   upsertByokProfile,
-} from "./byok.js?v=b68ae5242c58";
-import { effectiveModel, isPlaceholderModel, isPublishedModel, normalizeModelName } from "./model.js?v=b68ae5242c58";
-import { normalizePresentation } from "./cruse.js?v=b68ae5242c58";
-import { PRESENTATION_CSS, renderMarkdown, renderRichComponent } from "./cruse-render.js?v=b68ae5242c58";
-import { createTurnStatusController } from "./turn-status.js?v=b68ae5242c58";
-import { reviewActions, setActionWindowPrompt } from "./action-transport.js?v=b68ae5242c58";
-import { OpenRouterConnect } from "./openrouter-connect.js?v=b68ae5242c58";
-import { OtariConnect } from "./otari-connect.js?v=b68ae5242c58";
-import { InUseLine } from "./in-use-line.js?v=b68ae5242c58";
-import { EnterKey } from "./enter-key.js?v=b68ae5242c58";
-import { isPublisherFundedRouter } from "./engine.js?v=b68ae5242c58";
-import { trustedHtml } from "./trusted-types.js?v=b68ae5242c58";
+} from "./byok.js?v=73c1146038ba";
+import { effectiveModel, isPlaceholderModel, isPublishedModel, normalizeModelName } from "./model.js?v=73c1146038ba";
+import { normalizePresentation } from "./cruse.js?v=73c1146038ba";
+import { PRESENTATION_CSS, renderMarkdown, renderRichComponent } from "./cruse-render.js?v=73c1146038ba";
+import { createTurnStatusController } from "./turn-status.js?v=73c1146038ba";
+import { reviewActions, setActionWindowPrompt } from "./action-transport.js?v=73c1146038ba";
+import { OpenRouterConnect } from "./openrouter-connect.js?v=73c1146038ba";
+import { OtariConnect } from "./otari-connect.js?v=73c1146038ba";
+import { InUseLine } from "./in-use-line.js?v=73c1146038ba";
+import { EnterKey } from "./enter-key.js?v=73c1146038ba";
+import { isPublisherFundedRouter } from "./engine.js?v=73c1146038ba";
+import { trustedHtml } from "./trusted-types.js?v=73c1146038ba";
 
 export const AI_MODEL_SETTINGS_LABEL = "AI model settings";
 export const API_KEY_HELP_URL = "https://ai.google.dev/gemini-api/docs/api-key";

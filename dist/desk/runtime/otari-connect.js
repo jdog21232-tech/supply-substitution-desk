@@ -6,7 +6,7 @@
 // registration: a site's client ID is its own origin. The key is saved like a pasted key
 // (byok.js).
 
-import { loadByokStore, saveTabByokSetup, upsertByokProfile } from "./byok.js?v=b68ae5242c58";
+import { loadByokStore, saveTabByokSetup, upsertByokProfile } from "./byok.js?v=73c1146038ba";
 
 /**
  * Runs the "Connect with Otari" sign-in and saves the key it returns.

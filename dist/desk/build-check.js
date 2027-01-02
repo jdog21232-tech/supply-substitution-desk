@@ -1,9 +1,9 @@
-;(globalThis.deskBuilds ??= new Map()).set("build-check.js", "b68ae5242c58");
+;(globalThis.deskBuilds ??= new Map()).set("build-check.js", "73c1146038ba");
 // The page check in index.html covers a new page with old files. This covers
 // new files on an older page: the versions differ, so say so. In the sources
 // no module records a version and this does nothing.
 
-import { COPY } from "./shared/copy.mjs?v=b68ae5242c58";
+import { COPY } from "./shared/copy.mjs?v=73c1146038ba";
 
 const mine = globalThis.deskBuilds?.get("build-check.js");
 const page = globalThis.document?.querySelector('meta[name="desk-build"]')?.content;

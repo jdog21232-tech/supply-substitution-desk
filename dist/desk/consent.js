@@ -1,9 +1,9 @@
-;(globalThis.deskBuilds ??= new Map()).set("consent.js", "b68ae5242c58");
+;(globalThis.deskBuilds ??= new Map()).set("consent.js", "73c1146038ba");
 // Consent cards for quote, hold and held-back requests.
 // One component draws all three in AI mode and no-key mode.
 // Card text comes from shared/copy.mjs. There is no Always allow button.
 
-import { COPY } from "./shared/copy.mjs?v=b68ae5242c58";
+import { COPY } from "./shared/copy.mjs?v=73c1146038ba";
 
 function copyText(entry) {
   return entry && entry.text ? entry.text : "";

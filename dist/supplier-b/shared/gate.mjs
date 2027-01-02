@@ -5,7 +5,7 @@ import {
   ALLOWED_VALUES,
   fieldsFor,
   NOT_STATED,
-} from "./spec-fields.mjs?v=b68ae5242c58";
+} from "./spec-fields.mjs?v=73c1146038ba";
 
 const REVIEW = "Send to clinical review.";
 

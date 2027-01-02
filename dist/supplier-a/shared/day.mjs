@@ -5,14 +5,14 @@
 // Day N. Stock is what is left then after daily use, the target day stays the
 // same, and arrivals count from Day N. Nothing arrives that was not ordered.
 
-import { withContracts } from "./contracts.mjs?v=b68ae5242c58";
-import { coverSupply, coverageSpans } from "./coverage.mjs?v=b68ae5242c58";
-import { gateItem } from "./gate.mjs?v=b68ae5242c58";
-import { dayView, itemOnDay, trendDays, trendTop } from "./dashboard.mjs?v=b68ae5242c58";
-import { transferArrivalDays } from "./inhouse.mjs?v=b68ae5242c58";
-import { planCostDelta } from "./plan-cost.mjs?v=b68ae5242c58";
-import { buildDayPlan, buildSupplyPlan } from "./plan.mjs?v=b68ae5242c58";
-import { casesToEaches, requireWholeCount } from "./units.mjs?v=b68ae5242c58";
+import { withContracts } from "./contracts.mjs?v=73c1146038ba";
+import { coverSupply, coverageSpans } from "./coverage.mjs?v=73c1146038ba";
+import { gateItem } from "./gate.mjs?v=73c1146038ba";
+import { dayView, itemOnDay, trendDays, trendTop } from "./dashboard.mjs?v=73c1146038ba";
+import { transferArrivalDays } from "./inhouse.mjs?v=73c1146038ba";
+import { planCostDelta } from "./plan-cost.mjs?v=73c1146038ba";
+import { buildDayPlan, buildSupplyPlan } from "./plan.mjs?v=73c1146038ba";
+import { casesToEaches, requireWholeCount } from "./units.mjs?v=73c1146038ba";
 
 // The stock and the days still to go on a day, as the planner reads them.
 function scenarioOnDay(scenario, day) {

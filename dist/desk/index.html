@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="desk-build" content="b68ae5242c58">
+    <meta name="desk-build" content="73c1146038ba">
     <title>Hospital Supply Substitution Desk</title>
     <script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
     <style>
@@ -830,6 +830,7 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
    seconds, then it stays solid. */
 #supply.is-alert, #dash-small.is-alert, #dash-trend.is-alert { background: color-mix(in srgb, var(--st-bad) 10%, var(--card)); box-shadow: inset 0 0 0 2px var(--st-bad), var(--lift); }
 .pin.is-alert .pin-text { box-shadow: 0 0 0 2px var(--st-bad), var(--lift); }
+.pin.is-alert .pin-text::before { background: var(--st-bad); }
 .cta.is-urgent, .cta.is-urgent:hover:not(:disabled) { background: var(--st-bad); border-color: var(--st-bad); color: var(--card); font-size: 14px; line-height: 1.2; padding-left: 12px; padding-right: 54px; }
 .cta.is-urgent .cta-end { background: var(--card); color: var(--st-bad); }
 @media (prefers-reduced-motion: no-preference) {
@@ -855,15 +856,15 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
 /* Three flags stay on one line, so a later day does not make a tile taller. */
 @media (min-width: 1241px) { .sections .group:not([open]) > summary { padding-right: 30px; padding-left: 12px; } .sections .group:not([open]) .group-flags { gap: 3px; } .sections .group:not([open]) .group-flags .flag { gap: 4px; padding-inline: 6px; font-size: 12px; } .sections .group:not([open]) .group-flags .flag::before { width: 6px; height: 6px; } }
 </style>
-    <link rel="stylesheet" href="layouts.css?v=b68ae5242c58">
-    <link rel="modulepreload" href="site.js?v=b68ae5242c58">
-    <link rel="modulepreload" href="screens.js?v=b68ae5242c58">
-    <link rel="modulepreload" href="dashboard.js?v=b68ae5242c58">
-    <link rel="modulepreload" href="sections.js?v=b68ae5242c58">
-    <link rel="modulepreload" href="shared/copy.mjs?v=b68ae5242c58">
-    <link rel="stylesheet" href="styles.css?v=b68ae5242c58" media="print" onload="this.media='all'">
-    <script src="shared/theme.js?v=b68ae5242c58" defer></script>
-    <script type="module" src="site.js?v=b68ae5242c58"></script>
+    <link rel="stylesheet" href="layouts.css?v=73c1146038ba">
+    <link rel="modulepreload" href="site.js?v=73c1146038ba">
+    <link rel="modulepreload" href="screens.js?v=73c1146038ba">
+    <link rel="modulepreload" href="dashboard.js?v=73c1146038ba">
+    <link rel="modulepreload" href="sections.js?v=73c1146038ba">
+    <link rel="modulepreload" href="shared/copy.mjs?v=73c1146038ba">
+    <link rel="stylesheet" href="styles.css?v=73c1146038ba" media="print" onload="this.media='all'">
+    <script src="shared/theme.js?v=73c1146038ba" defer></script>
+    <script type="module" src="site.js?v=73c1146038ba"></script>
   </head>
   <body>
     <a class="skip" href="#main" id="skip-link">Skip to main content</a>
@@ -1035,7 +1036,7 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
         <a id="link-b" href="https://sample-supplier-b.onrender.com/">Sample Supplier B</a>
         <a id="link-c" href="https://sample-supplier-c.onrender.com/">Sample Supplier C</a>
       </p>
-      <p class="footer">JustGreen Technology <span class="build" id="build-label">Version b68ae5</span></p>
+      <p class="footer">JustGreen Technology <span class="build" id="build-label">Version 73c114</span></p>
       </div>
     </main>
     <div class="alerts" id="alerts-panel" popover aria-labelledby="alerts-heading">
@@ -1086,7 +1087,7 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
       // Plain script in the page itself, so it still runs when the files it
       // checks are old. Each of this page's modules records its version.
       (function () {
-        var version = "b68ae5242c58";
+        var version = "73c1146038ba";
         var files = "build-check.js chat.js consent.js dashboard.js export.js item-view.js plan-view.js quotes.js registry.js scene.js screens.js sections.js shared/bars.mjs shared/briefs.mjs shared/contracts.mjs shared/copy.mjs shared/coverage.mjs shared/dashboard.mjs shared/dates.mjs shared/day.mjs shared/gate.mjs shared/inhouse.mjs shared/plan-cost.mjs shared/plan.mjs shared/quote.mjs shared/red-words.mjs shared/request.mjs shared/spec-fields.mjs shared/supply-detail.mjs shared/units.mjs shared/why-dialog.mjs site-actions.js site.js timeline.js view-util.js".split(" ");
         addEventListener("load", function () {
           var seen = window.deskBuilds;

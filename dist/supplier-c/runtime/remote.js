@@ -6,7 +6,7 @@
 
 export async function fetchManifest(originUrl) {
   const base = originUrl.replace(/\/$/, "");
-  const url = `${base}/agent-manifest.json?v=b68ae5242c58`;
+  const url = `${base}/agent-manifest.json?v=73c1146038ba`;
   const resp = await fetch(url, { credentials: "omit" }); // public file: send no cookies
   if (!resp.ok) throw new Error(`manifest fetch ${resp.status} for ${url}`);
   const manifest = await resp.json();

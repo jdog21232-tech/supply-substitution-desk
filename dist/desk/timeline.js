@@ -1,10 +1,10 @@
-;(globalThis.deskBuilds ??= new Map()).set("timeline.js", "b68ae5242c58");
+;(globalThis.deskBuilds ??= new Map()).set("timeline.js", "73c1146038ba");
 // The one drawing of a day axis with a row for each source. The Plan timeline
 // and the Item and suppliers roadmap both use it. It draws what it is given and
 // works out no numbers of its own.
 
-import { COPY } from "./shared/copy.mjs?v=b68ae5242c58";
-import { caseWords, copyText, count, counted, escapeHtml, fill, siteName, supplierName } from "./view-util.js?v=b68ae5242c58";
+import { COPY } from "./shared/copy.mjs?v=73c1146038ba";
+import { caseWords, copyText, count, counted, escapeHtml, fill, siteName, supplierName } from "./view-util.js?v=73c1146038ba";
 
 const words = () => COPY["desk.layout"];
 

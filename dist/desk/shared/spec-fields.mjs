@@ -1,4 +1,4 @@
-;(globalThis.deskBuilds ??= new Map()).set("shared/spec-fields.mjs", "b68ae5242c58");
+;(globalThis.deskBuilds ??= new Map()).set("shared/spec-fields.mjs", "73c1146038ba");
 // Clinical and nonclinical field lists for the sample catalog, gate, request
 // text and labels. Later tasks read these lists. This file holds no page logic.
 

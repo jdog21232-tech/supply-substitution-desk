@@ -1,19 +1,19 @@
-;(globalThis.deskBuilds ??= new Map()).set("dashboard.js", "b68ae5242c58");
+;(globalThis.deskBuilds ??= new Map()).set("dashboard.js", "73c1146038ba");
 // The dashboard: the first screen of the desk. It shows the current item's
 // real figures and starts the desk's existing flows. It owns no data. Each
 // number comes from the scenario, the plan, the sample catalogs or the
 // arithmetic in shared/dashboard.mjs.
 
-import { isOnContract } from "./shared/contracts.mjs?v=b68ae5242c58";
-import { fitDashboard, reveal } from "./sections.js?v=b68ae5242c58";
-import { COPY, countEntry } from "./shared/copy.mjs?v=b68ae5242c58";
-import { groupBriefs } from "./shared/briefs.mjs?v=b68ae5242c58";
-import { BAR_THRESHOLDS, barStatus } from "./shared/bars.mjs?v=b68ae5242c58";
-import { casesForEaches, gaugeSegments, peakStock, searchEntries, specCounts, watchGroups } from "./shared/dashboard.mjs?v=b68ae5242c58";
-import { supplierRows } from "./shared/supply-detail.mjs?v=b68ae5242c58";
-import { casesToEaches, formatDollarsFromCents } from "./shared/units.mjs?v=b68ae5242c58";
-import { SCENE, project, sceneSvg } from "./scene.js?v=b68ae5242c58";
-import { arrivalWords, pickText } from "./view-util.js?v=b68ae5242c58";
+import { isOnContract } from "./shared/contracts.mjs?v=73c1146038ba";
+import { fitDashboard, reveal } from "./sections.js?v=73c1146038ba";
+import { COPY, countEntry } from "./shared/copy.mjs?v=73c1146038ba";
+import { groupBriefs } from "./shared/briefs.mjs?v=73c1146038ba";
+import { BAR_THRESHOLDS, barStatus } from "./shared/bars.mjs?v=73c1146038ba";
+import { casesForEaches, gaugeSegments, peakStock, searchEntries, specCounts, watchGroups } from "./shared/dashboard.mjs?v=73c1146038ba";
+import { supplierRows } from "./shared/supply-detail.mjs?v=73c1146038ba";
+import { casesToEaches, formatDollarsFromCents } from "./shared/units.mjs?v=73c1146038ba";
+import { SCENE, project, sceneSvg } from "./scene.js?v=73c1146038ba";
+import { arrivalWords, pickText } from "./view-util.js?v=73c1146038ba";
 
 const DASH = COPY["desk.dash"];
 const GAUGE_SEGMENTS = 27;

@@ -1,8 +1,8 @@
-;(globalThis.deskBuilds ??= new Map()).set("shared/contracts.mjs", "b68ae5242c58");
+;(globalThis.deskBuilds ??= new Map()).set("shared/contracts.mjs", "73c1146038ba");
 // Sample contracts and sample discontinued items. Every value is made up.
 // Pure module: no page or network access.
 
-import { gateItem } from "./gate.mjs?v=b68ae5242c58";
+import { gateItem } from "./gate.mjs?v=73c1146038ba";
 
 /** Listed items on a sample contract. The catalog price is the contract price. */
 export const CONTRACTS = Object.freeze({

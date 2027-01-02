@@ -1,10 +1,10 @@
-;(globalThis.deskBuilds ??= new Map()).set("export.js", "b68ae5242c58");
+;(globalThis.deskBuilds ??= new Map()).set("export.js", "73c1146038ba");
 // The schedule as a CSV file, made in the browser. Nothing is sent anywhere.
 // AGENT CHOICE: CSV, marked as sample data, with the selected day in it.
 
-import { COPY, SAMPLE_LINE } from "./shared/copy.mjs?v=b68ae5242c58";
-import { coveredDays } from "./item-view.js?v=b68ae5242c58";
-import { copyText, fill, siteName, supplierName } from "./view-util.js?v=b68ae5242c58";
+import { COPY, SAMPLE_LINE } from "./shared/copy.mjs?v=73c1146038ba";
+import { coveredDays } from "./item-view.js?v=73c1146038ba";
+import { copyText, fill, siteName, supplierName } from "./view-util.js?v=73c1146038ba";
 
 const words = () => COPY["desk.layout"];
 

@@ -1,9 +1,9 @@
-;(globalThis.deskBuilds ??= new Map()).set("view-util.js", "b68ae5242c58");
+;(globalThis.deskBuilds ??= new Map()).set("view-util.js", "73c1146038ba");
 // Small text helpers shared by the desk screens and their layouts.
 
-import { COPY, countEntry } from "./shared/copy.mjs?v=b68ae5242c58";
-import { CONTRACTS, isOnContract } from "./shared/contracts.mjs?v=b68ae5242c58";
-import { formatDollarsFromCents } from "./shared/units.mjs?v=b68ae5242c58";
+import { COPY, countEntry } from "./shared/copy.mjs?v=73c1146038ba";
+import { CONTRACTS, isOnContract } from "./shared/contracts.mjs?v=73c1146038ba";
+import { formatDollarsFromCents } from "./shared/units.mjs?v=73c1146038ba";
 
 export function escapeHtml(text) {
   return String(text)
