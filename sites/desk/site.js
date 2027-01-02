@@ -1,6 +1,7 @@
 // Mounts the assistant on the buyer desk. Load with:
 //   <script type="module" src="site.js"></script>
 
+import "./build-check.js";
 import { fitDashboard, startSections } from "./sections.js";
 import { watchRedWords } from "./shared/red-words.mjs";
 import { COPY } from "./shared/copy.mjs";

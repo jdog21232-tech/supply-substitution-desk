@@ -13,14 +13,15 @@ import {
   buildRequestText,
   requestTextMatches,
 } from "../shared/request.mjs";
-import { quoteCardModel } from "../dist/desk/consent.js";
-import { askSupplier, codeBuiltArgs, wrapRegistry } from "../dist/desk/registry.js";
-import { QuoteStore, quoteShapeOk } from "../dist/desk/quotes.js";
+const { quoteCardModel } = await distImport("desk/consent.js");
+const { askSupplier, codeBuiltArgs, wrapRegistry } = await distImport("desk/registry.js");
+const { QuoteStore, quoteShapeOk } = await distImport("desk/quotes.js");
 import {
   loadSampleData,
   requestFromPreset,
   scenarioFromPreset,
 } from "./core-fixtures.mjs";
+import { distImport } from "./support/dist.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -271,7 +272,7 @@ test("quote_bad_shape_refused", async () => {
 });
 
 test("assistant_state_hides_private_numbers", async () => {
-  const { SiteActions } = await import("../dist/desk/site-actions.js");
+  const { SiteActions } = await distImport("desk/site-actions.js");
   const store = new QuoteStore();
   store.keep("a", await sampleQuote("a", SIZE_M), SIZE_M);
   SiteActions.store = store;
@@ -285,7 +286,7 @@ test("assistant_state_hides_private_numbers", async () => {
 });
 
 async function demoComparison() {
-  const { SiteActions } = await import("../dist/desk/site-actions.js");
+  const { SiteActions } = await distImport("desk/site-actions.js");
   const store = new QuoteStore();
   store.keep("a", await sampleQuote("a", SIZE_M), SIZE_M);
   store.keep("c", await sampleQuote("c", SIZE_M), SIZE_M);
@@ -317,7 +318,7 @@ test("planSummary matches the section 2.6 demo plan numbers", async () => {
 });
 
 test("planSummary is derived from the plan object", async () => {
-  const { buildPlanSummary } = await import("../dist/desk/site-actions.js");
+  const { buildPlanSummary } = await distImport("desk/site-actions.js");
   const first = buildPlanSummary({
     lines: [
       { itemId: "A-101", supplierId: "a", cases: 5 },
@@ -433,7 +434,7 @@ test("registry_wrapper_replaces_quote_arguments", async () => {
 });
 
 test("build_supplier_request ignores a stray requestText and returns the code-built text", async () => {
-  const { SiteActions } = await import("../dist/desk/site-actions.js");
+  const { SiteActions } = await distImport("desk/site-actions.js");
   const { validateData } = await import("../vendor/agentify-website/runtime/actions.js");
   SiteActions.spec = { ...SIZE_M };
   const action = SiteActions.buildSupplierRequestAction();

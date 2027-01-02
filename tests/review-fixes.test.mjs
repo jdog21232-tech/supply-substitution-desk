@@ -18,7 +18,8 @@ import {
   requestTextMatches,
 } from "../shared/request.mjs";
 import { requestValueAllowed, requestValuesFor } from "../shared/spec-fields.mjs";
-import { consentStep, quoteCardModel } from "../dist/desk/consent.js";
+import { distImport } from "./support/dist.mjs";
+const { consentStep, quoteCardModel } = await distImport("desk/consent.js");
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -142,7 +143,7 @@ test("bar markup escapes catalog text", () => {
 });
 
 test("supplier item cards escape catalog text", async () => {
-  const { CatalogPage } = await import("../dist/supplier-a/site.js");
+  const { CatalogPage } = await distImport("supplier-a/site.js");
   const { COPY } = await import("../shared/copy.mjs");
   const html = CatalogPage.cardHtml({
     itemId: "X-<i>1</i>",

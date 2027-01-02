@@ -8,9 +8,15 @@
 // real browser-to-browser bridge to the sample supplier sites.
 
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import test, { after, before } from "node:test";
 import { findChrome, launchBrowser } from "./support/browser.mjs";
 import { startSites } from "./support/sites.mjs";
+import { BUILD } from "./support/dist.mjs";
 
 const skip = findChrome() ? false : "Chrome is not installed";
 
@@ -21,6 +27,7 @@ const DEFAULT_SUMMARY =
 const NO_PLAN =
   "No plan reaches the target. Items that passed the spec check cannot cover the gap.";
 
+const SERVE = fileURLToPath(new URL("../vendor/agentify-website/scripts/serve_site.mjs", import.meta.url));
 let sites = null;
 let browser = null;
 
@@ -480,7 +487,7 @@ test("dashboard: the first screen shows the exact glove figures and follows the 
   const page = await openDesk();
   try {
     // 4,000 on hand, 1,000 a day, target 15. The plan reaches day 15.
-    assert.equal(await page.evaluate(dash("#dash-stats")), "Critical On hand 4,000 gloves OK Plan reach Day 15 of 15");
+    assert.equal(await page.evaluate(dash("#dash-stats")), "Critical On hand 4,000 gloves OK Plan reach Day 15 of 15 target met");
     // $1,030.00 - 8 x $84.00 = $358.00 over. 2 of 4 listed items passed.
     assert.equal(await page.evaluate(dash("#dash-small")), "Plan cost $1,030.00 $358.00 over usual Spec check 2/4 passed");
     // 4 / 15 = 27%, and 7 of 27 segments.
@@ -534,7 +541,7 @@ test("dashboard: the day bar drives every tile that follows the day, and saves n
       reach: text('#dash-stats .stat:nth-child(2) .state, #dash-stats .stat:nth-child(2) .tile-number'),
       gauge: text('.gauge-number, .gauge-days'),
       trend: text('.trend-number b, .trend-outcome span'),
-      line: [document.querySelector('.bars-plot .line-next').getAttribute('d')],
+      bars: [...document.querySelectorAll('.bars-plot .bar')].map((bar) => bar.className + ' ' + bar.querySelector('i').style.height),
       list: text('.watch .key, .watch-item'),
       arrivals: text('.request-day'),
       alerts: text('#alerts-list b'),
@@ -543,7 +550,7 @@ test("dashboard: the day bar drives every tile that follows the day, and saves n
       below: text('#sections .group-hint, #sections .group-flags, #screen-plan'),
     };
   })()`);
-  const saved = () => page.evaluate("import('./screens.js').then(({ DeskScreens }) => JSON.stringify([DeskScreens.session.scenario, DeskScreens.session.request]))");
+  const saved = () => page.evaluate("import('./screens.js?v=" + BUILD + "').then(({ DeskScreens }) => JSON.stringify([DeskScreens.session.scenario, DeskScreens.session.request]))");
   const slide = async (day) => {
     await page.evaluate(`(() => { const bar = document.querySelector('#day-range'); bar.focus(); bar.value = '${day}'; bar.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     await page.waitFor(`document.querySelector('#day-label').textContent === '${day ? "After day " + day : "Today"}'`);
@@ -553,7 +560,7 @@ test("dashboard: the day bar drives every tile that follows the day, and saves n
     const today = await read();
     await slide(8);
     const eighth = await read();
-    for (const tile of ["onHand", "reach", "gauge", "trend", "line", "list", "arrivals", "alerts", "room"]) {
+    for (const tile of ["onHand", "reach", "gauge", "trend", "bars", "list", "arrivals", "alerts", "room"]) {
       assert.notDeepEqual(eighth[tile], today[tile], tile);
     }
     assert.deepEqual(eighth.onHand, ["Critical", "0gloves"]);
@@ -599,7 +606,7 @@ test("dashboard: the button asks suppliers, and alerts, search and item detail w
     await page.evaluate("document.querySelector('#consent-dialog [data-consent-done]').click()");
     // C-101 alone: 4 + 6 = day 10, 5 short, 3 x $190.00 = $570.00, which is
     // $318.00 over 3 x $84.00 = $252.00.
-    assert.match(await page.evaluate(dash("#dash-stats")), /Low Plan reach Day 10 of 15$/);
+    assert.match(await page.evaluate(dash("#dash-stats")), /Low Plan reach Day 10 of 15 5 days short$/);
     assert.match(await page.evaluate(dash("#dash-small")), /\$570\.00 \$318\.00 over usual/);
     const states = await page.evaluate("[...document.querySelectorAll('.request-state')].map((row) => row.textContent)");
     assert.equal(states[0], "Skipped");
@@ -612,7 +619,7 @@ test("dashboard: the button asks suppliers, and alerts, search and item detail w
     await page.evaluate("document.querySelector('#search-results [data-found]').click()");
     assert.equal(await page.evaluate("document.querySelector('#scenario-picker').value"), "masks");
     assert.equal(await page.evaluate("document.querySelector('#supplier-dialog').open"), true);
-    assert.match(await page.evaluate(dash("#dash-stats")), /^Low On hand 4,000 masks OK Plan reach Day 16 of 15$/);
+    assert.match(await page.evaluate(dash("#dash-stats")), /^Low On hand 4,000 masks OK Plan reach Day 16 of 15 target met$/);
   } finally {
     await page.close();
   }
@@ -833,3 +840,205 @@ test("no table scrolls sideways and no price splits, before and after answers", 
     await desk.close();
   }
 });
+
+// ---------- The day bar, used the way a visitor uses it ----------
+
+const ITEMS = ["gloves", "iv", "saline", "masks", "wound"];
+const settle = (page) => page.evaluate("new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
+const setViewport = (page, width, height) => page.connection.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }, page.sessionId);
+
+async function toDay(page, day) {
+  await page.evaluate(`(() => { const bar = document.querySelector('#day-range'); bar.value = '${day}'; bar.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await settle(page);
+}
+
+const shownDay = (page) => page.evaluate(`(() => {
+  const text = (selector) => [...document.querySelectorAll(selector)].map((node) => node.textContent.replace(/\\s+/g, ' ').trim()).join(' | ');
+  return {
+    onHand: text('#dash-stats .stat:nth-child(1) .tile-number b'),
+    storeroom: text('#room-pins .pin:first-child') + ' ' + document.querySelectorAll('#room-art .sc-hand-t').length,
+    gauge: text('.gauge-number, .gauge-days'),
+    arrivals: text('.request-day'),
+    items: text('.watch .key, .watch-item'),
+    caption: text('#day-label, #day-stock'),
+    bars: [...document.querySelectorAll('.bars-plot .bar')].map((bar) => bar.className + ' ' + bar.querySelector('i').style.height).join(','),
+    lowest: Math.min(...[...document.querySelectorAll('.bars-plot .bar i')].map((bar) => bar.getBoundingClientRect().height)),
+    tallest: Math.max(...[...document.querySelectorAll('.bars-plot .bar i')].map((bar) => bar.getBoundingClientRect().height)),
+    selected: text('.bar.is-here') + document.querySelector('.bar.is-here').dataset.day,
+  };
+})()`);
+
+// Drag the day bar's knob with the mouse from where it is to a day.
+async function drag(page, day) {
+  const box = await page.evaluate("(() => { const bar = document.querySelector('#day-range'); bar.scrollIntoView({ block: 'center' }); const r = bar.getBoundingClientRect(); return { left: r.left, width: r.width, y: r.top + r.height / 2, max: Number(bar.max), value: Number(bar.value) }; })()");
+  const x = (value) => box.left + 8 + (value / box.max) * (box.width - 16);
+  const mouse = (type, at) => page.connection.send("Input.dispatchMouseEvent", { type, x: at, y: box.y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 }, page.sessionId);
+  await mouse("mousePressed", x(box.value));
+  for (let step = 1; step <= 6; step += 1) await mouse("mouseMoved", x(box.value + ((day - box.value) * step) / 6));
+  await mouse("mouseReleased", x(day));
+  await settle(page);
+}
+
+async function keys(page, day) {
+  const press = async (key, code) => {
+    for (const type of ["rawKeyDown", "keyUp"]) await page.connection.send("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode: code }, page.sessionId);
+  };
+  await page.evaluate("document.querySelector('#day-range').focus()");
+  await press("Home", 36);
+  for (let step = 0; step < day; step += 1) await press("ArrowRight", 39);
+  await settle(page);
+}
+
+for (const [name, move] of [["mouse drag", drag], ["keyboard", keys]]) {
+  test(`IV start kits: ${name} to Day 6 and Day 11 changes every figure and the bars`, { skip }, async (t) => {
+    if (!browser) return t.skip(NOT_STARTED);
+    const page = await openDesk({ folded: true });
+    try {
+      await setViewport(page, 1440, 900);
+      await pickScenario(page, "iv");
+      await settle(page);
+      const today = await shownDay(page);
+      assert.equal(today.onHand, "14,000");
+      const seen = [today];
+      for (const [day, stock] of [[6, "8,000"], [11, "3,000"]]) {
+        await move(page, day);
+        const now = await shownDay(page);
+        assert.equal(now.onHand, stock);
+        assert.equal(now.selected, String(day));
+        for (const part of ["onHand", "storeroom", "gauge", "arrivals", "items", "caption", "bars"]) {
+          assert.notEqual(now[part], seen.at(-1)[part], `${part} on day ${day}`);
+        }
+        assert.ok(now.lowest >= 3 && now.tallest >= 40, `bar heights ${now.lowest} to ${now.tallest}`);
+        seen.push(now);
+      }
+      await move(page, 0);
+      assert.deepEqual(await shownDay(page), today);
+    } finally {
+      await page.close();
+    }
+  });
+}
+
+test("every item on every day: the badge, its reason, Why? and the fit", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await openDesk({ folded: true });
+  try {
+    for (const [width, height] of [[1920, 940], [1920, 860], [1728, 900], [1440, 900], [1440, 780], [1440, 755]]) {
+      await setViewport(page, width, height);
+      for (const id of ITEMS) {
+        await pickScenario(page, id);
+        // No resize after the pick: the page has to size itself for the item.
+        await page.waitFor("document.documentElement.scrollHeight <= innerHeight", 5000);
+        const target = await page.evaluate("Number(document.querySelector('#day-range').max)");
+        for (let day = 0; day <= target; day += 1) {
+          await toDay(page, day);
+          const shown = await page.evaluate(`(() => {
+            const tile = document.querySelector('#dash-stats .stat:nth-child(2)');
+            const planned = !document.querySelector('#dash-small .small-line').textContent.includes('No plan');
+            const reach = Number(tile.querySelector('.tile-number b').textContent.replace(/\\D/g, ''));
+            // The empty days are the ones the sentence under the chart title lists.
+            const said = document.querySelector('.trend-outcome span').textContent.split(': ')[1] || '';
+            const runs = [...said.matchAll(/(?:Days? )?(\\d+)(?: to (\\d+))?/g)].map((run) => [Number(run[1]), Number(run[2] || run[1])]);
+            const empty = runs.flatMap(([first, last]) => Array.from({ length: last - first + 1 }, (_, i) => first + i));
+            const ahead = empty.filter((d) => d > ${day} && (!planned || d <= reach)).length;
+            return { ahead, reach, state: tile.querySelector('.state').textContent, why: tile.querySelector('.tile-why').textContent,
+              button: document.querySelectorAll('.gauge-head button.bar-why:not(:disabled)').length,
+              over: document.documentElement.scrollHeight - innerHeight };
+          })()`);
+          const where = `${width}x${height} ${id} day ${day}`;
+          const state = shown.ahead > 0 ? "Critical" : shown.reach >= target ? "OK" : "Low";
+          assert.equal(shown.state, state, where);
+          const why = shown.ahead > 0 ? `${shown.ahead} empty day${shown.ahead === 1 ? "" : "s"} ahead`
+            : state === "OK" ? "target met" : `${target - shown.reach} day${target - shown.reach === 1 ? "" : "s"} short`;
+          assert.equal(shown.why, why, where);
+          assert.equal(shown.button, 1, where);
+          assert.equal(shown.over <= 0, true, where);
+        }
+        await toDay(page, 0);
+      }
+    }
+    await pickScenario(page, "iv");
+    await toDay(page, 11);
+    await page.evaluate("document.querySelector('.gauge-head button.bar-why').click()");
+    assert.match(await page.evaluate("document.querySelector('#why-dialog').innerText"), /After day 11: 3,000 kits on hand, 3 days of use\. 4 days remain to Day 15\./);
+  } finally {
+    await page.close();
+  }
+});
+
+// ---------- One version of every file ----------
+
+const staleShown = "(() => { const box = document.querySelector('#stale'); return Boolean(box && !box.hidden && box.getClientRects().length); })()";
+const STALE = "This page is out of date. Reload it. Reload";
+
+test("normal files: no out of date message, and each file loads under one address", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await openDesk({ folded: true });
+  try {
+    await page.waitFor("window.__nsweb.engine.actions");
+    await pickScenario(page, "iv");
+    assert.equal(await page.evaluate(staleShown), false);
+    assert.equal(await page.evaluate("document.querySelector('#build-label').textContent"), "Version " + BUILD.slice(0, 6));
+    const loaded = await page.evaluate("performance.getEntriesByType('resource').map((entry) => entry.name)");
+    const files = loaded.map((name) => new URL(name)).filter((url) => url.origin === new URL(sites.desk).origin && /\.(m?js|css|json)$/.test(url.pathname));
+    assert.ok(files.length > 30);
+    assert.deepEqual(files.filter((url) => url.search !== "?v=" + BUILD).map((url) => url.href), []);
+    assert.equal(new Set(files.map((url) => url.pathname)).size, new Set(files.map((url) => url.href)).size);
+  } finally {
+    await page.close();
+  }
+});
+
+// Serve a changed copy of the desk, as a browser holding old files would see it.
+async function changedDesk(changes) {
+  const folder = await mkdtemp(path.join(os.tmpdir(), "desk-stale-"));
+  await cp(fileURLToPath(new URL("../dist/desk/", import.meta.url)), folder, { recursive: true });
+  for (const [file, change] of Object.entries(changes)) {
+    const full = path.join(folder, file);
+    const before = await readFile(full, "utf8");
+    const after = change(before);
+    assert.notEqual(after, before, file);
+    await writeFile(full, after);
+  }
+  const server = spawn(process.execPath, [SERVE, folder, "--port", "0"], { stdio: ["ignore", "pipe", "ignore"] });
+  const url = await new Promise((resolve) => {
+    let text = "";
+    server.stdout.on("data", (chunk) => {
+      text += chunk;
+      const found = text.match(/http:\/\/127\.0\.0\.1:\d+\/?/);
+      if (found) resolve(found[0].replace(/\/?$/, "/"));
+    });
+  });
+  return {
+    url,
+    stop: async () => {
+      server.kill("SIGTERM");
+      await rm(folder, { recursive: true, force: true });
+    },
+  };
+}
+
+const oldFile = (text) => text.replace(/^;\(globalThis\.deskBuilds.*\n/, "");
+const otherVersion = (text) => text.replaceAll(BUILD, "000000000000");
+
+for (const [name, changes] of [
+  ["old dashboard.js and copy.mjs with the new page", { "dashboard.js": oldFile, "shared/copy.mjs": oldFile }],
+  ["one script from another build", { "dashboard.js": otherVersion }],
+  ["new files with an older page", { "index.html": (html) => html.replace(/<meta name="desk-build"[^>]*>/, "").replace(/<div class="stale"[\s\S]*<\/script>\s*<\/body>/, "</body>") }],
+]) {
+  test(`out of date: ${name} shows the message and a reload`, { skip }, async (t) => {
+    if (!browser) return t.skip(NOT_STARTED);
+    const site = await changedDesk(changes);
+    let page = null;
+    try {
+      page = await browser.newPage(site.url);
+      await page.waitFor(staleShown);
+      assert.equal(await page.evaluate("document.querySelector('#stale').innerText.replace(/\\s+/g, ' ').trim()"), STALE);
+      await page.evaluate("document.querySelector('#stale button').click()");
+      await page.waitFor("location.search.startsWith('?fresh=')");
+    } finally {
+      await page?.close();
+      await site.stop();
+    }
+  });
+}

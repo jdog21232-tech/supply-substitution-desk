@@ -6,12 +6,13 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { COPY, SAMPLE_LINE } from "../shared/copy.mjs";
-import { QuoteStore } from "../dist/desk/quotes.js";
+const { QuoteStore } = await distImport("desk/quotes.js");
 import {
   loadSampleData,
   requestFromPreset,
   scenarioFromPreset,
 } from "./core-fixtures.mjs";
+import { distImport } from "./support/dist.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -28,7 +29,7 @@ test("desk screens 1 to 5 keep the sample line and approved copy", async () => {
   assert.ok(html.includes('id="screen-holds"'));
   assert.ok(html.includes('id="walkthrough-bar"'));
   assert.ok(html.includes('id="walkthrough-stepper"'));
-  assert.ok(html.includes('href="styles.css"'));
+  assert.match(html, /href="styles\.css\?v=[0-9a-f]{12}"/);
   assert.equal(html.includes("[missing copy: consent screen heading]"), false);
   assert.ok(html.includes('id="consent-heading"'));
   assert.ok(screens.includes('COPY["desk.consent"].heading'));
@@ -107,8 +108,8 @@ function installPlanDocument() {
 
 async function renderPlanHeadline(store) {
   const { scenarios } = await loadSampleData();
-  const { DeskScreens } = await import("../dist/desk/screens.js");
-  const { SiteActions } = await import("../dist/desk/site-actions.js");
+  const { DeskScreens } = await distImport("desk/screens.js");
+  const { SiteActions } = await distImport("desk/site-actions.js");
   const request = requestFromPreset(scenarios.presets.M);
   const scenario = scenarioFromPreset(scenarios.presets.M);
   const planRoot = installPlanDocument();

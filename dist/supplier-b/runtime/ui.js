@@ -6,7 +6,7 @@
 // (--ns-primary, --ns-bg, --ns-font, etc.) set on the host page; this module
 // imposes layout, not brand.
 
-import { ChatMessageType } from "./kernel.js";
+import { ChatMessageType } from "./kernel.js?v=456258d3884e";
 import {
   canUseByokCookie,
   deleteByokProfile,
@@ -19,18 +19,18 @@ import {
   saveTabByokSetup,
   selectByokProfile,
   upsertByokProfile,
-} from "./byok.js";
-import { effectiveModel, isPlaceholderModel, isPublishedModel, normalizeModelName } from "./model.js";
-import { normalizePresentation } from "./cruse.js";
-import { PRESENTATION_CSS, renderMarkdown, renderRichComponent } from "./cruse-render.js";
-import { createTurnStatusController } from "./turn-status.js";
-import { reviewActions, setActionWindowPrompt } from "./action-transport.js";
-import { OpenRouterConnect } from "./openrouter-connect.js";
-import { OtariConnect } from "./otari-connect.js";
-import { InUseLine } from "./in-use-line.js";
-import { EnterKey } from "./enter-key.js";
-import { isPublisherFundedRouter } from "./engine.js";
-import { trustedHtml } from "./trusted-types.js";
+} from "./byok.js?v=456258d3884e";
+import { effectiveModel, isPlaceholderModel, isPublishedModel, normalizeModelName } from "./model.js?v=456258d3884e";
+import { normalizePresentation } from "./cruse.js?v=456258d3884e";
+import { PRESENTATION_CSS, renderMarkdown, renderRichComponent } from "./cruse-render.js?v=456258d3884e";
+import { createTurnStatusController } from "./turn-status.js?v=456258d3884e";
+import { reviewActions, setActionWindowPrompt } from "./action-transport.js?v=456258d3884e";
+import { OpenRouterConnect } from "./openrouter-connect.js?v=456258d3884e";
+import { OtariConnect } from "./otari-connect.js?v=456258d3884e";
+import { InUseLine } from "./in-use-line.js?v=456258d3884e";
+import { EnterKey } from "./enter-key.js?v=456258d3884e";
+import { isPublisherFundedRouter } from "./engine.js?v=456258d3884e";
+import { trustedHtml } from "./trusted-types.js?v=456258d3884e";
 
 export const AI_MODEL_SETTINGS_LABEL = "AI model settings";
 export const API_KEY_HELP_URL = "https://ai.google.dev/gemini-api/docs/api-key";

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readdir, readFile } from "node:fs/promises";
+import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -35,7 +36,7 @@ test("vendored runtime has 39 files", async () => {
   assert.equal(files.length, 39);
 });
 
-test("assemble writes four sites and build_network --check passes", () => {
+test("assemble writes four sites and build_network --check passes", async () => {
   execFileSync(process.execPath, [path.join(ROOT, "tools", "assemble.mjs")], {
     cwd: ROOT,
     stdio: "pipe",
@@ -47,18 +48,26 @@ test("assemble writes four sites and build_network --check passes", () => {
     ["dist/supplier-c", "supplier_c"],
   ];
   const builder = path.join(ROOT, "vendor", "agentify-website", "scripts", "build_network.mjs");
-  for (const [folder, network] of sites) {
-    execFileSync(
-      process.execPath,
-      [
-        builder,
-        path.join(ROOT, folder, `${network}.hocon`),
-        "--manifest",
-        path.join(ROOT, folder, "agent-manifest.json"),
-        "--check",
-      ],
-      { cwd: ROOT, stdio: "pipe" },
-    );
+  // The assembled files carry version stamps that the builder does not write,
+  // so the builder checks a copy with the stamps taken out.
+  const plain = await mkdtemp(path.join(os.tmpdir(), "desk-plain-"));
+  try {
+    for (const [folder, network] of sites) {
+      const copy = path.join(plain, path.basename(folder));
+      await cp(path.join(ROOT, folder), copy, { recursive: true });
+      for (const entry of await readdir(copy, { recursive: true, withFileTypes: true })) {
+        if (!entry.isFile() || !/\.(html|js|mjs|json)$/.test(entry.name)) continue;
+        const file = path.join(entry.parentPath, entry.name);
+        await writeFile(file, (await readFile(file, "utf8")).replace(/\?v=[0-9a-f]{12}/g, ""));
+      }
+      execFileSync(
+        process.execPath,
+        [builder, path.join(copy, `${network}.hocon`), "--manifest", path.join(copy, "agent-manifest.json"), "--check"],
+        { cwd: ROOT, stdio: "pipe" },
+      );
+    }
+  } finally {
+    await rm(plain, { recursive: true, force: true });
   }
 });
 

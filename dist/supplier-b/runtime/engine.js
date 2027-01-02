@@ -4,21 +4,21 @@
 // the intrinsics (LLM client, sandbox, trace) and implements resolveRemote, the
 // fetch-and-run-locally bridge that turns a peer URL into a runnable Session.
 
-import { parseHocon } from "./hocon.js";
-import { AgentNetwork, validateNetwork, parseExternalAgent, redactSlyData, ChatMessageType, filterSlyData, allowedUpstreamSly } from "./kernel.js";
-import { LlmClient } from "./llm.js";
-import { ToolSandbox } from "./sandbox.js";
-import { TraceBus } from "./trace.js";
-import { fetchManifest, fetchText, resolveUrl, RemoteRegistry } from "./remote.js";
-import { DeadlineClock, runAgent, toolFailure } from "./runner.js";
-import { McpClient } from "./mcp.js";
-import { fallbackModel, normalizeModelName } from "./model.js";
-import { interactionMessage } from "./cruse.js";
-import { createTurnEventStream } from "./execution-stream.js";
-import { TurnControl } from "./turn-control.js";
-import { ActionRegistry, actionBindings, cloneData } from "./actions.js";
-import { loadActionModule, registerRemoteActions } from "./action-transport.js";
-import { randomUuid } from "./web-crypto.js";
+import { parseHocon } from "./hocon.js?v=456258d3884e";
+import { AgentNetwork, validateNetwork, parseExternalAgent, redactSlyData, ChatMessageType, filterSlyData, allowedUpstreamSly } from "./kernel.js?v=456258d3884e";
+import { LlmClient } from "./llm.js?v=456258d3884e";
+import { ToolSandbox } from "./sandbox.js?v=456258d3884e";
+import { TraceBus } from "./trace.js?v=456258d3884e";
+import { fetchManifest, fetchText, resolveUrl, RemoteRegistry } from "./remote.js?v=456258d3884e";
+import { DeadlineClock, runAgent, toolFailure } from "./runner.js?v=456258d3884e";
+import { McpClient } from "./mcp.js?v=456258d3884e";
+import { fallbackModel, normalizeModelName } from "./model.js?v=456258d3884e";
+import { interactionMessage } from "./cruse.js?v=456258d3884e";
+import { createTurnEventStream } from "./execution-stream.js?v=456258d3884e";
+import { TurnControl } from "./turn-control.js?v=456258d3884e";
+import { ActionRegistry, actionBindings, cloneData } from "./actions.js?v=456258d3884e";
+import { loadActionModule, registerRemoteActions } from "./action-transport.js?v=456258d3884e";
+import { randomUuid } from "./web-crypto.js?v=456258d3884e";
 
 function normOrigin(url) {
   try { return new URL(url).origin; } catch { return String(url || ""); }
@@ -41,7 +41,7 @@ function sameRouter(left, right) {
 export async function isPublishedMockRouter(router, fetchImpl = fetch) {
   try {
     const url = new URL(router);
-    const response = await fetchImpl(`${url.origin}/agent-manifest.json`, { cache: "no-store", credentials: "omit" });
+    const response = await fetchImpl(`${url.origin}/agent-manifest.json?v=456258d3884e`, { cache: "no-store", credentials: "omit" });
     if (!response.ok) return false;
     const manifest = await response.json();
     const declared = manifest?.llm_router || {};
@@ -112,7 +112,7 @@ export class Engine {
   constructor({ originUrl, trace, sandboxWorkerUrl, byokKey, routerOverride } = {}) {
     this.originUrl = (originUrl || (typeof location !== "undefined" ? location.origin : "")).replace(/\/$/, "");
     this.trace = trace || new TraceBus();
-    this.sandboxWorkerUrl = sandboxWorkerUrl || "/runtime/sandbox-worker.js";
+    this.sandboxWorkerUrl = sandboxWorkerUrl || "/runtime/sandbox-worker.js?v=456258d3884e";
     this.byokKey = byokKey || "";
     this.routerOverride = routerOverride || "";
     this.modelOverride = normalizeModelName(arguments[0] && arguments[0].modelOverride);
@@ -197,7 +197,7 @@ export class Engine {
 
   // Load the prebuilt LangChain.js AgentRunner bundle and use it as the loop.
   async enableLangChain() {
-    const mod = await import("./generated/agent-runner.bundle.js");
+    const mod = await import("./generated/agent-runner.bundle.js?v=456258d3884e");
     this.agentRunner = mod.runAgentLangChain || mod.default;
     return this.agentRunner;
   }
@@ -300,7 +300,7 @@ export class Engine {
 
   async _loadPublishedLinks(base, networkName) {
     try {
-      const resp = await fetch(resolveUrl(base, "/links.json"), { cache: "no-store", credentials: "omit" });
+      const resp = await fetch(resolveUrl(base, "/links.json?v=456258d3884e"), { cache: "no-store", credentials: "omit" });
       if (!resp.ok) return {};
       const doc = await resp.json();
       return doc?.networks?.[networkName] || {};

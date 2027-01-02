@@ -4,7 +4,7 @@
 // arithmetic in shared/dashboard.mjs.
 
 import { isOnContract } from "./shared/contracts.mjs";
-import { reveal } from "./sections.js";
+import { fitDashboard, reveal } from "./sections.js";
 import { COPY, countEntry } from "./shared/copy.mjs";
 import { groupBriefs } from "./shared/briefs.mjs";
 import { BAR_THRESHOLDS, barStatus } from "./shared/bars.mjs";
@@ -213,6 +213,8 @@ export class Dashboard {
       : "");
     Dashboard.draw();
     Dashboard.renderBriefs();
+    // Another item or new answers change the heights, so size the page again.
+    fitDashboard();
   }
 
   /** Draw everything that follows the day on the bar, all from one view. */
@@ -227,6 +229,7 @@ export class Dashboard {
     Dashboard.renderTrend();
     Dashboard.renderRoom();
     Dashboard.renderAlerts();
+    Dashboard.sizeLabels();
   }
 
   /** The summary line, flags and next step on each group under the dashboard. */
@@ -257,6 +260,8 @@ export class Dashboard {
       const step = say(copy.steps[brief.next], { item: brief.item });
       const text = (flag) => sayCount(copy[flag.key], copy[flag.key + "One"] || copy[flag.key], flag.n);
       group.querySelector(".group-hint").textContent = lines[id];
+      // These tiles keep today's numbers while another day is shown.
+      group.querySelector(".group-today").textContent = id === "assistant" ? "" : say(DASH.groupToday);
       group.querySelector(".group-flags").innerHTML = brief.flags
         .map((flag) => `<span class="flag" data-level="${flag.level}">${esc(text(flag))}</span>`).join("");
       group.querySelector("summary").classList.toggle("has-flags", brief.flags.length > 0);
@@ -283,11 +288,15 @@ export class Dashboard {
     const end = none[target].eaches;
     const peak = peakStock(plan);
     const runOut = none.findIndex((row) => row.eaches === 0);
+    const { aheadDays, shortDays, reachStatus } = view.plan;
+    const reason = aheadDays > 0 ? sayCount(DASH.reasonAhead, DASH.reasonAheadOne, aheadDays)
+      : reachStatus === "ok" ? say(DASH.reasonMet) : sayCount(DASH.reasonShort, DASH.reasonShortOne, shortDays);
     return `
       <article class="tile stat">
         <div class="tile-top">${icon("box")}${chip(view.status, view.statusText)}</div>
         <h2 class="tile-label">${say(DASH.onHand)}</h2>
         <p class="tile-number"><b>${count(view.eaches)}</b><span>${esc(unit)}</span></p>
+        <p class="tile-why" aria-hidden="true">&nbsp;</p>
         <div class="well">${sparkline(none, {
           day,
           mark: day > 0 ? day : runOut < 0 ? target : runOut,
@@ -300,6 +309,7 @@ export class Dashboard {
         <div class="tile-top">${icon("flag")}${chip(view.plan.reachStatus, words[view.plan.reachStatus])}</div>
         <h2 class="tile-label">${say(DASH.planReach)}</h2>
         <p class="tile-number"><b>${say(DASH.dayNumber, { day: view.plan.reachDay })}</b><span>${say(DASH.ofDay, { day: target })}</span></p>
+        <p class="tile-why">${esc(reason)}</p>
         <div class="well">${sparkline(plan, {
           day,
           mark: peak.day,
@@ -370,9 +380,9 @@ export class Dashboard {
     const covered = day === 0 ? say(DASH.gaugeDays, { n: coveredDays, day: target })
       : day < target ? say(DASH.gaugeDaysAfter, { n: coveredDays, left: goalDays, day: target })
         : say(DASH.gaugeDaysTarget, { n: view.daysLeft, day: target });
-    // The Why dialog explains today's figures and today's plan, so it is only
-    // offered today. Its place is kept so nothing moves.
-    const why = day === 0 ? status.why : status.why && `<span class="why-off">${status.why.replace('data-why="1"', 'disabled tabindex="-1"')}</span>`;
+    // Today's Low or Critical keeps the desk's own dialog. Every other day, and
+    // an OK today, explains the figures of the day shown.
+    const why = day === 0 && status.why ? status.why : Dashboard.dayWhy(data, view);
     return `
       <div class="gauge-main">
         <div class="gauge-head"><h2 class="tile-title">${say(DASH.gaugeHeading)}</h2>${why}</div>
@@ -382,6 +392,44 @@ export class Dashboard {
         <p class="gauge-days">${covered}</p>
       </div>
       <section class="watch" aria-label="${say(DASH.watchHeading)}"><h2 class="tile-title">${say(DASH.watchHeading)}</h2>${watch}</section>`;
+  }
+
+  static dayWhy(data, view) {
+    const { scenario, unit } = data;
+    const { day, targetDay: target, goalDays, daysLeft, percent, statusText, status } = view;
+    const values = { after: day, n: count(view.eaches), unit, left: daysLeft, goal: goalDays, day: target };
+    const now = say(day === 0 ? DASH.whyNowToday : day < target ? DASH.whyNowAfter : DASH.whyNowPast, values);
+    const rule = say(DASH.whyRule, { percent, status: statusText });
+    const order = data.deliveries.length ? say(DASH.whyOrder, { after: day, reach: view.plan.reachDay }) : "";
+    const attributes = {
+      "data-why": "1",
+      "data-own": "1",
+      "data-title": say(DASH.whyDayTitle),
+      "data-value": now,
+      "data-rule": rule,
+      "data-next": order,
+      "data-status": status,
+      "aria-label": say(DASH.whyDayAria, { status: statusText }),
+    };
+    return `<button type="button" class="bar-why" ${Object.entries(attributes).map(([name, value]) => `${name}="${esc(value)}"`).join(" ")}>${say(DASH.whyButton)}</button>`;
+  }
+
+  // Keep the words inside the drawings at 11 px or more as shown, whatever
+  // the drawing and the page are scaled to.
+  static sizeLabels() {
+    const zoom = parseFloat(document.querySelector("#dashboard").style.zoom) || 1;
+    for (const [selector, property, base] of [["#dash-gauge .gauge", "--cut", 11], ["#room-art svg", "--floor-text", 17]]) {
+      const art = document.querySelector(selector);
+      if (!art) continue;
+      // Browsers differ on whether a measured box includes the page zoom, so
+      // the parent's two widths say which this one is.
+      const holder = art.parentElement;
+      const factor = holder.offsetWidth > 0 ? holder.getBoundingClientRect().width / holder.offsetWidth : 1;
+      const box = art.getBoundingClientRect();
+      const view = art.viewBox.baseVal;
+      const scale = (Math.min(box.width / view.width, box.height / view.height) / (factor || 1)) * zoom;
+      if (scale > 0) art.style.setProperty(property, Math.max(base, Math.ceil((11.1 / scale) * 10) / 10) + "px");
+    }
   }
 
   // ---------- Trend card ----------
@@ -412,29 +460,28 @@ export class Dashboard {
     const options = [["plan", DASH.trendPlan], ["none", DASH.trendNone], ["transfer", DASH.trendTransfer]]
       .map(([id, entry]) => `<option value="${id}"${id === mode ? " selected" : ""}>${say(entry)}</option>`).join("");
     const at = (row) => ((row + 0.5) / series.length) * 100;
-    const height = (eaches) => 100 - (eaches / top) * 100;
-    const line = (rows) => "M" + rows.map((row) => `${Math.round(at(row.day) * 100) / 100} ${Math.round(height(row.eaches) * 100) / 100}`).join("L");
-    // The same order placed today, to compare with.
+    // Bars up to the selected day are solid. Later bars are outlined and
+    // striped: they are what happens if the order is placed on that day.
     const ordered = order.length > 0;
-    const today = !ordered || day === 0 ? null : dayView({ scenario: data.scenario, plan: data.deliveries, transfer: data.transfer, day: 0 })[mode].series;
-    const key = (kind, text) => `<span class="key-line${text ? "" : " is-off"}"><svg viewBox="0 0 18 6" aria-hidden="true"><path class="line-${kind}" d="M1 3H17"/></svg>${text}</span>`;
-    const orderedToday = say(mode === "plan" ? DASH.legendOrderToday : DASH.legendTransferToday);
-    const legend = [
-      key("past", say(DASH.legendBefore)),
-      key("next", ordered ? day === 0 ? orderedToday : say(mode === "plan" ? DASH.legendOrder : DASH.legendTransfer, { day }) : say(DASH.legendNone)),
-      key("today", ordered && day > 0 ? orderedToday : ""),
-    ].join("");
+    const next = !ordered ? say(DASH.legendNone)
+      : day === 0 ? say(mode === "plan" ? DASH.legendOrderToday : DASH.legendTransferToday)
+        : say(mode === "plan" ? DASH.legendOrder : DASH.legendTransfer, { day });
+    const legend = [["past", say(DASH.legendBefore)], ["next", next], ["here", say(DASH.legendHere)]]
+      .map(([kind, text]) => `<span class="key-bar"><i class="key-${kind}" aria-hidden="true"></i>${text}</span>`).join("");
+    const bar = (row) => {
+      const names = ["bar", row.day > day ? "bar-next" : "bar-past"];
+      if (row.day === day) names.push("is-here");
+      if (row.received.length) names.push("bar-in");
+      if (row.eaches === 0) names.push("is-empty");
+      return `<span class="${names.join(" ")}" data-day="${row.day}"><i style="height:${Math.round((row.eaches / top) * 1000) / 10}%"></i></span>`;
+    };
     const unitTitle = data.unit.charAt(0).toUpperCase() + data.unit.slice(1);
     const body = table
       ? `<div class="trend-table" tabindex="0" role="region" aria-label="${say(DASH.trendHeading)}"><table><thead><tr><th scope="col">${say(DASH.colDay)}</th><th scope="col">${say(DASH.colStock)}</th></tr></thead><tbody>${series.map((row) => `<tr${row.day === day ? ' class="is-order"' : ""}><td>${row.day === day && ordered ? say(DASH.orderRow, { day }) : row.day}</td><td>${count(row.eaches)}</td></tr>`).join("")}</tbody></table></div>`
       : `<div class="bars" id="trend-bars" tabindex="0" role="group" aria-label="${esc(say(DASH.trendSub, { unit: unitTitle }))}">
           <div class="trend-legend">${legend}</div>
-          <div class="bars-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            ${marks.filter((mark) => mark.entry !== DASH.markOut && mark.entry !== DASH.markOnHand).map((mark) => `<path class="line-mark" d="M${at(mark.day)} 0V100"/>`).join("")}
-            ${today ? `<path class="line-today" d="${line(today)}"/>` : ""}
-            <path class="line-next" d="${line(series.slice(day))}"/>
-            ${day > 0 ? `<path class="line-past" d="${line(series.slice(0, day + 1))}"/>` : ""}
-          </svg><i class="here" style="left:${at(day)}%;top:${height(series[day].eaches)}%"></i><i class="read" hidden></i></div>
+          <div class="bars-plot">${series.map(bar).join("")}</div>
+          <div class="bars-days" aria-hidden="true" data-days="${series.length}" data-marks="${marks.map((mark) => mark.day).join(" ")}"></div>
           ${marks.map(({ day: markDay, entry }) => `<span class="mark mark-${entry === DASH.markTarget ? "target" : entry === DASH.markRestock ? "restock" : "out"}" style="left:${at(markDay)}%"><i></i><b>${say(DASH.dayNumber, { day: markDay })}</b><small>${say(entry)}</small></span>`).join("")}
           <output class="bars-tip" hidden></output>
         </div>`;
@@ -463,20 +510,47 @@ export class Dashboard {
       Dashboard.renderTrend();
       root.querySelector("#trend-table-toggle").focus();
     });
-    Dashboard.bindBars(root.querySelector("#trend-bars"), series);
+    const chart = root.querySelector("#trend-bars");
+    Dashboard.axisWatch?.disconnect();
+    if (chart) {
+      Dashboard.axisWatch = new ResizeObserver(() => Dashboard.dayNumbers(chart));
+      Dashboard.axisWatch.observe(chart);
+      Dashboard.dayNumbers(chart);
+    }
+    Dashboard.bindBars(chart, series);
+  }
+
+  // Day numbers under the bars, as many as there is room for. Days with a
+  // marker carry their number in the marker.
+  static dayNumbers(chart) {
+    const axis = chart.querySelector(".bars-days");
+    const days = Number(axis.dataset.days);
+    const slot = axis.clientWidth / days;
+    if (!(slot > 0)) return;
+    const digit = parseFloat(getComputedStyle(axis).fontSize) * 1.45;
+    const step = [1, 2, 5, 10].find((size) => size * slot >= digit) || 10;
+    const marked = axis.dataset.marks.split(" ").filter(Boolean).map(Number);
+    const apart = Math.ceil(digit / slot);
+    const last = days - 1;
+    const shown = [];
+    for (let day = 0; day <= last; day += step) {
+      if (marked.every((mark) => Math.abs(mark - day) >= Math.max(1, Math.ceil(apart / 2))) && (day === last || last - day >= apart)) shown.push(day);
+    }
+    if (!marked.includes(last) && !shown.includes(last)) shown.push(last);
+    axis.innerHTML = shown.map((day) => `<span style="left:${((day + 0.5) / days) * 100}%">${day}</span>`).join("");
   }
 
   static bindBars(chart, series) {
     if (!chart) return;
     const tip = chart.querySelector(".bars-tip");
-    const read = chart.querySelector(".read");
+    const bars = [...chart.querySelectorAll(".bar")];
     let shown = -1;
     const show = (day) => {
+      bars[shown]?.classList.remove("is-read");
       shown = day;
       tip.hidden = day < 0;
-      read.hidden = day < 0;
       if (day < 0) return;
-      read.style.left = ((day + 0.5) / series.length) * 100 + "%";
+      bars[day].classList.add("is-read");
       const row = series[day];
       const strong = document.createElement("b");
       strong.textContent = say(DASH.trendValue, { n: count(row.eaches), unit: Dashboard.data.unit });
@@ -494,7 +568,7 @@ export class Dashboard {
       tip.style.transform = `translateX(${share === 0.34 ? 0 : -Math.round(share * 100)}%)`;
     };
     chart.addEventListener("pointermove", (event) => {
-      const box = chart.getBoundingClientRect();
+      const box = chart.querySelector(".bars-plot").getBoundingClientRect();
       show(Math.min(series.length - 1, Math.max(0, Math.floor(((event.clientX - box.left) / box.width) * series.length))));
     });
     chart.addEventListener("pointerleave", () => show(-1));
@@ -721,6 +795,14 @@ export class Dashboard {
     if (!root || root.dataset.bound === "1") return;
     root.dataset.bound = "1";
     Dashboard.desk = desk;
+    root.addEventListener("desk-fit", () => Dashboard.sizeLabels());
+    addEventListener("resize", () => requestAnimationFrame(Dashboard.sizeLabels));
+    const fold = document.querySelector("#assume-toggle");
+    fold.textContent = say(DASH.assumeShow);
+    fold.addEventListener("click", () => {
+      const open = fold.getAttribute("aria-expanded") !== "true";
+      fold.setAttribute("aria-expanded", String(open));
+    });
     document.body.addEventListener("click", (event) => {
       if (event.target.closest("[data-ask]")) {
         document.querySelector("#ask-suppliers-button").click();

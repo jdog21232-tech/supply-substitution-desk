@@ -13,6 +13,8 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { COPY } from "../shared/copy.mjs";
+import { stampSite } from "./stamp.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const VENDOR = path.join(ROOT, "vendor", "agentify-website");
@@ -445,6 +447,8 @@ How to work:
     }
     await Assemble.fillTokens(deskDest, {
       "%%SAMPLE_LINE%%": SAMPLE_LINE,
+      "%%STALE_TEXT%%": COPY["desk.dash"].stale.text,
+      "%%STALE_RELOAD%%": COPY["desk.dash"].staleReload.text,
       "%%DESK_ORIGIN%%": origins.desk,
       "%%SUPPLIER_A_ORIGIN%%": origins.supplierA,
       "%%SUPPLIER_B_ORIGIN%%": origins.supplierB,
@@ -528,7 +532,8 @@ How to work:
       });
       Assemble.buildNetwork(dest, site.network);
     }
-    console.log("Assembled dist/desk, dist/supplier-a, dist/supplier-b and dist/supplier-c.");
+    const build = await stampSite(dist);
+    console.log(`Assembled dist/desk, dist/supplier-a, dist/supplier-b and dist/supplier-c. Version ${build.slice(0, 6)}.`);
   }
 }
 

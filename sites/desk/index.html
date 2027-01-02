@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="desk-build" content="%%BUILD%%">
     <title>Hospital Supply Substitution Desk</title>
     <script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
     <style>
@@ -300,7 +301,7 @@ button:disabled { cursor: not-allowed; }
 .sc-held-t { fill: var(--s-held-t); stroke: var(--s-hatch-ink); stroke-width: 0.6; } .sc-held-l, .sc-held-r { fill: url(#sc-hatch); stroke: var(--s-hatch-ink); stroke-width: 0.6; }
 .sc-held-tape { fill: var(--s-hatch-ink); } .sc-held-label { fill: var(--s-held-t); } .sc-held-mark { stroke: var(--s-line); stroke-width: 1.3; }
 .sc-guide { stroke: var(--s-line); stroke-width: 1.2; stroke-dasharray: 2 5; stroke-linecap: round; opacity: 0.8; }
-.sc-floor-text { font: 700 17px/1 var(--head); letter-spacing: 0.06em; fill: var(--s-text); }
+.sc-floor-text { font: 700 17px/1 var(--head); font-size: var(--floor-text, 17px); letter-spacing: 0.06em; fill: var(--s-text); }
 .sc-unit-t { fill: var(--s-unit-t); }
 .sc-unit-l { fill: var(--s-unit-l); }
 .sc-unit-r { fill: var(--s-unit-r); }
@@ -343,7 +344,7 @@ button:disabled { cursor: not-allowed; }
 .gauge-ok .gauge-on { stroke: var(--st-ok); } .gauge-critical .gauge-on { stroke: var(--st-bad); } .gauge-low .gauge-on { stroke: var(--st-low); stroke-width: 5; } .gauge-low .gauge-edge { stroke: var(--st-low-edge); stroke-width: 8; }
 .gauge-off { stroke: var(--faint); opacity: 0.6; } .gauge .gauge-cut { stroke: var(--muted); stroke-width: 2; }
 .gauge-number { font: 700 34px/1 var(--head); letter-spacing: -0.05em; fill: var(--ink); }
-.gauge-cut-text { font: 500 11px/1 var(--text); fill: var(--muted); }
+.gauge-cut-text { font: 500 11px/1 var(--text); font-size: var(--cut, 11px); fill: var(--muted); }
 .gauge-days { margin: 2px 0 10px; text-align: center; font-size: 13px; color: var(--muted); }
 .key::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; border: 1.5px solid var(--muted); vertical-align: 1px; }
 .key[aria-current] { color: var(--ink); font-weight: 650; } .key-ok::before { background: var(--st-ok); border-color: var(--st-ok); } .key-low::before { background: var(--st-low); border-color: var(--st-low-edge); } .key-critical::before { background: var(--st-bad); border-color: var(--st-bad); }
@@ -355,39 +356,54 @@ button:disabled { cursor: not-allowed; }
 .trend { margin-top: 14px; padding: 18px; }
 .trend-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .pick { position: relative; flex: none; }
-.pick select { appearance: none; min-height: 44px; width: auto; max-width: none; padding: 0 46px 0 16px; border: 1px solid var(--field); border-radius: var(--pill); background: var(--card); color: var(--ink); font: 600 13px/1 var(--head); letter-spacing: -0.02em; cursor: pointer; }
+.pick select { -webkit-appearance: none; appearance: none; min-height: 44px; width: auto; max-width: none; padding: 0 46px 0 16px; border: 1px solid var(--field); border-radius: var(--pill); background: var(--card); color: var(--ink); font: 600 13px/1 var(--head); letter-spacing: -0.02em; cursor: pointer; }
 .pick .ico { position: absolute; right: 7px; top: 7px; width: 30px; height: 30px; padding: 4px; border-radius: 50%; background: var(--click); color: #ffffff; pointer-events: none; }
 .trend-figure { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
 .trend-number { margin: 0; display: flex; gap: 8px; align-items: flex-start; }
 .trend-number b { font: 500 44px/1 var(--head); letter-spacing: -0.06em; }
 .trend-number span { font: 600 14px/1.5 var(--head); color: var(--soft); }
-.bars { position: relative; margin-top: -2px; padding: 24px 0 44px; border-radius: 4px; }
+.bars { --bars-top: 24px; position: relative; margin-top: -2px; padding: var(--bars-top) 0 46px; border-radius: 4px; }
 .bars:focus-visible { outline-offset: 8px; }
-.bars-plot { position: relative; height: var(--bars, 104px); border-bottom: 1.5px solid var(--faint); }
-.bars-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.bars-plot path, .trend-legend path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.line-past { stroke: var(--ink); stroke-width: 3; } .line-next { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 4; }
-.line-today { stroke: var(--mid); stroke-width: 2; stroke-dasharray: 1 4; stroke-linecap: round; }
-.line-mark { stroke: var(--faint); stroke-width: 1; }
-.here { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--card); }
-.read { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink); } .read[hidden] { display: none; }
-.trend-legend { position: absolute; top: 2px; left: 0; right: 0; margin: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 10px; font-size: 11.5px; line-height: 1.3; color: var(--muted); }
-.key-line { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; } .key-line.is-off { visibility: hidden; } .key-line svg { width: 18px; height: 6px; }
+.bars-plot { display: flex; align-items: flex-end; height: var(--bars, 104px); border-bottom: 1.5px solid var(--faint); }
+.bar { flex: 1; min-width: 0; height: 100%; position: relative; display: flex; align-items: flex-end; justify-content: center; }
+.bar i { display: block; position: relative; box-sizing: border-box; width: min(72%, 14px); min-width: 3px; min-height: 4px; border-radius: 3px 3px 0 0; }
+.bar-past i, .key-past { background: var(--mid); } .bar-past.bar-in i { background: var(--soft); }
+.bar-next i, .key-next { border: 1.5px solid var(--mid); border-bottom: 0; background: repeating-linear-gradient(45deg, var(--mid) 0 1px, transparent 1px 4px); }
+.bar-next.bar-in i { border-color: var(--ink); }
+.bar.is-here::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1.5px dashed var(--ink); }
+.bar.is-here i { z-index: 1; background: var(--ink); }
+.bar.is-here::before { content: ""; position: absolute; top: -9px; left: 50%; margin-left: -6px; border: 6px solid transparent; border-top: 8px solid var(--ink); border-bottom: 0; }
+.bar.is-empty i { height: 4px !important; border: 0; border-radius: 1px; background: var(--st-bad); }
+.bar.is-read i { outline: 2px solid var(--ink); outline-offset: 1px; }
+.bars-days { position: absolute; left: 0; right: 0; top: calc(var(--bars, 104px) + var(--bars-top, 24px) + 2px); height: 14px; font-size: max(11px, calc(11px / var(--z, 1))); line-height: 14px; color: var(--muted); pointer-events: none; }
+.bars-days span { position: absolute; transform: translateX(-50%); }
+.key-bar { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.key-bar i { width: 10px; height: 10px; box-sizing: border-box; border-radius: 2px; }
+.key-here { background: var(--ink); box-shadow: 0 0 0 2px var(--faint); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 25%, transparent); }
+.trend-legend { position: absolute; top: 2px; left: 0; right: 0; margin: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 10px; font-size: max(11.5px, calc(11px / var(--z, 1))); line-height: 1.3; color: var(--muted); }
 .trend-outcome { flex: 1; min-width: 0; display: grid; margin: 0; padding: 0 8px 0 12px; font-size: 12px; line-height: 1.2; color: var(--soft); }
 .spark-day { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 3 3; }
-.why-off { visibility: hidden; display: contents; } .why-off > * { visibility: hidden; }
+.tile-why { margin: 0 0 4px; font-size: max(11.5px, calc(11px / var(--z, 1))); line-height: 1.25; color: var(--soft); white-space: nowrap; }
+.stat .tile-number { margin-bottom: 0; }
+#assume-toggle { display: none; }
+.group-today { margin-left: 6px; font: 500 12px/1.3 var(--text); letter-spacing: 0; color: var(--muted); }
+.group-today:empty { display: none; }
+.build { margin-left: 10px; font-size: 11.5px; }
+.stale { position: fixed; top: 10px; left: 50%; translate: -50% 0; z-index: 99; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; width: max-content; max-width: calc(100% - 20px); padding: 10px 16px; border: 2px solid var(--ink); border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--pop); }
+.stale[hidden] { display: none; }
+.stale p { margin: 0; }
 .trend-table tr.is-order td { font-weight: 700; background: var(--well); }
-#day-assume { margin: -6px 0 12px; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+#day-assume { margin: -6px 0 12px; font-size: max(11.5px, calc(11px / var(--z, 1))); line-height: 1.4; color: var(--muted); }
 .trend-figure { min-height: 44px; }
 @media (min-width: 1241px) { .trend-figure { height: 44px; } }
 @media (max-width: 1240px) { .trend-figure { flex-wrap: wrap; } .trend-figure .trend-outcome { order: 3; flex: 1 0 100%; min-height: 2.7em; padding: 4px 0 0; } }
-@media (max-width: 520px) { .bars { padding-top: 40px; } .pair > .stat { min-width: 0; } .stat .tile-number span { flex-basis: 100%; } }
-.mark { position: absolute; top: var(--bars, 104px); width: 0; }
-.mark i { position: absolute; left: -11px; top: 15px; width: 22px; height: 22px; border-radius: 50%; border: 7px solid var(--strong); background: var(--card); box-shadow: 0 0 0 2px var(--card); }
-.mark i::before { content: ""; position: absolute; left: 2.5px; bottom: 15px; width: 3px; height: 20px; border-radius: 2px; background: var(--strong); }
-.mark-restock i { border-color: var(--mid); } .mark-restock i::before { background: var(--mid); }
+@media (max-width: 360px) { .bars { --bars-top: 40px; } }
+@media (max-width: 520px) { .dash .dash-room .room { width: 87%; margin-inline: auto; } .gauge-card .gauge { max-width: 196px; } .sections .group:not([open]) > summary { padding-block: 7px; } .group-flags { gap: 2px; } .group-flags .flag { font-size: 11.5px; padding-block: 0; } .pair > .stat { min-width: 0; } .stat .tile-number span { flex-basis: 100%; } }
+.mark { position: absolute; top: calc(var(--bars, 104px) + var(--bars-top, 24px) + 2px); width: 0; }
+.mark i { position: absolute; left: -6px; top: 1px; box-sizing: border-box; width: 12px; height: 12px; border-radius: 50%; border: 4px solid var(--strong); background: var(--card); }
+.mark-restock i { border-color: var(--mid); }
 .mark b, .mark small { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; line-height: 1.3; }
-.mark b { top: 40px; font: 600 12px/1.3 var(--head); letter-spacing: -0.03em; } .mark small { top: 55px; font-size: 11.5px; color: var(--muted); }
+.mark b { top: 15px; font: 600 max(12px, calc(11px / var(--z, 1)))/1.3 var(--head); letter-spacing: -0.03em; } .mark small { top: 29px; font-size: max(11.5px, calc(11px / var(--z, 1))); color: var(--muted); }
 .mark-restock b, .mark-restock small { transform: translateX(-72%); } .mark-target b, .mark-target small { transform: translateX(-28%); }
 .bars-tip { position: absolute; top: -34px; z-index: 1; display: grid; padding: 7px 12px; border-radius: 12px; background: var(--strong); color: var(--on-strong); font-size: 12px; line-height: 1.4; white-space: nowrap; pointer-events: none; }
 .bars-tip[hidden] { display: none; }
@@ -600,7 +616,7 @@ dialog::backdrop { background: rgba(18, 20, 24, 0.5); }
   .pin-text { padding-top: 5px; padding-bottom: 5px; line-height: 1.3; text-align: left; border-radius: 18px; } .pin-text i { display: none; } .pin-text b { display: block; font-weight: 500; color: var(--muted); }
 }
 /* POLISH-01: on narrow one-window screens, keeps the sample item names whole and "Why?" clear of the next heading. */
-@media (min-width: 1241px) and (max-width: 1340px) { .dash .gauge-card { gap: 6px; padding-inline: 10px; } .dash .gauge-head h2, .dash .watch > h2 { font-size: 13.5px; letter-spacing: -0.04em; } .watch { padding-left: 6px; } .watch-item { padding-inline: 3px 2px; gap: 2px; letter-spacing: -0.025em; } .dash.is-compact .small .tile-top { right: 8px; top: 8px; }}
+@media (min-width: 1241px) and (max-width: 1340px) { .dash .gauge-card { gap: 12px; padding-inline: 10px; } .dash .gauge-head button.bar-why { min-width: 40px; padding: 0 7px; } .dash .gauge-head h2, .dash .watch > h2 { font-size: 13.5px; letter-spacing: -0.04em; } .watch { padding-left: 6px; } .watch-item { padding-inline: 3px 2px; gap: 2px; letter-spacing: -0.025em; } .dash.is-compact .small .tile-top { right: 8px; top: 8px; }}
 @media (min-width: 1241px) and (max-width: 1400px) {
   .topbar { gap: 12px; }
   .nav-pills { gap: 6px; } .nav-pills a { padding: 0 15px; font-size: 13px; gap: 8px; }
@@ -631,6 +647,10 @@ dialog::backdrop { background: rgba(18, 20, 24, 0.5); }
   .dash { display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding-top: 0; }
   .dash h1 { margin: 22px 0 12px; font-size: 46px; }
   .sample-line { margin-bottom: 20px; }
+  .dash #assume-toggle { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 30px; margin: -14px 0 2px; padding: 0; border: 0; background: transparent; color: var(--click-text); font: 600 13px/1.3 var(--head); letter-spacing: -0.02em; position: relative; }
+  #assume-toggle::before { content: ""; position: absolute; inset: -7px 0; }
+  #assume-toggle::after { content: "+"; font-size: 17px; } #assume-toggle[aria-expanded="true"]::after { content: "\2212"; }
+  #assume-toggle[aria-expanded="false"] + #day-assume { display: none; }
   .dash-right { display: block; } .dash-right > * + * { margin-top: 14px; }
   .room, .dial { margin-left: 0; margin-right: 0; }
   .alerts { inset: 76px 16px auto 16px; width: auto; }
@@ -694,10 +714,10 @@ dialog::backdrop { background: rgba(18, 20, 24, 0.5); }
 /* On a wide page the flags and the next step sit in the title row. */
 @media (min-width: 821px) { .group-bar { z-index: 1; margin: -38px 36px 0 215px; } .group-bar .flag { min-height: 32px; } .group-bar .group-go { min-height: 36px; padding-block: 6px; } .group[open] > summary { padding-bottom: 12px; } }
 /* Red is critical and yellow is a warning, the same as the bars. */
-.flag, button.flag { display: inline-flex; align-items: center; gap: 7px; min-height: 0; padding: 3px 10px; border: 1px solid var(--st-low-edge); border-radius: var(--pill); background: color-mix(in srgb, var(--st-low) 20%, transparent); color: var(--ink); font: 600 13px/1.45 var(--text); text-align: left; }
-button.flag { min-height: var(--tap); } button.flag:hover { background: color-mix(in srgb, var(--st-low) 34%, transparent); }
+.flag, button.flag { display: inline-flex; align-items: center; gap: 7px; min-height: 0; padding: 3px 10px; border: 1px solid var(--st-low-edge); border-radius: var(--pill); background: var(--card); background: color-mix(in srgb, var(--st-low) 20%, transparent); color: var(--ink); font: 600 13px/1.45 var(--text); text-align: left; }
+button.flag { min-height: var(--tap); } button.flag:hover { background: var(--card); background: color-mix(in srgb, var(--st-low) 34%, transparent); }
 .flag::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--st-low); box-shadow: 0 0 0 1px var(--st-low-edge); }
-.flag[data-level="critical"] { border-color: var(--st-bad); background: color-mix(in srgb, var(--st-bad) 12%, transparent); } button.flag[data-level="critical"]:hover { background: color-mix(in srgb, var(--st-bad) 22%, transparent); }
+.flag[data-level="critical"] { border-color: var(--st-bad); background: var(--card); background: color-mix(in srgb, var(--st-bad) 12%, transparent); } button.flag[data-level="critical"]:hover { background: var(--card); background: color-mix(in srgb, var(--st-bad) 22%, transparent); }
 .flag[data-level="critical"]::before { background: var(--st-bad); box-shadow: none; }
 .sections .card[data-level="critical"], .recommendation[data-level="critical"] { box-shadow: inset 4px 0 0 var(--st-bad); }
 .sections .card[data-level="low"] { box-shadow: inset 4px 0 0 var(--st-low); }
@@ -796,7 +816,7 @@ button.flag { min-height: var(--tap); } button.flag:hover { background: color-mi
 .dash.is-compact .dash-source { margin-top: 8px; }
 .dash.is-compact .room, .dash.is-compact .dial { width: var(--room, 86%); margin-inline: auto; }
 .dash.is-compact .dial-steps { left: -62px; bottom: 62px; gap: 6px; }
-.dash.is-tight { --bars: 64px; } .dash.is-tight .bars { padding-top: 22px; } .dash.is-tight #day-assume { margin: -2px 0 8px; line-height: 1.35; }
+.dash.is-tight { --bars: 64px; } .dash.is-tight .bars { --bars-top: 22px; } .dash.is-tight #day-assume { margin: -2px 0 8px; line-height: 1.35; }
 .dash.is-tight .sample-line { margin-bottom: 8px; line-height: 1.4; }
 .dash.is-tight .stat { padding: 10px 14px; } .dash.is-tight .stat .tile-top { min-height: 0; } .dash.is-tight .stat .well { padding-block: 2px; } .dash.is-tight .stat .spark { height: 52px; }
 .dash.is-tight .request { min-height: 0; padding: 10px 12px; } .dash.is-tight .request-who { padding-top: 8px; } .dash.is-tight .request-state { padding-top: 4px; }
@@ -821,6 +841,17 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
 @keyframes settle { from { opacity: 0; translate: 0 10px; } }
 @keyframes appear { from { opacity: 0; } }
 @keyframes grow { from { transform: scaleX(0); } }
+/* 11 px or more as shown, also when the page is scaled down to fit (--z). */
+.dash { --floor: calc(11.05px / var(--z, 1)); }
+.dash.dash :is(.state, .watch .key, .trend-outcome) { font-size: max(12px, var(--floor)); }
+.dash.dash :is(.watch-item, .dash-source) { font-size: max(12.5px, var(--floor)); }
+.dash.dash :is(.sample-line, .request-sub, .request-item, .request-state, .request-deal, .pin-text, .small-line span, .tile-sub, .gauge-days, button.bar-why, .dash-room #day-stock, .watch-item b) { font-size: max(13px, var(--floor)); }
+@media (min-width: 1241px) and (max-width: 1340px) { .dash.dash .gauge-head h2, .dash.dash .watch > h2 { font-size: max(13.5px, var(--floor)); } }
+.dash.dash :is(.tile-label, .tile-number span, .request-name, .text-button, .trend-number span) { font-size: max(14px, var(--floor)); }
+@media (min-width: 1241px) { .dash.dash .trend-figure { height: max(44px, calc(3.6 * var(--floor))); } }
+@media (max-width: 520px) { .dash-room .dial-steps { bottom: 146px; } }
+@media (max-width: 380px) { .dash-room .dial-steps { bottom: 122px; } }
+@media (min-width: 1241px) and (max-width: 1340px) { .sections .group:not([open]) .group-flags { gap: 4px; } .sections .group:not([open]) .group-flags .flag { gap: 5px; padding-inline: 7px; font-size: 12px; } }
 </style>
     <link rel="modulepreload" href="site.js">
     <link rel="modulepreload" href="screens.js">
@@ -868,6 +899,7 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
         <div class="dash-left">
           <h1><span>Supply</span> <span>Dashboard</span></h1>
           <p class="sample-line" id="sample-line">%%SAMPLE_LINE%%</p>
+          <button type="button" id="assume-toggle" aria-expanded="false" aria-controls="day-assume"></button>
           <p id="day-assume"></p>
           <div class="pair" id="dash-stats"></div>
           <section class="tile requests" aria-labelledby="requests-heading">
@@ -903,7 +935,7 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
       </div>
       <div class="sections" id="sections">
       <details class="group" id="group-item" name="desk-group">
-        <summary><span class="group-title">Item and suppliers</span><span class="group-hint">Stock, suppliers, other sites</span><span class="group-flags"></span></summary>
+        <summary><span class="group-title">Item and suppliers<span class="group-today"></span></span><span class="group-hint">Stock, suppliers, other sites</span><span class="group-flags"></span></summary>
         <div class="group-body">
       <div class="group-bar"></div>
       <section id="screen-block" class="screen" aria-labelledby="block-heading">
@@ -914,7 +946,7 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
         </div>
       </details>
       <details class="group" id="group-plan" name="desk-group">
-        <summary><span class="group-title">Plan and results</span><span class="group-hint">Answers, plan, holds, privacy</span><span class="group-flags"></span></summary>
+        <summary><span class="group-title">Plan and results<span class="group-today"></span></span><span class="group-hint">Answers, plan, holds, privacy</span><span class="group-flags"></span></summary>
         <div class="group-body">
       <div class="group-bar"></div>
       <section id="screen-plan" class="screen" aria-labelledby="plan-heading"></section>
@@ -929,14 +961,14 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
         </div>
       </details>
       <details class="group" id="group-changes" name="desk-group">
-        <summary><span class="group-title">Item changes</span><span class="group-hint">Discontinued items and contracts</span><span class="group-flags"></span></summary>
+        <summary><span class="group-title">Item changes<span class="group-today"></span></span><span class="group-hint">Discontinued items and contracts</span><span class="group-flags"></span></summary>
         <div class="group-body">
       <div class="group-bar"></div>
       <section id="screen-changes" class="screen" aria-labelledby="changes-heading"></section>
         </div>
       </details>
       <details class="group" id="group-assistant" name="desk-group">
-        <summary><span class="group-title">Assistant</span><span class="group-hint">Ask the desk, AI settings</span><span class="group-flags"></span></summary>
+        <summary><span class="group-title">Assistant<span class="group-today"></span></span><span class="group-hint">Ask the desk, AI settings</span><span class="group-flags"></span></summary>
         <div class="group-body">
       <div class="group-bar"></div>
       <section id="assistant" class="screen assistant" aria-labelledby="assistant-heading">
@@ -976,7 +1008,7 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
         <a id="link-b" href="%%SUPPLIER_B_ORIGIN%%/">Sample Supplier B</a>
         <a id="link-c" href="%%SUPPLIER_C_ORIGIN%%/">Sample Supplier C</a>
       </p>
-      <p class="footer">JustGreen Technology</p>
+      <p class="footer">JustGreen Technology <span class="build" id="build-label">%%VERSION_LABEL%%</span></p>
       </div>
     </main>
     <div class="alerts" id="alerts-panel" popover aria-labelledby="alerts-heading">
@@ -1022,5 +1054,29 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
       <p data-transfer-body>This is a sample. Nothing was sent.</p>
       <button type="button" class="ghost" data-transfer-close>Close</button>
     </dialog>
+    <div class="stale" id="stale" role="alert" hidden><p>%%STALE_TEXT%%</p><button type="button">%%STALE_RELOAD%%</button></div>
+    <script>
+      // Plain script in the page itself, so it still runs when the files it
+      // checks are old. Each of this page's modules records its version.
+      (function () {
+        var version = "%%BUILD%%";
+        var files = "%%BUILD_FILES%%".split(" ");
+        addEventListener("load", function () {
+          var seen = window.deskBuilds;
+          if (files.every(function (file) { return seen && seen.get(file) === version; })) return;
+          var box = document.querySelector("#stale");
+          box.hidden = false;
+          box.querySelector("button").addEventListener("click", function () {
+            var fresh = function (url) { return fetch(url, { cache: "reload" }).catch(function () {}); };
+            var all = [location.href].concat(files.map(function (file) { return file + "?v=" + version; }));
+            Promise.all(all.map(fresh)).then(function () {
+              var next = new URL(location.href);
+              next.searchParams.set("fresh", Date.now());
+              location.replace(next.href);
+            });
+          });
+        });
+      })();
+    </script>
   </body>
 </html>

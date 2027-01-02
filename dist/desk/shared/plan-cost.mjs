@@ -1,8 +1,9 @@
+;(globalThis.deskBuilds ??= new Map()).set("shared/plan-cost.mjs", "456258d3884e");
 // Plan cost against the usual price. Pure module: whole cents only.
 // "Same count at the usual price" is the plan's case count times the usual
 // price per case. No division happens here, so nothing is rounded.
 
-import { requireWholeCount } from "./units.mjs";
+import { requireWholeCount } from "./units.mjs?v=456258d3884e";
 
 /**
  * Compare a plan's total with the same case count at the usual price.

@@ -1,10 +1,11 @@
+;(globalThis.deskBuilds ??= new Map()).set("shared/dashboard.mjs", "456258d3884e");
 // Dashboard arithmetic. Pure module: no page or network access.
 // Every number the dashboard draws that is not already a plan, quote or
 // scenario value is worked out here, so the tests can assert it exactly.
 
-import { barStatus } from "./bars.mjs";
-import { coverSupply, coverageSpans } from "./coverage.mjs";
-import { requireWholeCount } from "./units.mjs";
+import { barStatus } from "./bars.mjs?v=456258d3884e";
+import { coverSupply, coverageSpans } from "./coverage.mjs?v=456258d3884e";
+import { requireWholeCount } from "./units.mjs?v=456258d3884e";
 
 /**
  * Stock left after each day, from day 0 (now) to the last day.
@@ -261,9 +262,13 @@ function outcome({ scenario, order, day, lastDay, restockLabel }) {
   const out = emptyDays({ ...stock, deliveries: all }, Math.max(targetDay, reachDay));
   // Days with no stock before the order runs out.
   const gapDays = out.reduce((sum, [first, last]) => sum + Math.max(0, Math.min(last, reachDay) - first + 1), 0);
-  const reachStatus = gapDays > 0 ? "critical"
-    : reachDay >= targetDay ? "ok"
-      : barStatus(reachDay - day, Math.max(1, targetDay - day));
+  // Days with no stock still ahead of the selected day and before the order
+  // arrives, restock counted. Only these make the plan Critical: days already
+  // behind cannot be changed, and days after the order is used up are a
+  // shortfall. With no order, every empty day ahead counts.
+  const until = placed.length ? reachDay : lastDay;
+  const aheadDays = out.reduce((sum, [first, last]) => sum + Math.max(0, Math.min(last, until) - Math.max(first, day + 1) + 1), 0);
+  const reachStatus = aheadDays > 0 ? "critical" : reachDay >= targetDay ? "ok" : "low";
   return {
     series: stockByDay({ ...stock, deliveries: all, days: lastDay }),
     reachDay,
@@ -271,6 +276,8 @@ function outcome({ scenario, order, day, lastDay, restockLabel }) {
     out,
     outDays: dayCount(out),
     gapDays,
+    aheadDays,
+    shortDays: Math.max(0, targetDay - reachDay),
     reachStatus,
   };
 }

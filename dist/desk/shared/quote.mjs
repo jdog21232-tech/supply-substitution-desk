@@ -1,8 +1,9 @@
+;(globalThis.deskBuilds ??= new Map()).set("shared/quote.mjs", "456258d3884e");
 // Supplier quote_by_spec. Pure catalog lookup: no match judgment.
 // The supplier returns every listed item in the requested category and size.
 
-import { ALLOWED_VALUES, CATEGORY_FIELDS, fieldsFor, requestValueAllowed } from "./spec-fields.mjs";
-import { dateFromDayNumber } from "./dates.mjs";
+import { ALLOWED_VALUES, CATEGORY_FIELDS, fieldsFor, requestValueAllowed } from "./spec-fields.mjs?v=456258d3884e";
+import { dateFromDayNumber } from "./dates.mjs?v=456258d3884e";
 
 export const QUOTE_FIELDS = [
   "category",

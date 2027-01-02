@@ -250,3 +250,19 @@ test("selected day: the sample list never shows more than two items for a status
   assert.deepEqual(shown([item("a", "critical"), item("b", "critical"), item("c", "critical"), item("d", "critical"), item("e", "ok")]), ["ab", "", "e"]);
   assert.deepEqual(shown([item("a", "ok"), item("b", "ok"), item("c", "ok"), item("d", "ok"), item("e", "ok", true)]), ["", "", "ae"]);
 });
+
+test("plan reach is Critical only while empty days are still ahead of the selected day", () => {
+  for (const scenario of [BEFORE_RESTOCK, RESTOCKED]) {
+    for (let day = 0; day <= scenario.targetDay; day += 1) {
+      const { plan } = at(scenario, day);
+      // The empty days are the ones the sentence lists, counted one by one.
+      const empty = plan.out.flatMap(([first, last]) => Array.from({ length: last - first + 1 }, (_, i) => first + i));
+      const ahead = empty.filter((d) => d > day && d <= plan.reachDay).length;
+      assert.equal(plan.aheadDays, ahead, `day ${day}`);
+      assert.equal(plan.reachStatus, ahead > 0 ? "critical" : plan.reachDay >= scenario.targetDay ? "ok" : "low", `day ${day}`);
+    }
+  }
+  // Gloves: days 9 to 11 are still empty on day 8. By day 15 all are behind.
+  assert.deepEqual([at(RESTOCKED, 8).plan.reachStatus, at(RESTOCKED, 8).plan.aheadDays], ["critical", 3]);
+  assert.deepEqual([at(RESTOCKED, 15).plan.reachStatus, at(RESTOCKED, 15).plan.aheadDays], ["ok", 0]);
+});

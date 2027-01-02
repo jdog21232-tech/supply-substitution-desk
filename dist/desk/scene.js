@@ -1,3 +1,4 @@
+;(globalThis.deskBuilds ??= new Map()).set("scene.js", "456258d3884e");
 // The supply room drawing: three isometric floors, drawn as SVG from counts.
 // Floor 1 is the storeroom with the cases on hand and the in-house transfer.
 // Floor 2 is receiving, with one pallet for each item that passed.

@@ -9,12 +9,12 @@
 // sandboxed coded tool, REST/toolbox tool, remote fetched-and-run network) executes
 // identically regardless of which loop drives it. The engine selects via ctx.useLangGraph.
 
-import { ChatMessageType, filterSlyData, allowedDownstreamSly, allowedFromDownstreamSly, parseExternalAgent } from "./kernel.js";
-import { actionContext, pickSlyData, proposalRefs } from "./actions.js";
-import { parseAgentResponse, agentPresentationContext, normalizePresentation, consolidateIntakePresentations } from "./cruse.js";
-import { applyPendingSteering, runInterruptibleModelCall } from "./turn-control.js";
-import { assertModelForRouter, effectiveModel } from "./model.js";
-import { RemoteRegistry } from "./remote.js";
+import { ChatMessageType, filterSlyData, allowedDownstreamSly, allowedFromDownstreamSly, parseExternalAgent } from "./kernel.js?v=456258d3884e";
+import { actionContext, pickSlyData, proposalRefs } from "./actions.js?v=456258d3884e";
+import { parseAgentResponse, agentPresentationContext, normalizePresentation, consolidateIntakePresentations } from "./cruse.js?v=456258d3884e";
+import { applyPendingSteering, runInterruptibleModelCall } from "./turn-control.js?v=456258d3884e";
+import { assertModelForRouter, effectiveModel } from "./model.js?v=456258d3884e";
+import { RemoteRegistry } from "./remote.js?v=456258d3884e";
 
 let invocationSequence = 0;
 

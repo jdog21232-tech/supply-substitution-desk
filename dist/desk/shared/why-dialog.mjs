@@ -1,3 +1,4 @@
+;(globalThis.deskBuilds ??= new Map()).set("shared/why-dialog.mjs", "456258d3884e");
 // In-page dialog for a Low or Critical bar. Native dialog, focus returns on close.
 
 export function whyLines({ valueText, targetText, ruleText, barText, nextText }) {
@@ -16,7 +17,9 @@ export function bindWhyDialog(root, dialog, getNext = () => "", getExtra = () =>
     const button = event.target.closest("[data-why]");
     if (!button || !root.contains(button)) return;
     opener = button;
-    const nextText = getNext() || button.dataset.next || "";
+    // A button marked data-own explains its own figures, not today's.
+    const own = button.dataset.own === "1";
+    const nextText = own ? button.dataset.next || "" : getNext() || button.dataset.next || "";
     const statusLine = button.dataset.statusLine || "";
     const lines = statusLine
       ? [statusLine, nextText].filter(Boolean)
@@ -27,7 +30,8 @@ export function bindWhyDialog(root, dialog, getNext = () => "", getExtra = () =>
         barText: button.dataset.bar || "",
         nextText,
       });
-    if (title) title.textContent = dialog.dataset.title || "";
+    if (!dialog.dataset.baseTitle) dialog.dataset.baseTitle = title?.textContent || "";
+    if (title) title.textContent = button.dataset.title || dialog.dataset.title || dialog.dataset.baseTitle;
     if (body) {
       body.replaceChildren(...lines.map((line, index) => {
         const p = document.createElement("p");
@@ -42,7 +46,7 @@ export function bindWhyDialog(root, dialog, getNext = () => "", getExtra = () =>
         }
         return p;
       }));
-      const extra = getExtra();
+      const extra = own ? null : getExtra();
       if (extra) body.append(extra);
     }
     if (typeof dialog.showModal === "function") dialog.showModal();

@@ -1,8 +1,8 @@
 // In-house transfer coverage from sample internal sites.
 // This math is separate from the supplier plan.
 
-import { coverSupply } from "./coverage.mjs";
-import { casesToEaches } from "./units.mjs";
+import { coverSupply } from "./coverage.mjs?v=456258d3884e";
+import { casesToEaches } from "./units.mjs?v=456258d3884e";
 
 /**
  * Convert a transfer time in hours to an arrival day.

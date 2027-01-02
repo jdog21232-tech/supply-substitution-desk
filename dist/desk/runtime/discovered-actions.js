@@ -1,8 +1,8 @@
 // Static, publisher-approved HTTP descriptions. Never evaluate website/model code.
 // Changed by agentic-web. See README.md in this folder for what changed.
-import { cloneData, validateData } from "./actions.js";
-import { sha256Hex } from "./web-crypto.js";
-import { trustedHtml } from "./trusted-types.js";
+import { cloneData, validateData } from "./actions.js?v=456258d3884e";
+import { sha256Hex } from "./web-crypto.js?v=456258d3884e";
+import { trustedHtml } from "./trusted-types.js?v=456258d3884e";
 
 function url(value) {
   const u = new URL(value);

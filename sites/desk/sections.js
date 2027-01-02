@@ -44,7 +44,7 @@ export function startSections() {
 
 // Smallest scale the dashboard may shrink to. Under this the text is too small
 // to read, so a very short window scrolls instead.
-export const MIN_FIT = 0.8;
+export const MIN_FIT = 0.78;
 // Largest scale, so a tall window is filled without stretching the cards much.
 export const MAX_FIT = 1.1;
 
@@ -69,6 +69,7 @@ export function fitDashboard() {
   dash.style.removeProperty("--room");
   dash.style.zoom = "";
   dash.style.width = "";
+  dash.style.removeProperty("--z");
   if (!matchMedia("(min-width: 1241px)").matches) return;
   if (closed || !below) {
     const end = document.querySelector(".page-end");
@@ -93,7 +94,9 @@ export function fitDashboard() {
     if (next === scale || (height <= room && turn === 4)) break;
     scale = next;
     dash.style.zoom = String(scale);
+    dash.style.setProperty("--z", String(scale));
     dash.style.width = width / scale + "px";
     fitRoom(dash);
   }
+  dash.dispatchEvent(new CustomEvent("desk-fit"));
 }

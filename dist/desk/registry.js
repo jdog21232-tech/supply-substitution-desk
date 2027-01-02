@@ -1,9 +1,10 @@
+;(globalThis.deskBuilds ??= new Map()).set("registry.js", "456258d3884e");
 // Routes quote calls to the three suppliers.
 // Code replaces caller arguments with the approved spec and keeps the raw answer.
 
-import { buildQuoteArgs, buildRequestText, requestTextMatches } from "./shared/request.mjs";
-import { requireQuoteArgs } from "./shared/quote.mjs";
-import { askQuoteConsent, quoteCardModel } from "./consent.js";
+import { buildQuoteArgs, buildRequestText, requestTextMatches } from "./shared/request.mjs?v=456258d3884e";
+import { requireQuoteArgs } from "./shared/quote.mjs?v=456258d3884e";
+import { askQuoteConsent, quoteCardModel } from "./consent.js?v=456258d3884e";
 
 export const SUPPLIER_IDS = ["a", "b", "c"];
 

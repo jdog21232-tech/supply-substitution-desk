@@ -1,3 +1,4 @@
+;(globalThis.deskBuilds ??= new Map()).set("shared/red-words.mjs", "456258d3884e");
 // Shows the words "latex" and "critical" in the status red wherever they
 // appear. Uses the CSS Custom Highlight API, so no text or markup changes.
 // A browser without it shows the words in the normal text color.

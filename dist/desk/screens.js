@@ -1,25 +1,26 @@
+;(globalThis.deskBuilds ??= new Map()).set("screens.js", "456258d3884e");
 // Desk screens 1 to 5. Decisions come from shared gate, units, coverage and plan.
 
-import { COPY, countEntry } from "./shared/copy.mjs";
-import { gateItem } from "./shared/gate.mjs";
-import { coverSupply, coverageSpans } from "./shared/coverage.mjs";
-import { casesToEaches, formatCostPerEach, formatDollarsFromCents } from "./shared/units.mjs";
-import { quoteBySpec } from "./shared/quote.mjs";
-import { buildRequestText } from "./shared/request.mjs";
-import { quoteCardModel, showConsentCard } from "./consent.js";
-import { askSupplier } from "./registry.js";
-import { ActionBridgeClient } from "./runtime/action-transport.js";
-import { SiteActions, buildPlanSummary } from "./site-actions.js";
-import { QuoteStore } from "./quotes.js";
-import { CONTRACTS, changeRows, contractFirst, isOnContract, replacesItem } from "./shared/contracts.mjs";
-import { reveal } from "./sections.js";
-import { barRule, barStatus, meterMarkup, statusWord, whyButton } from "./shared/bars.mjs";
-import { bindWhyDialog } from "./shared/why-dialog.mjs";
-import { inHouseCover, transferArrivalDays } from "./shared/inhouse.mjs";
-import { productDetail, supplierRows } from "./shared/supply-detail.mjs";
-import { planCostDelta } from "./shared/plan-cost.mjs";
-import { Dashboard } from "./dashboard.js";
-import { itemOnDay } from "./shared/dashboard.mjs";
+import { COPY, countEntry } from "./shared/copy.mjs?v=456258d3884e";
+import { gateItem } from "./shared/gate.mjs?v=456258d3884e";
+import { coverSupply, coverageSpans } from "./shared/coverage.mjs?v=456258d3884e";
+import { casesToEaches, formatCostPerEach, formatDollarsFromCents } from "./shared/units.mjs?v=456258d3884e";
+import { quoteBySpec } from "./shared/quote.mjs?v=456258d3884e";
+import { buildRequestText } from "./shared/request.mjs?v=456258d3884e";
+import { quoteCardModel, showConsentCard } from "./consent.js?v=456258d3884e";
+import { askSupplier } from "./registry.js?v=456258d3884e";
+import { ActionBridgeClient } from "./runtime/action-transport.js?v=456258d3884e";
+import { SiteActions, buildPlanSummary } from "./site-actions.js?v=456258d3884e";
+import { QuoteStore } from "./quotes.js?v=456258d3884e";
+import { CONTRACTS, changeRows, contractFirst, isOnContract, replacesItem } from "./shared/contracts.mjs?v=456258d3884e";
+import { reveal } from "./sections.js?v=456258d3884e";
+import { barRule, barStatus, meterMarkup, statusWord, whyButton } from "./shared/bars.mjs?v=456258d3884e";
+import { bindWhyDialog } from "./shared/why-dialog.mjs?v=456258d3884e";
+import { inHouseCover, transferArrivalDays } from "./shared/inhouse.mjs?v=456258d3884e";
+import { productDetail, supplierRows } from "./shared/supply-detail.mjs?v=456258d3884e";
+import { planCostDelta } from "./shared/plan-cost.mjs?v=456258d3884e";
+import { Dashboard } from "./dashboard.js?v=456258d3884e";
+import { itemOnDay } from "./shared/dashboard.mjs?v=456258d3884e";
 
 function escapeHtml(text) {
   return String(text)
@@ -672,7 +673,7 @@ export class DeskScreens {
   }
 
   static async savedQuote(supplierId, args) {
-    const response = await fetch(new URL("./saved/" + supplierId + ".json", import.meta.url));
+    const response = await fetch(new URL("./saved/" + supplierId + ".json?v=456258d3884e", import.meta.url));
     if (!response.ok) {
       throw new Error("saved");
     }

@@ -1,9 +1,10 @@
+;(globalThis.deskBuilds ??= new Map()).set("site-actions.js", "456258d3884e");
 // Page actions for the buyer desk. Later tasks fill in the real desk reads.
 
-import { COPY, countEntry } from "./shared/copy.mjs";
-import { gateItem } from "./shared/gate.mjs";
-import { buildRequestText } from "./shared/request.mjs";
-import { formatDollarsFromCents } from "./shared/units.mjs";
+import { COPY, countEntry } from "./shared/copy.mjs?v=456258d3884e";
+import { gateItem } from "./shared/gate.mjs?v=456258d3884e";
+import { buildRequestText } from "./shared/request.mjs?v=456258d3884e";
+import { formatDollarsFromCents } from "./shared/units.mjs?v=456258d3884e";
 
 const SIZE_M = {
   category: "exam_glove",

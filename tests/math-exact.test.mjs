@@ -28,8 +28,9 @@ import { planCostDelta } from "../shared/plan-cost.mjs";
 import { quoteBySpec } from "../shared/quote.mjs";
 import { casesToEaches, formatCostPerEach, formatDollarsFromCents } from "../shared/units.mjs";
 import { barStatus } from "../shared/bars.mjs";
-import { QuoteStore } from "../dist/desk/quotes.js";
-import { buildPlanSummary } from "../dist/desk/site-actions.js";
+import { distImport } from "./support/dist.mjs";
+const { QuoteStore } = await distImport("desk/quotes.js");
+const { buildPlanSummary } = await distImport("desk/site-actions.js");
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -98,8 +99,8 @@ function decodeHtml(text) {
 
 // Draw the plan screen the way the page does and read the numbers back out.
 async function renderPlanScreen(data, session) {
-  const { DeskScreens } = await import("../dist/desk/screens.js");
-  const { SiteActions } = await import("../dist/desk/site-actions.js");
+  const { DeskScreens } = await distImport("desk/screens.js");
+  const { SiteActions } = await distImport("desk/site-actions.js");
   const planRoot = { innerHTML: "" };
   globalThis.document = {
     querySelector(selector) {

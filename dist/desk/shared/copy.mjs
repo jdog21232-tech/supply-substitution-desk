@@ -1,3 +1,4 @@
+;(globalThis.deskBuilds ??= new Map()).set("shared/copy.mjs", "456258d3884e");
 // Site copy for the Hospital Supply Substitution Desk and the three sample supplier sites.
 // T05: labels, reasons, card text, status lines, buttons, empty and error states.
 // Pure ES module with no imports. Every entry is { screen, text }.
@@ -145,6 +146,25 @@ export const COPY = deepFreeze({
     legendNone: e("desk.dash", "No order"),
     legendTransfer: e("desk.dash", "Transfer Day {day}"),
     legendTransferToday: e("desk.dash", "Transfer today"),
+    legendHere: e("desk.dash", "Selected day"),
+    reasonMet: e("desk.dash", "target met"),
+    reasonAhead: e("desk.dash", "{n} empty days ahead"),
+    reasonAheadOne: e("desk.dash", "1 empty day ahead"),
+    reasonShort: e("desk.dash", "{n} days short"),
+    reasonShortOne: e("desk.dash", "1 day short"),
+    groupToday: e("desk.dash", "today"),
+    assumeShow: e("desk.dash", "Assumptions and made-up restock"),
+    versionLabel: e("desk.dash", "Version {v}"),
+    stale: e("desk.dash", "This page is out of date. Reload it."),
+    staleReload: e("desk.dash", "Reload"),
+    whyDayTitle: e("desk.dash", "Why this status"),
+    whyButton: e("desk.dash", "Why?"),
+    whyDayAria: e("desk.dash", "Why {status} on the day shown"),
+    whyNowToday: e("desk.dash", "Today: {n} {unit} on hand, {left} days of use. The target is Day {day}."),
+    whyNowAfter: e("desk.dash", "After day {after}: {n} {unit} on hand, {left} days of use. {goal} days remain to Day {day}."),
+    whyNowPast: e("desk.dash", "After day {after}: {n} {unit} on hand, {left} days of use. At Day {day}, 1 day counts as still to go."),
+    whyRule: e("desk.dash", "{percent}% covered, so {status}. Critical is 3 days of use or fewer, or under 40%. Low is under 70%."),
+    whyOrder: e("desk.dash", "With an order on Day {after}, stock and order last through Day {reach}."),
     restockName: e("desk.dash", "Restock"),
     orderRow: e("desk.dash", "{day}, order"),
     trendAdded: e("desk.dash", "+{n} days"),

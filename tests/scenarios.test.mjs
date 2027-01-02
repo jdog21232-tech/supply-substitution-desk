@@ -4,8 +4,9 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { quoteBySpec } from "../shared/quote.mjs";
-import { QuoteStore } from "../dist/desk/quotes.js";
+const { QuoteStore } = await distImport("desk/quotes.js");
 import { barStatus } from "../shared/bars.mjs";
+import { distImport } from "./support/dist.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_PLAN =
@@ -85,7 +86,7 @@ test("default glove scenario plan stays the same", async () => {
       now: new Date("2026-12-31T12:00:00Z"),
     }), request.spec);
   }
-  const { SiteActions } = await import("../dist/desk/site-actions.js");
+  const { SiteActions } = await distImport("desk/site-actions.js");
   SiteActions.store = store;
   SiteActions.request = request;
   SiteActions.scenario = scenario;
@@ -94,7 +95,7 @@ test("default glove scenario plan stays the same", async () => {
 });
 
 test("each sample scenario produces a plan or the no-plan line", async () => {
-  const { SiteActions } = await import("../dist/desk/site-actions.js");
+  const { SiteActions } = await distImport("desk/site-actions.js");
   const { scenarios, catalogs } = await load();
   const expected = {
     gloves: "plan",

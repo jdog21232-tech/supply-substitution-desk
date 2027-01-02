@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { coverSupply } from "../shared/coverage.mjs";
 import { casesToEaches } from "../shared/units.mjs";
 import { inHouseCover, transferArrivalDays } from "../shared/inhouse.mjs";
+import { distImport } from "./support/dist.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_PLAN =
@@ -83,8 +84,8 @@ test("one non-default scenario is covered by an in-house transfer", async () => 
 
 test("default glove plan summary stays byte-identical", async () => {
   const { quoteBySpec } = await import("../shared/quote.mjs");
-  const { QuoteStore } = await import("../dist/desk/quotes.js");
-  const { SiteActions } = await import("../dist/desk/site-actions.js");
+  const { QuoteStore } = await distImport("desk/quotes.js");
+  const { SiteActions } = await distImport("desk/site-actions.js");
   const scenarios = JSON.parse(await readFile(path.join(ROOT, "data", "scenarios.json"), "utf8"));
   const preset = scenarios.presets.M;
   const request = {
