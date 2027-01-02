@@ -1,12 +1,12 @@
-;(globalThis.deskBuilds ??= new Map()).set("item-view.js", "3f3c0239c735");
+;(globalThis.deskBuilds ??= new Map()).set("item-view.js", "b68ae5242c58");
 // The Item and suppliers section: three tiles, the supply and coverage roadmap,
 // one row for each order, and the supplier allocation. Every figure comes from
 // the day picture.
 
-import { COPY } from "./shared/copy.mjs?v=3f3c0239c735";
-import { coveredRuns, supplyRows, timelineHtml } from "./timeline.js?v=3f3c0239c735";
-import { contractChip, copyText, count, counted, daysLeftValue, escapeHtml, fill, moneyFromCents, supplierName } from "./view-util.js?v=3f3c0239c735";
-import { noHelpLine } from "./plan-view.js?v=3f3c0239c735";
+import { COPY } from "./shared/copy.mjs?v=b68ae5242c58";
+import { coveredRuns, supplyRows, timelineHtml } from "./timeline.js?v=b68ae5242c58";
+import { caseWords, contractChip, copyText, count, counted, daysLeftValue, escapeHtml, fill, moneyFromCents, siteName, supplierName } from "./view-util.js?v=b68ae5242c58";
+import { noHelpLine } from "./plan-view.js?v=b68ae5242c58";
 
 const words = () => COPY["desk.layout"];
 
@@ -32,12 +32,22 @@ function roadmap(pic, scenario) {
   const rows = supplyRows(pic, scenario).filter((row) => row.tone !== "empty");
   const spoken = escapeHtml([
     ...pic.lines.map((line) => counted(words().spokenLine, words().spokenLineOne, line.cases, { supplier: supplierName(line.supplierId), day: line.arrivalDay })),
+    ...(pic.move ? [counted(words().spokenLine, words().spokenLineOne, pic.move.cases, { supplier: siteName(pic.move), day: pic.move.arrivalDay })] : []),
     counted(words().dayCount, words().dayCountOne, coveredDays(pic)) + " " + fill(copyText(words().ofTarget), { target: pic.targetDay }),
   ].join(". "));
   return timelineHtml({ lastDay, target: pic.targetDay, selected: pic.day, rows: [...rows, coverage], spoken });
 }
 
 function orders(pic, scenario, unit) {
+  const { move } = pic;
+  if (move) {
+    return `<ol class="order-list"><li class="order" data-move="${escapeHtml(move.siteId)}">
+    <div><p><b>${copyText(words().transferRow)}</b> ${escapeHtml(siteName(move))}</p>
+      <p>${caseWords(move.cases)}, <span>${copyText(words().noPurchase).toLowerCase()}</span></p>
+      <p class="quiet">${fill(copyText(move.orderDay ? words().orderOn : words().orderToday), { day: move.orderDay })}, ${fill(copyText(words().arrivesDayLow), { day: move.arrivalDay })}</p></div>
+    <button type="button" class="ghost" data-jump="#screen-internal">${copyText(words().seeSite)}</button>
+  </li></ol>`;
+  }
   if (!pic.lines.length) {
     const text = pic.noAnswers ? copyText(words().noAnswer)
       : pic.noHelp ? noHelpLine(pic, scenario, unit) : copyText(words().noOrderNeeded);
@@ -70,8 +80,8 @@ export function itemHtml(view) {
       </div>
       <div class="kpi">
         <p class="kpi-label">${copyText(COPY["desk.dash"].planCost)}</p>
-        <p class="kpi-value price-cell">${pic.lines.length ? moneyFromCents(view.cost.totalCents) : copyText(pic.noHelp || pic.noAnswers ? words().noPlanShort : words().noOrder)}</p>
-        <p class="kpi-note">${counted(COPY["desk.v5"].caseCount, COPY["desk.v5"].caseCountOne, pic.cases)}</p>
+        <p class="kpi-value price-cell">${pic.lines.length || pic.move ? moneyFromCents(view.cost.totalCents) : copyText(pic.noHelp || pic.noAnswers ? words().noPlanShort : words().noOrder)}</p>
+        <p class="kpi-note">${caseWords(pic.cases)}${pic.move ? ", " + copyText(words().noPurchase).toLowerCase() : ""}</p>
       </div>
       <div class="kpi">
         <p class="kpi-label">${copyText(words().coverageRow)}</p>

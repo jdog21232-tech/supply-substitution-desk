@@ -2,19 +2,17 @@
 // network access.
 //
 // Day N means: nothing was ordered up to Day N, and the order is placed on
-// Day N. Stock is what is left then (daily use and the made-up restock
-// counted), the target day stays the same, and arrivals count from Day N.
-// The plan does not count on a restock still to come (safety margin). The
-// day-by-day figures show it arriving.
+// Day N. Stock is what is left then after daily use, the target day stays the
+// same, and arrivals count from Day N. Nothing arrives that was not ordered.
 
-import { withContracts } from "./contracts.mjs?v=3f3c0239c735";
-import { coverSupply, coverageSpans } from "./coverage.mjs?v=3f3c0239c735";
-import { gateItem } from "./gate.mjs?v=3f3c0239c735";
-import { dayView, itemOnDay, restockDeliveries, trendDays, trendTop } from "./dashboard.mjs?v=3f3c0239c735";
-import { inHouseCover, transferArrivalDays } from "./inhouse.mjs?v=3f3c0239c735";
-import { planCostDelta } from "./plan-cost.mjs?v=3f3c0239c735";
-import { buildDayPlan, buildSupplyPlan, emptyDaysWith } from "./plan.mjs?v=3f3c0239c735";
-import { casesToEaches, requireWholeCount } from "./units.mjs?v=3f3c0239c735";
+import { withContracts } from "./contracts.mjs?v=b68ae5242c58";
+import { coverSupply, coverageSpans } from "./coverage.mjs?v=b68ae5242c58";
+import { gateItem } from "./gate.mjs?v=b68ae5242c58";
+import { dayView, itemOnDay, trendDays, trendTop } from "./dashboard.mjs?v=b68ae5242c58";
+import { transferArrivalDays } from "./inhouse.mjs?v=b68ae5242c58";
+import { planCostDelta } from "./plan-cost.mjs?v=b68ae5242c58";
+import { buildDayPlan, buildSupplyPlan } from "./plan.mjs?v=b68ae5242c58";
+import { casesToEaches, requireWholeCount } from "./units.mjs?v=b68ae5242c58";
 
 // The stock and the days still to go on a day, as the planner reads them.
 function scenarioOnDay(scenario, day) {
@@ -23,13 +21,68 @@ function scenarioOnDay(scenario, day) {
   return { ...scenario, onHandEaches: eaches, restockDay: toGo, safetyMarginDays: 0, targetDay: toGo };
 }
 
-// The plan and the best in-house transfer for an order placed on one day.
-function ordersOnDay({ scenario, request, items, sites, day, restockLabel, transferLabel }) {
+// What one set of deliveries, ordered on the day, leaves from that day to the
+// target: whole days with no stock, the first of them, and whether stock then
+// lasts to the target. Days are counted from the order day.
+function measure(then, deliveries) {
+  const stock = { onHandEaches: then.onHandEaches, dailyUseEaches: then.dailyUseEaches, deliveries };
+  const gaps = coverageSpans({ ...stock, targetDay: then.targetDay }).filter((span) => span.kind === "gap");
+  const reach = Math.floor(coverSupply(stock).reach);
+  return {
+    empty: gaps.reduce((sum, span) => sum + span.end - span.start + 1, 0),
+    firstEmpty: gaps.length ? gaps[0].start : null,
+    reach,
+    reached: reach >= then.targetDay,
+  };
+}
+
+// The order of preference: fewest days without stock, then the target
+// reached, then the lower cost.
+function compareOrders(left, right) {
+  return left.empty - right.empty || Number(right.reached) - Number(left.reached) || left.cents - right.cents;
+}
+
+// The one site whose transfer does best on that same order of preference.
+// AGENT CHOICE: between equal sites, the further reach, then the sooner one.
+function bestTransfer({ sites, then, request, day, transferLabel }) {
+  const rows = sites.map((site) => {
+    const arrivalDays = transferArrivalDays(site.transferHours);
+    const eaches = casesToEaches(site.cases, request.eachesPerBox, request.boxesPerCase);
+    return {
+      kind: "inhouse",
+      label: transferLabel,
+      siteId: site.id,
+      nameKey: site.nameKey,
+      cases: site.cases,
+      transferHours: site.transferHours,
+      arrivalDays,
+      orderDay: day,
+      arrivalDay: day + arrivalDays,
+      eaches,
+      cents: 0,
+      ...measure(then, [{ arrivalDays, eaches }]),
+    };
+  });
+  rows.sort((a, b) => compareOrders(a, b) || b.reach - a.reach || a.arrivalDays - b.arrivalDays);
+  const best = rows[0];
+  if (!best) return null;
+  return {
+    ...best,
+    reachDay: day + best.reach,
+    firstEmptyDay: best.firstEmpty == null ? null : day + best.firstEmpty,
+    coversTarget: best.empty === 0 && best.reached,
+  };
+}
+
+// The supplier plan and the best in-house transfer for an order placed on one
+// day, and which of the two the desk picks. pick is "supplier", "transfer",
+// "none" (neither saves a day) or "not-needed" (stock already lasts).
+function ordersOnDay({ scenario, request, items, sites, day, transferLabel }) {
   const then = scenarioOnDay(scenario, day);
   // Today is the plan the rest of the desk already gives. The rule for days
   // without stock that can no longer be avoided starts once a day has passed.
   const plan = (day === 0 ? buildSupplyPlan : buildDayPlan)({ request, scenario: then, items });
-  const deliveries = plan.lines.map((line) => {
+  const supplier = plan.lines.map((line) => {
     const item = items.find((row) => row.itemId === line.itemId && row.supplierId === line.supplierId);
     return {
       kind: "supplier",
@@ -42,55 +95,28 @@ function ordersOnDay({ scenario, request, items, sites, day, restockLabel, trans
       onContract: item.onContract,
     };
   });
-  const cover = sites.length ? inHouseCover({
-    sites,
-    scenario: { ...then, eachesPerBox: request.eachesPerBox, boxesPerCase: request.boxesPerCase },
-  }) : null;
-  const site = cover ? sites.find((row) => row.id === cover.siteId) : null;
-  const transfer = site ? {
-    ...cover,
-    kind: "inhouse",
-    label: transferLabel,
-    transferHours: site.transferHours,
-    arrivalDays: transferArrivalDays(site.transferHours),
-    arrivalDay: day + transferArrivalDays(site.transferHours),
-    reachDay: day + cover.reachDay,
-    eaches: casesToEaches(site.cases, request.eachesPerBox, request.boxesPerCase),
-  } : null;
-  return { then, plan, deliveries, transfer };
+  const nothing = measure(then, []);
+  const supplierResult = { ...measure(then, supplier), cents: plan.totalCents };
+  const transfer = bestTransfer({ sites, then, request, day, transferLabel });
+  const needed = Math.floor(then.onHandEaches / then.dailyUseEaches) < then.targetDay;
+  const helps = (order) => order.empty < nothing.empty;
+  const saves = { supplier: supplier.length > 0 && helps(supplierResult), transfer: Boolean(transfer) && helps(transfer) };
+  const choices = [
+    ...(saves.supplier ? [{ pick: "supplier", result: supplierResult }] : []),
+    ...(saves.transfer ? [{ pick: "transfer", result: transfer }] : []),
+  ].sort((a, b) => compareOrders(a.result, b.result));
+  const pick = !needed ? "not-needed" : choices.length ? choices[0].pick : "none";
+  const deliveries = pick === "supplier" ? supplier : pick === "transfer" ? [transfer] : [];
+  return { then, plan, needed, pick, saves, deliveries, supplier, supplierResult, transfer };
 }
 
-// A transfer is drawn only when it arrives before stock runs out.
-const inTime = (transfer) => (transfer && transfer.gap === 0 ? [transfer] : []);
-
-// Whole days as runs on the day-by-day line: on hand, each delivery, gaps.
-function timeline({ scenario, deliveries, day }) {
-  // Today's line is the plan alone. On a later day a restock that the stock
-  // figures count is drawn too, so the line and the figures agree.
-  const restock = day > 0 ? restockDeliveries(scenario).map((row) => ({ ...row, kind: "restock" })) : [];
+// The picked order's line from today to the end of the chart: stock on hand,
+// each order where its stock is used, and the gaps.
+function planSpans({ scenario, orders, lastDay }) {
   return coverageSpans({
     onHandEaches: scenario.onHandEaches,
     dailyUseEaches: scenario.dailyUseEaches,
-    deliveries: [...deliveries.map((row) => ({ ...row, arrivalDays: row.arrivalDays + day })), ...restock],
-    targetDay: scenario.targetDay,
-  }).map((span) => ({
-    kind: span.kind === "delivery" ? span.delivery.kind : span.kind,
-    label: span.delivery ? span.delivery.label : "",
-    start: span.start,
-    end: span.end,
-  }));
-}
-
-// The plan's own line from today to the end of the chart: stock on hand, each
-// order where its stock is used, the made-up restock, and the gaps.
-function planSpans({ scenario, lines, lastDay }) {
-  return coverageSpans({
-    onHandEaches: scenario.onHandEaches,
-    dailyUseEaches: scenario.dailyUseEaches,
-    deliveries: [
-      ...lines.map((line) => ({ kind: "supplier", label: line.itemId, arrivalDays: line.arrivalDay, eaches: line.eaches })),
-      ...restockDeliveries(scenario).map((row) => ({ ...row, kind: "restock", label: "" })),
-    ],
+    deliveries: orders,
     targetDay: lastDay,
   }).map((span) => ({
     kind: span.delivery ? span.delivery.kind : span.kind,
@@ -132,8 +158,8 @@ function canSend(request, items) {
 /**
  * Everything the desk shows for the selected day. It changes nothing it is given.
  *
- * :param scenario: Today's { onHandEaches, dailyUseEaches, restockDay,
- *   restockEaches, safetyMarginDays, targetDay, usualPriceCentsPerCase }.
+ * :param scenario: Today's { onHandEaches, dailyUseEaches, targetDay,
+ *   usualPriceCentsPerCase }.
  * :param request: Gate request.
  * :param items: The catalog items the plan is built from, with supplierId.
  * :param sites: Internal sites with stock of this item.
@@ -144,40 +170,45 @@ function canSend(request, items) {
  * :return: {
  *   day, targetDay, daysToGo, source,
  *   stock, daysLeft, goalDays, status,
+ *   pick: "supplier", "transfer", "none" or "not-needed",
  *   lines: [{ supplierId, itemId, cases, orderDay, arrivalDays, arrivalDay,
- *     eaches, priceCentsPerCase, totalCents, onContract }],
- *   cases, totalCents, cost (planCostDelta), message, needed, noHelp,
- *   emptyBehind, emptyAhead, emptyDays, emptyRuns, planEmptyAhead,
+ *     eaches, priceCentsPerCase, totalCents, onContract }], empty unless the
+ *     pick is "supplier",
+ *   saves: { supplier, transfer }: whether each saves at least a day,
+ *   move: the in-house transfer when it is the pick, else null,
+ *   transfer: the best in-house transfer whether picked or not, or null,
+ *   supplierOrder: { count, empty, firstEmptyDay, reached, totalCents },
+ *   cases, totalCents, cost (planCostDelta; direction "transfer" for a move),
+ *   message, needed, noHelp,
+ *   emptyBehind, emptyAhead, emptyDays, emptyRuns,
  *   reachDay, targetMet, shortDays,
+ *   noAction: { reachDay, outFrom, totalCents }. outFrom is the first day with
+ *     no stock when that is before the target ends, else null.
  *   suppliers: [{ supplierId, supplierName, itemId, state, contact, reason,
  *     late, daysAdded, arrivalDays, arrivalDay, casesAvailable,
  *     priceCentsPerCase }], noAnswers, canSend: { items, eaches, arrivalDays },
- *   planSpans: the plan from today to view.lastDay, restock counted,
- *   transfer (or null),
- *   spans: [{ kind, label, start, end }] with the plan (or the transfer when
- *   the plan has no lines), inHouseSpans: the same without supplier lines,
+ *   planSpans: the picked order from today to view.lastDay,
  *   vsToday: { emptyDays, totalCents, cases, reachDay },
- *   view (dayView for this day), planScenario, top: { plan, none, transfer },
- * }. state is "in-time", "late", "blocked" or "not-asked". reachDay counts
- * the stock and the order only. emptyDays = behind + ahead, restock counted;
- * planEmptyAhead leaves the restock out, as the planner does.
+ *   view (dayView for this day: view.plan is the picked order, view.none is no
+ *   action), planScenario, top: { plan, none },
+ * }. state is "in-time", "late", "blocked" or "not-asked". emptyDays =
+ * behind + ahead. Nothing arrives that was not ordered: there is no restock.
  */
-export function deskDay({ scenario, request, items = [], sites = [], listed = [], source = "saved", contacts = {}, day = 0, restockLabel = "Restock", transferLabel = "" }) {
+export function deskDay({ scenario, request, items = [], sites = [], listed = [], source = "saved", contacts = {}, day = 0, transferLabel = "" }) {
   requireWholeCount(day);
   const marked = withContracts(items);
-  const input = { scenario, request, items: marked, sites, restockLabel, transferLabel };
+  const input = { scenario, request, items: marked, sites, transferLabel };
   const every = Array.from({ length: scenario.targetDay + 1 }, (_, at) => ordersOnDay({ ...input, day: at }));
   // One axis and one scale for every day, so the chart does not jump.
-  const lastDay = trendDays(scenario.targetDay, ...every.map((row) => [...row.deliveries, ...(row.transfer ? [row.transfer] : [])]));
+  const lastDay = trendDays(scenario.targetDay);
   const top = {
     plan: trendTop({ scenario, lastDay, orders: (at) => every[at].deliveries }),
     none: trendTop({ scenario, lastDay }),
-    transfer: trendTop({ scenario, lastDay, orders: (at) => (every[at].transfer ? [every[at].transfer] : []) }),
   };
   const read = (at) => {
-    const { then, plan, deliveries, transfer } = every[at];
-    const view = dayView({ scenario, plan: deliveries, transfer: transfer ? [transfer] : [], day: at, restockLabel, lastDay });
-    const lines = deliveries.map((row) => ({
+    const { then, plan, needed, pick, saves, deliveries, supplier, supplierResult, transfer } = every[at];
+    const view = dayView({ scenario, plan: deliveries, day: at, lastDay });
+    const lines = (pick === "supplier" ? supplier : []).map((row) => ({
       supplierId: row.supplierId,
       itemId: row.label,
       cases: row.cases,
@@ -189,28 +220,43 @@ export function deskDay({ scenario, request, items = [], sites = [], listed = []
       totalCents: row.cases * row.priceCentsPerCase,
       onContract: row.onContract,
     }));
-    const needed = Math.floor(then.onHandEaches / then.dailyUseEaches) < then.targetDay;
+    const move = pick === "transfer" ? transfer : null;
+    const cases = move ? move.cases : lines.reduce((sum, line) => sum + line.cases, 0);
+    // The sample data has no transfer price, so a move has no purchase cost.
+    const cost = move ? { cases, totalCents: 0, usualCents: 0, deltaCents: 0, direction: "transfer" }
+      : planCostDelta(pick === "supplier" ? plan : { lines: [] }, scenario.usualPriceCentsPerCase);
     const emptyBehind = view.none.out.reduce((sum, [first, last]) => sum + Math.max(0, Math.min(last, at) - first + 1), 0);
+    const { reachDay } = view.none;
     return {
       view,
       planScenario: then,
+      pick,
+      saves,
       deliveries,
       lines,
+      move,
       transfer,
-      cost: planCostDelta(plan, scenario.usualPriceCentsPerCase),
-      totalCents: plan.totalCents,
-      message: plan.message,
-      cases: lines.reduce((sum, line) => sum + line.cases, 0),
+      supplierOrder: {
+        count: supplier.length,
+        empty: supplierResult.empty,
+        firstEmptyDay: supplierResult.firstEmpty == null ? null : at + supplierResult.firstEmpty,
+        reached: supplierResult.reached,
+        totalCents: plan.totalCents,
+      },
+      cost,
+      totalCents: cost.totalCents,
+      message: pick === "supplier" ? plan.message : null,
+      cases,
       needed,
-      noHelp: needed && lines.length === 0,
+      noHelp: pick === "none",
       emptyBehind,
       emptyAhead: view.plan.outDays - emptyBehind,
       emptyDays: view.plan.outDays,
       emptyRuns: view.plan.out,
-      planEmptyAhead: emptyDaysWith(then, plan.lines, marked, then.targetDay),
       reachDay: view.plan.reachDay,
       shortDays: view.plan.shortDays,
       targetMet: view.plan.aheadDays === 0 && view.plan.shortDays === 0,
+      noAction: { reachDay, outFrom: reachDay >= scenario.targetDay ? null : reachDay + 1, totalCents: 0 },
     };
   };
   const today = read(0);
@@ -255,9 +301,11 @@ export function deskDay({ scenario, request, items = [], sites = [], listed = []
     // Suppliers were asked and none gave an answer to plan from.
     noAnswers: source === "answers" && items.length === 0,
     canSend: canSend(request, marked),
-    planSpans: planSpans({ scenario, lines: here.lines, lastDay: view.lastDay }),
-    spans: timeline({ scenario, day, deliveries: here.deliveries.length ? here.deliveries : inTime(here.transfer) }),
-    inHouseSpans: timeline({ scenario, day, deliveries: inTime(here.transfer) }),
+    planSpans: planSpans({
+      scenario,
+      orders: here.deliveries.map((row) => ({ ...row, arrivalDays: row.arrivalDays + day })),
+      lastDay: view.lastDay,
+    }),
     vsToday: {
       emptyDays: here.emptyDays - today.emptyDays,
       totalCents: here.totalCents - today.totalCents,

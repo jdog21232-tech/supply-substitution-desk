@@ -1,7 +1,7 @@
 // Product and supplier rows for the Critical and Low dialog.
 // Uses the sample catalogs only.
 
-import { gateItem } from "./gate.mjs?v=3f3c0239c735";
+import { gateItem } from "./gate.mjs?v=b68ae5242c58";
 
 function catalogItems(catalogs) {
   const items = [];

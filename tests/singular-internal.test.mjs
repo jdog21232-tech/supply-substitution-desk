@@ -7,17 +7,6 @@ import { COPY, countEntry } from "../shared/copy.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-test("in-house full and gap copy matches the approved strings", () => {
-  assert.equal(
-    COPY["desk.plan"].inHouseFull.text,
-    "The in-house transfer covers through the target day. No supplier order is needed.",
-  );
-  assert.equal(
-    COPY["desk.plan"].inHouseGap.text,
-    "A transfer from {site} arrives after stock runs out. The supplier plan is still needed.",
-  );
-});
-
 test("singular transfer hour and mile copy is selected when the count is 1", async () => {
   const internal = COPY["desk.internal"];
   assert.equal(internal.transferHourOne.text, "Transfer in 1 hour");

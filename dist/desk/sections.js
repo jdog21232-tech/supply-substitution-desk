@@ -1,4 +1,4 @@
-;(globalThis.deskBuilds ??= new Map()).set("sections.js", "3f3c0239c735");
+;(globalThis.deskBuilds ??= new Map()).set("sections.js", "b68ae5242c58");
 // The groups under the dashboard, and the dashboard fit. A group is a native
 // <details>, so opening and closing needs no script. This file only opens the
 // right group when something links into it, and keeps an opened group in view.
@@ -58,7 +58,9 @@ function fitRoom(dash) {
   const tall = (name) => dash.querySelector(name).offsetHeight;
   dash.style.removeProperty("--room");
   const cards = Math.max(tall(".dash-left"), tall(".dash-right"));
-  for (let share = 86; share >= 54 && tall(".dash-room") > cards; share -= 2) dash.style.setProperty("--room", share + "%");
+  // AGENT CHOICE: the drawing may shrink further now that the day control sits
+  // above it, so the window still fits with no scroll.
+  for (let share = 86; share >= 40 && tall(".dash-room") > cards; share -= 2) dash.style.setProperty("--room", share + "%");
 }
 
 /** Size the three-column dashboard so it, the closed tiles and the page end all fit in the window. */

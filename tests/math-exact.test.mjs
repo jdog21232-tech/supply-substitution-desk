@@ -109,7 +109,9 @@ async function renderPlanScreen(data, session) {
   };
   DeskScreens.session = { ...session, spec: session.request.spec, savedAnswers: false };
   DeskScreens.scenarioId = session.scenarioId;
-  DeskScreens.internal = data.internal;
+  // noSites checks the supplier arithmetic alone. With the sample sites the
+  // desk may pick a transfer instead.
+  DeskScreens.internal = session.noSites ? { scenarios: {} } : data.internal;
   DeskScreens.examples = data.scenarios.examples;
   SiteActions.store = session.store;
   SiteActions.request = session.request;
@@ -326,7 +328,7 @@ test("math: gloves, on hand 1,000: the gap is days 2 and 3 exactly and no day is
   // Short by 15 - 1 = 14 days.
   assert.equal(plan.message, "Short of the target by 14 days");
   assert.equal(barStatus(1, 15, { daysLeft: true }), "critical");
-  const screen = await renderPlanScreen(data, session);
+  const screen = await renderPlanScreen(data, { ...session, noSites: true });
   assert.equal(screen.headline, NO_PLAN);
   // No in-house site helps either: the soonest transfer arrives on day 1
   // and is usable from day 2, after the stock is gone.
@@ -416,7 +418,7 @@ test("math: a plan of 1 case says \"1 case\", not \"1 cases\"", async () => {
     deltaCents: 1000,
     direction: "more",
   });
-  const screen = await renderPlanScreen(data, session);
+  const screen = await renderPlanScreen(data, { ...session, noSites: true });
   assert.equal(screen.headline, "Hold A-301 x 1 case at Supplier A. This covers through day 15. Total cost $120.00.");
   assert.equal(screen.costLine, "Costs $10.00 more than the usual price");
   assert.deepEqual(screen.planRows, ["a 1"]);
@@ -490,7 +492,7 @@ test("math: surgical masks: exact plan and a total equal to the usual price", as
     deltaCents: 0,
     direction: "same",
   });
-  const screen = await renderPlanScreen(data, session);
+  const screen = await renderPlanScreen(data, { ...session, noSites: true });
   assert.equal(screen.headline, "Hold A-501 x 4 cases at Supplier A. This covers through day 16. Total cost $120.00.");
   assert.equal(screen.costLine, "Costs the same as the usual price");
   assert.equal(screen.bar, "On hand, days 1 to 8 \u00b7 A-501, days 9 to 15");
@@ -514,7 +516,7 @@ test("math: a plan cheaper than the usual price says \"less\" with a positive am
     deltaCents: -800,
     direction: "less",
   });
-  const screen = await renderPlanScreen(data, session);
+  const screen = await renderPlanScreen(data, { ...session, noSites: true });
   assert.equal(screen.total, "$120.00");
   assert.equal(screen.costLine, "Costs $8.00 less than the usual price");
   assert.equal(screen.html.includes("$-"), false);
@@ -597,28 +599,22 @@ test("math: gloves size L: exact plan, total and delta", async () => {
 // Day bar rules
 // ---------------------------------------------------------------------------
 
-test("math: the timeline follows the supplier plan and never counts the in-house transfer", async () => {
+test("math: the timeline follows the best plan and counts only what is picked", async () => {
   const data = await loadData();
-  // Masks with quotes: the headline plan is A-501 x 4, so the bar is on hand
-  // then A-501. The in-house transfer is not stacked on top of it.
-  const quoted = await renderPlanScreen(data, sessionFor(data, "masks"));
-  assert.equal(quoted.bar, "On hand, days 1 to 8 \u00b7 A-501, days 9 to 15");
-  assert.equal(quoted.bar.includes("Transfer"), false);
-  // Masks before any quote: no supplier line. The North Campus transfer is an
-  // option on its own line, so the timeline leaves days 9 to 15 empty.
-  const unquoted = sessionFor(data, "masks");
-  unquoted.store = new QuoteStore();
-  const before = await renderPlanScreen(data, unquoted);
-  assert.equal(before.headline, NO_PLAN);
-  assert.equal(before.bar, "On hand, days 1 to 8 \u00b7 Not covered, days 9 to 15");
-  assert.equal(before.bar.includes("Transfer"), false);
-  // Default gloves before any quote: Central Warehouse has 2 cases x 1,000 =
-  // 2,000 gloves = 2 days, 24 hours away (day 1, usable day 2): 4 + 2 = day 6.
-  const gloves = sessionFor(data, "gloves");
-  gloves.store = new QuoteStore();
-  const glovesBefore = await renderPlanScreen(data, gloves);
-  assert.equal(glovesBefore.bar, "On hand, days 1 to 4 \u00b7 Not covered, days 5 to 15");
-  assert.equal(glovesBefore.holdButtons, false);
+  // Masks without sites: the supplier plan is A-501 x 4, days 9 to 15.
+  const supplier = await renderPlanScreen(data, { ...sessionFor(data, "masks"), noSites: true });
+  assert.equal(supplier.bar, "On hand, days 1 to 8 \u00b7 A-501, days 9 to 15");
+  // With sites the North Campus transfer does as well at no purchase cost, so
+  // the line shows the transfer and no supplier order.
+  const moved = await renderPlanScreen(data, sessionFor(data, "masks"));
+  assert.equal(moved.bar, "On hand, days 1 to 8 \u00b7 Transfer, days 9 to 15");
+  assert.deepEqual(moved.planRows, []);
+  assert.equal(moved.total, "$0.00");
+  // Gloves: the transfer reaches day 6 only, so the supplier plan is picked
+  // and the transfer is not stacked on top of it.
+  const gloves = await renderPlanScreen(data, sessionFor(data, "gloves"));
+  assert.equal(gloves.bar.includes("Transfer"), false);
+  assert.equal(gloves.holdButtons, false);
 });
 
 test("math: coverage spans handle part days, nothing on hand and a late second delivery", () => {

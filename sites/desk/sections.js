@@ -57,7 +57,9 @@ function fitRoom(dash) {
   const tall = (name) => dash.querySelector(name).offsetHeight;
   dash.style.removeProperty("--room");
   const cards = Math.max(tall(".dash-left"), tall(".dash-right"));
-  for (let share = 86; share >= 54 && tall(".dash-room") > cards; share -= 2) dash.style.setProperty("--room", share + "%");
+  // AGENT CHOICE: the drawing may shrink further now that the day control sits
+  // above it, so the window still fits with no scroll.
+  for (let share = 86; share >= 40 && tall(".dash-room") > cards; share -= 2) dash.style.setProperty("--room", share + "%");
 }
 
 /** Size the three-column dashboard so it, the closed tiles and the page end all fit in the window. */

@@ -5,7 +5,7 @@ import { COPY, countEntry } from "./shared/copy.mjs";
 import { gateItem } from "./shared/gate.mjs";
 import { casesToEaches, formatCostPerEach } from "./shared/units.mjs";
 import { supplyRows, timelineHtml } from "./timeline.js";
-import { contractChip, copyText, count, counted, escapeHtml, fill, icon, moneyFromCents } from "./view-util.js";
+import { caseWords, contractChip, copyText, count, counted, escapeHtml, fill, icon, moneyFromCents, pickText, siteName } from "./view-util.js";
 
 const words = () => COPY["desk.layout"];
 
@@ -15,7 +15,7 @@ function spoken(pic) {
   const text = (span) => {
     const values = { start: span.start, end: Math.min(span.end, pic.targetDay), item: span.label };
     if (span.kind === "onhand") return fill(copyText(v5.segmentOnHand), values);
-    if (span.kind === "restock") return fill(copyText(COPY["desk.plan"].segmentRestock), values);
+    if (span.kind === "inhouse") return fill(copyText(v5.segmentTransfer), values);
     if (span.kind === "supplier") return fill(copyText(v5.segmentSupplier), values);
     return fill(copyText(v5.segmentGap), values);
   };
@@ -49,8 +49,10 @@ function tile(label, value, note = "", tone = "") {
 
 function tiles(pic, cost) {
   const planCopy = COPY["desk.plan"];
+  const { move } = pic;
   let against = `<p class="kpi-value is-words">${copyText(words().nothing)}</p>`;
-  if (cost.direction !== "none") {
+  if (move) against = `<p class="kpi-value is-words">${copyText(words().noPurchase)}</p>`;
+  else if (cost.direction !== "none") {
     const amount = moneyFromCents(Math.abs(cost.deltaCents));
     const line = cost.direction === "same" ? copyText(planCopy.costsSame)
       : fill(copyText(cost.direction === "less" ? planCopy.costsLess : planCopy.costsMore), { amount });
@@ -58,17 +60,18 @@ function tiles(pic, cost) {
     against = `<p class="kpi-value" aria-hidden="true"${cost.direction === "more" ? ' data-tone="bad"' : ""}>${cost.direction === "same" ? copyText(words().same) : signed}</p><p class="sr-only" id="plan-cost-line">${line}</p>`;
   }
   const split = pic.lines.map((line) => escapeHtml(fill(copyText(countEntry(planCopy.planCases, planCopy.planCasesOne, line.cases)), { item: line.itemId, cases: line.cases })))
-    .map((text, i, all) => (all.length > 1 ? `<span>${text}</span>` : text)).join(", ");
+    .map((text, i, all) => (all.length > 1 ? `<span>${text}</span>` : text)).join(", ")
+    || (move ? escapeHtml(fill(copyText(words().transferNote), { site: siteName(move), cases: caseWords(move.cases) })) : "");
   return `<div class="kpis">
-    ${tile(copyText(words().totalSpend), `<div class="kpi-value"><p class="price-cell"><strong>${moneyFromCents(cost.totalCents)}</strong></p></div>`, pic.lines.length ? "" : copyText(words().noOrder))}
+    ${tile(copyText(words().totalSpend), `<div class="kpi-value"><p class="price-cell"><strong>${moneyFromCents(cost.totalCents)}</strong></p></div>`, pic.lines.length ? "" : copyText(move ? words().noPurchase : words().noOrder))}
     ${tile(copyText(words().againstUsual), against)}
-    ${tile(copyText(words().volume), `<p class="kpi-value">${counted(COPY["desk.v5"].caseCount, COPY["desk.v5"].caseCountOne, pic.cases)}</p>`, split)}
+    ${tile(copyText(words().volume), `<p class="kpi-value">${caseWords(pic.cases)}</p>`, split)}
   </div>`;
 }
 
 /**
- * :param view: { pic, scenario, headline, sample, critical, inHouse, inHouseOnly,
- *   unit, runs, cost, restockNote, savedNote, message, asked }.
+ * :param view: { pic, scenario, headline, sample, critical, unit, runs, cost,
+ *   savedNote, message, asked }.
  */
 export function planHtml(view) {
   const { pic, scenario } = view;
@@ -83,10 +86,10 @@ export function planHtml(view) {
       <p class="quiet">${view.sample ? `${copyText(COPY["desk.dash"].waitingPlan)} ` : ""}${copyText(COPY["desk.dash"].deliveryRule)}</p>
       ${timelineHtml({ lastDay: pic.view.lastDay, target: pic.targetDay, selected: pic.day, rows: supplyRows(pic, scenario), spoken: spoken(pic) })}
       <p class="cover-line" id="cover-line"${pic.view.plan.out.length ? ' data-level="critical"' : ""}>${escapeHtml(coverageLine(pic, view.runs))}</p>
-      ${why ? `<p class="why-line">${escapeHtml(why)}</p>` : ""}${view.restockNote}
+      ${why ? `<p class="why-line">${escapeHtml(why)}</p>` : ""}
       ${tiles(pic, view.cost)}
       <div class="plan-foot">${button}
-      ${view.inHouse ? `<p class="option-line"><b>${copyText(words().option)}</b> <span id="plan-transfer">${escapeHtml(view.inHouse)}</span>${view.inHouseOnly ? ` <span id="plan-in-house">${escapeHtml(view.inHouseOnly)}</span>` : ""}</p>` : ""}</div>
+      <p class="option-line" id="plan-pick">${escapeHtml(pickText(pic))}</p></div>
     </section>
     ${view.message ? `<p>${escapeHtml(view.message)}</p>` : ""}
     ${view.savedNote ? `<p class="quiet">${copyText(COPY["desk.walkthrough"].savedLabel)}</p>` : ""}`;
@@ -147,6 +150,7 @@ export function evaluationHtml(view) {
   return `
     <h2 id="results-heading">${copyText(words().evaluation)}</h2>
     ${view.asked ? "" : `<p class="quiet">${copyText(COPY["desk.dash"].waitingResults)} ${copyText(words().fromSaved)}</p>`}
+    ${pic.move ? `<p class="quiet">${copyText(words().moveNoOrder)}</p>` : ""}
     ${view.statusLines}
     ${listed ? `<ol class="eval-list">${listed}</ol>` : ""}`;
 }

@@ -2,8 +2,8 @@
 // against a walk written here, not with the planner's own code.
 //
 // The walk uses the desk's delivery rule: an order placed on day N whose
-// arrival is A days later first supplies day N + A + 2. The restock works the
-// same way for the plan's purposes: the plan never counts one still to come.
+// arrival is A days later first supplies day N + A + 2. Nothing arrives that
+// was not ordered.
 
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -41,14 +41,8 @@ async function samples() {
   });
 }
 
-// Stock at the end of the selected day: use first, then the restock.
-function stockAfter(s, day) {
-  let stock = s.onHandEaches;
-  for (let d = 1; d <= day; d += 1) {
-    stock = Math.max(0, stock - s.dailyUseEaches) + (d === s.restockDay + 1 ? s.restockEaches : 0);
-  }
-  return stock;
-}
+// Stock at the end of the selected day.
+const stockAfter = (s, day) => Math.max(0, s.onHandEaches - day * s.dailyUseEaches);
 
 // Whole days from day + 1 to the target with no stock, for one set of orders
 // placed on the day. A day that stock only partly covers counts as empty unless
@@ -94,14 +88,6 @@ const linesOf = (picture, items) => picture.lines.map((row) => {
 // An order is only made of items the desk's own spec check passes.
 const passingOnly = (sample) => sample.items.filter((item) => sample.listed.some((row) => row.itemId === item.itemId && !row.blocked));
 
-// claude/work/MC-31/answer_key.txt: fewest empty days ahead, day 0 onwards.
-const KEY = {
-  gloves: [0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0],
-  iv: Array(16).fill(0),
-  masks: [0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 0, 0, 0],
-  wound: [0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0],
-};
-
 test("every item, every day: stock, fewest days without stock and the sums agree", async () => {
   for (const sample of await samples()) {
     const { scenario } = sample;
@@ -114,13 +100,23 @@ test("every item, every day: stock, fewest days without stock and the sums agree
       assert.equal(picture.stock, stockAfter(scenario, day), where);
       const nothing = emptyAhead(scenario, day, []);
       const fewest = Math.min(...orders.map((order) => emptyAhead(scenario, day, order)));
-      const got = emptyAhead(scenario, day, linesOf(picture, usable));
-      assert.equal(picture.planEmptyAhead, got, where);
-      assert.equal(got, fewest, where);
-      // An order saves a whole day or there is none.
-      if (fewest === nothing && picture.needed) assert.deepEqual([picture.lines, picture.noHelp], [[], true], where);
+      const moves = sample.sites.map((site) => emptyAhead(scenario, day, [{
+        arrival: Math.max(1, Math.ceil(site.transferHours / 24)),
+        eaches: site.cases * sample.request.eachesPerBox * sample.request.boxesPerCase,
+      }]));
+      const move = Math.min(...moves);
+      const best = Math.min(fewest, move);
+      // The pick leaves the fewest days without stock of either way.
+      if (!picture.needed) assert.equal(picture.pick, "not-needed", where);
+      else if (best === nothing) assert.deepEqual([picture.pick, picture.lines, picture.move, picture.noHelp], ["none", [], null, true], where);
+      else {
+        assert.equal(picture.emptyAhead, best, where);
+        if (move < fewest) assert.equal(picture.pick, "transfer", where);
+        if (fewest < move) assert.equal(picture.pick, "supplier", where);
+        if (picture.pick === "supplier") assert.equal(emptyAhead(scenario, day, linesOf(picture, usable)), fewest, where);
+      }
       assert.equal(picture.totalCents, picture.lines.reduce((sum, row) => sum + row.totalCents, 0), where);
-      assert.equal(picture.cases, picture.lines.reduce((sum, row) => sum + row.cases, 0), where);
+      assert.equal(picture.cases, picture.move ? picture.move.cases : picture.lines.reduce((sum, row) => sum + row.cases, 0), where);
       assert.ok(picture.lines.every((row) => row.orderDay === day && row.arrivalDay === day + row.arrivalDays), where);
       assert.equal(picture.emptyDays, picture.emptyBehind + picture.emptyAhead, where);
       assert.equal(picture.emptyRuns.reduce((sum, [first, last]) => sum + last - first + 1, 0), picture.emptyDays, where);
@@ -131,32 +127,28 @@ test("every item, every day: stock, fewest days without stock and the sums agree
         cases: picture.cases - today.cases,
         reachDay: picture.reachDay - today.reachDay,
       }, where);
-      // The day line covers days 1 to the target with no hole or overlap.
-      assert.equal(picture.spans.reduce((next, span) => (assert.equal(span.start, next, where), span.end + 1), 1), scenario.targetDay + 1, where);
+      // The day line covers days 1 to the end of the chart with no hole or overlap.
+      assert.equal(picture.planSpans.reduce((next, span) => (assert.equal(span.start, next, where), span.end + 1), 1), picture.view.lastDay + 1, where);
     }
   }
 });
 
-test("saline: no order ever saves a whole day, so every day says so", async () => {
+test("saline: neither way ever saves a whole day, so every day says so", async () => {
   const sample = (await samples()).find((row) => row.id === "saline");
-  for (let day = 0; day < sample.scenario.restockDay + 1; day += 1) {
+  for (let day = 0; day < sample.scenario.targetDay; day += 1) {
     const picture = deskDay({ ...sample, day });
-    assert.deepEqual([picture.lines, picture.noHelp], [[], true], `day ${day}`);
+    assert.deepEqual([picture.pick, picture.lines, picture.move], ["none", [], null], `day ${day}`);
   }
 });
 
-// The answer key counts a delivery one day sooner than the desk does. Under
-// that one difference the walk above gives the key exactly.
-test("the answer key matches the walk with a delivery usable one day sooner", async () => {
+test("the in-house transfer is picked only where the walk says it does as well or better", async () => {
+  const picked = {};
   for (const sample of await samples()) {
-    if (sample.id === "saline") continue;
-    const orders = everyOrder(passingOnly(sample));
-    assert.deepEqual(
-      KEY[sample.id].map((_, day) => Math.min(...orders.map((order) => emptyAhead(sample.scenario, day, order, 1)))),
-      KEY[sample.id],
-      sample.id,
-    );
+    for (let day = 0; day <= sample.scenario.targetDay; day += 1) {
+      if (deskDay({ ...sample, day }).pick === "transfer") (picked[sample.id] ??= []).push(day);
+    }
   }
+  assert.deepEqual(picked, { gloves: [11, 12], masks: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], wound: [8, 9, 10] });
 });
 
 test("day 0 is today's plan, and a later day leaves what it was given alone", async () => {
@@ -164,8 +156,12 @@ test("day 0 is today's plan, and a later day leaves what it was given alone", as
     const plan = buildSupplyPlan({ request: sample.request, scenario: sample.scenario, items: withContracts(sample.items) });
     const before = JSON.stringify(sample);
     const today = deskDay({ ...sample, day: 0 });
-    assert.deepEqual(today.lines.map((row) => [row.itemId, row.cases]), plan.lines.map((row) => [row.itemId, row.cases]), sample.id);
-    assert.equal(today.totalCents, plan.totalCents, sample.id);
+    if (today.pick === "supplier") {
+      assert.deepEqual(today.lines.map((row) => [row.itemId, row.cases]), plan.lines.map((row) => [row.itemId, row.cases]), sample.id);
+      assert.equal(today.totalCents, plan.totalCents, sample.id);
+    } else {
+      assert.deepEqual([today.lines, today.totalCents], [[], 0], sample.id);
+    }
     deskDay({ ...sample, day: 8 });
     assert.deepEqual(deskDay({ ...sample, day: 0 }), today, sample.id);
     assert.equal(JSON.stringify(sample), before, sample.id);
@@ -181,7 +177,8 @@ test("gloves by hand: the plan on the days the report names", async () => {
   assert.deepEqual(at(0), [4000, "A-101 x 5, C-101 x 3", 103000, 0, 0, 15]);
   assert.deepEqual(at(2), [2000, "A-101 x 4, C-101 x 3", 93800, 0, 1, 15]);
   assert.deepEqual(at(8), [0, "A-101 x 4", 36800, 4, 3, 15]);
-  assert.deepEqual(at(13), [14000, "", 0, 9, 0, 27]);
+  assert.deepEqual(at(11), [0, "", 0, 7, 2, 15]);
+  assert.deepEqual(at(13), [0, "", 0, 9, 2, 4]);
 });
 
 test("the timeline's line and the stock figures leave the same days empty, every item and day", async () => {
@@ -189,8 +186,11 @@ test("the timeline's line and the stock figures leave the same days empty, every
   for (const s of await samples()) {
     for (let day = 0; day <= s.scenario.targetDay; day += 1) {
       const pic = deskDay({ ...s, day });
+      // The figures list empty days up to the target or the reach; the line
+      // runs to the end of the chart.
+      const end = Math.min(pic.view.lastDay, Math.max(pic.targetDay, pic.reachDay));
       const gaps = pic.planSpans.filter((span) => span.kind === "gap").map((span) => [span.start, span.end]);
-      assert.deepEqual(runsToDays(gaps), runsToDays(pic.view.plan.out), `${s.id} day ${day}`);
+      assert.deepEqual(runsToDays(gaps).filter((d) => d <= end), runsToDays(pic.view.plan.out).filter((d) => d <= end), `${s.id} day ${day}`);
     }
   }
 });

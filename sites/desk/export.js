@@ -3,7 +3,7 @@
 
 import { COPY, SAMPLE_LINE } from "./shared/copy.mjs";
 import { coveredDays } from "./item-view.js";
-import { copyText, fill, supplierName } from "./view-util.js";
+import { copyText, fill, siteName, supplierName } from "./view-util.js";
 
 const words = () => COPY["desk.layout"];
 
@@ -23,12 +23,16 @@ export function scheduleCsv(pic, { name, itemNumber }) {
     [SAMPLE_LINE],
     [copyText(words().csvItem), name, itemNumber],
     [copyText(words().csvDay), day],
+    // The file always holds the best plan, also when No action is on screen.
+    [copyText(words().csvShows), copyText(words().csvBest)],
     [copyText(words().csvCoverage), fill(copyText(words().daysOf), { n: coveredDays(pic), target: pic.targetDay })],
     [],
     ["csvSupplier", "csvNumber", "csvCases", "csvEaches", "csvPrice", "csvTotal", "csvOrderDay", "csvArrivalDay"].map((key) => copyText(words()[key])),
     ...pic.lines.map((line) => [supplierName(line.supplierId), line.itemId, line.cases, line.eaches,
       dollars(line.priceCentsPerCase), dollars(line.totalCents), line.orderDay, line.arrivalDay]),
-    ...(pic.lines.length ? [] : [[copyText(pic.noHelp ? words().noPlanShort : words().noOrder)]]),
+    ...(pic.move ? [[copyText(words().transferRow), siteName(pic.move), pic.move.cases, pic.move.eaches,
+      dollars(0), dollars(0), pic.move.orderDay, pic.move.arrivalDay], [copyText(words().noPurchase)]] : []),
+    ...(pic.lines.length || pic.move ? [] : [[copyText(pic.noHelp ? words().noPlanShort : words().noOrder)]]),
   ];
   return rows.map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
 }

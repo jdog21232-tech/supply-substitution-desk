@@ -1,7 +1,7 @@
 // Builds the supplier request text from the clinical fields of the item's category.
 // Nobody types this text and the AI does not write it.
 
-import { CATEGORY_FIELDS, fieldsFor, requestValueAllowed, requestValuesFor } from "./spec-fields.mjs?v=3f3c0239c735";
+import { CATEGORY_FIELDS, fieldsFor, requestValueAllowed, requestValuesFor } from "./spec-fields.mjs?v=b68ae5242c58";
 
 const REQUEST_WORDS = {
   category: {

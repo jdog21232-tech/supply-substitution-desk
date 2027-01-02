@@ -4,7 +4,7 @@
 
 import { COPY } from "./shared/copy.mjs";
 import { coveredRuns, supplyRows, timelineHtml } from "./timeline.js";
-import { contractChip, copyText, count, counted, daysLeftValue, escapeHtml, fill, moneyFromCents, supplierName } from "./view-util.js";
+import { caseWords, contractChip, copyText, count, counted, daysLeftValue, escapeHtml, fill, moneyFromCents, siteName, supplierName } from "./view-util.js";
 import { noHelpLine } from "./plan-view.js";
 
 const words = () => COPY["desk.layout"];
@@ -31,12 +31,22 @@ function roadmap(pic, scenario) {
   const rows = supplyRows(pic, scenario).filter((row) => row.tone !== "empty");
   const spoken = escapeHtml([
     ...pic.lines.map((line) => counted(words().spokenLine, words().spokenLineOne, line.cases, { supplier: supplierName(line.supplierId), day: line.arrivalDay })),
+    ...(pic.move ? [counted(words().spokenLine, words().spokenLineOne, pic.move.cases, { supplier: siteName(pic.move), day: pic.move.arrivalDay })] : []),
     counted(words().dayCount, words().dayCountOne, coveredDays(pic)) + " " + fill(copyText(words().ofTarget), { target: pic.targetDay }),
   ].join(". "));
   return timelineHtml({ lastDay, target: pic.targetDay, selected: pic.day, rows: [...rows, coverage], spoken });
 }
 
 function orders(pic, scenario, unit) {
+  const { move } = pic;
+  if (move) {
+    return `<ol class="order-list"><li class="order" data-move="${escapeHtml(move.siteId)}">
+    <div><p><b>${copyText(words().transferRow)}</b> ${escapeHtml(siteName(move))}</p>
+      <p>${caseWords(move.cases)}, <span>${copyText(words().noPurchase).toLowerCase()}</span></p>
+      <p class="quiet">${fill(copyText(move.orderDay ? words().orderOn : words().orderToday), { day: move.orderDay })}, ${fill(copyText(words().arrivesDayLow), { day: move.arrivalDay })}</p></div>
+    <button type="button" class="ghost" data-jump="#screen-internal">${copyText(words().seeSite)}</button>
+  </li></ol>`;
+  }
   if (!pic.lines.length) {
     const text = pic.noAnswers ? copyText(words().noAnswer)
       : pic.noHelp ? noHelpLine(pic, scenario, unit) : copyText(words().noOrderNeeded);
@@ -69,8 +79,8 @@ export function itemHtml(view) {
       </div>
       <div class="kpi">
         <p class="kpi-label">${copyText(COPY["desk.dash"].planCost)}</p>
-        <p class="kpi-value price-cell">${pic.lines.length ? moneyFromCents(view.cost.totalCents) : copyText(pic.noHelp || pic.noAnswers ? words().noPlanShort : words().noOrder)}</p>
-        <p class="kpi-note">${counted(COPY["desk.v5"].caseCount, COPY["desk.v5"].caseCountOne, pic.cases)}</p>
+        <p class="kpi-value price-cell">${pic.lines.length || pic.move ? moneyFromCents(view.cost.totalCents) : copyText(pic.noHelp || pic.noAnswers ? words().noPlanShort : words().noOrder)}</p>
+        <p class="kpi-note">${caseWords(pic.cases)}${pic.move ? ", " + copyText(words().noPurchase).toLowerCase() : ""}</p>
       </div>
       <div class="kpi">
         <p class="kpi-label">${copyText(words().coverageRow)}</p>

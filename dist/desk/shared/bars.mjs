@@ -1,4 +1,4 @@
-;(globalThis.deskBuilds ??= new Map()).set("shared/bars.mjs", "3f3c0239c735");
+;(globalThis.deskBuilds ??= new Map()).set("shared/bars.mjs", "b68ae5242c58");
 // Bar status for coverage, days left, and supplier stock.
 // Thresholds live here so every bar uses the same cuts.
 //

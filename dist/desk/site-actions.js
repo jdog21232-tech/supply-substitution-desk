@@ -1,10 +1,10 @@
-;(globalThis.deskBuilds ??= new Map()).set("site-actions.js", "3f3c0239c735");
+;(globalThis.deskBuilds ??= new Map()).set("site-actions.js", "b68ae5242c58");
 // Page actions for the buyer desk. Later tasks fill in the real desk reads.
 
-import { COPY, countEntry } from "./shared/copy.mjs?v=3f3c0239c735";
-import { gateItem } from "./shared/gate.mjs?v=3f3c0239c735";
-import { buildRequestText } from "./shared/request.mjs?v=3f3c0239c735";
-import { formatDollarsFromCents } from "./shared/units.mjs?v=3f3c0239c735";
+import { COPY, countEntry } from "./shared/copy.mjs?v=b68ae5242c58";
+import { gateItem } from "./shared/gate.mjs?v=b68ae5242c58";
+import { buildRequestText } from "./shared/request.mjs?v=b68ae5242c58";
+import { formatDollarsFromCents } from "./shared/units.mjs?v=b68ae5242c58";
 
 const SIZE_M = {
   category: "exam_glove",
@@ -38,6 +38,8 @@ class SiteActions {
   static request = SIZE_M_REQUEST;
   static scenario = SIZE_M_SCENARIO;
   static store = null;
+  // Set by the page: the best plan for the day on the bar, as the desk shows it.
+  static bestPlan = null;
 
   static registerActions(actions) {
     actions.register(SiteActions.deskStateAction());
@@ -112,7 +114,7 @@ class SiteActions {
   static comparisonAction() {
     return {
       name: "get_comparison",
-      description: "Read the ranked items, blocked items and plan the desk code decided. Includes planSummary built in code from the plan. Changes nothing.",
+      description: "Read the ranked items, blocked items and plan the desk code decided. Includes planSummary built in code, and bestPlan: whether the desk picks the supplier order or an in-house transfer. Changes nothing.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -154,12 +156,15 @@ class SiteActions {
       request: SiteActions.request,
       scenario: SiteActions.scenario,
     });
+    const bestPlan = SiteActions.bestPlan?.() || null;
     return {
       sample: true,
       ranked: decisions.ranked.ranked,
       blocked: decisions.blocked,
+      // plan is the supplier order. bestPlan says whether the desk picks it.
       plan: decisions.plan,
-      planSummary: buildPlanSummary(decisions.plan),
+      bestPlan,
+      planSummary: bestPlan?.pick === "transfer" ? bestPlan.summary : buildPlanSummary(decisions.plan),
       suppliers: decisions.suppliers,
     };
   }

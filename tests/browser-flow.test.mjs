@@ -192,7 +192,7 @@ test("bug 2: Escape in the no-key flow skips that supplier and the flow finishes
     assert.equal(await page.evaluate(headline), "Hold C-101 x 3 cases at Supplier C. This covers through day 10. Total cost $570.00.");
     await page.evaluate(openAll);
     assert.ok((await page.evaluate(planText)).includes("Short of the target by 5 days"));
-    assert.equal(await page.evaluate(barText), "On hand, days 1 to 4 \u00b7 C-101, days 5 to 10 \u00b7 Not covered, days 11 to 13 \u00b7 Restock, days 14 to 15");
+    assert.equal(await page.evaluate(barText), "On hand, days 1 to 4 \u00b7 C-101, days 5 to 10 \u00b7 Not covered, days 11 to 15");
     assert.deepEqual(await page.evaluate(planRows), ["c 3"]);
 
     // Escape on every card: nothing is sent and the summary still appears.
@@ -202,7 +202,8 @@ test("bug 2: Escape in the no-key flow skips that supplier and the flow finishes
     assert.match(none, /Skipped: A, B, C/);
     // The summary is on screen, in the open dialog.
     assert.equal(await page.evaluate(dialogOpen), true);
-    assert.equal(await page.evaluate(headline), NO_PLAN);
+    // No supplier answered, so the transfer is the only way left that saves a day.
+    assert.equal(await page.evaluate(headline), "Transfer on Day 0: 2 cases from Sample Central Warehouse. Lasts through day 6. No purchase cost. 9 days without stock in all: Days 7 to 15.");
     await page.evaluate("document.querySelector('#consent-dialog [data-consent-done]').click()");
     assert.equal(await page.evaluate(dialogOpen), false);
   } finally {
@@ -270,15 +271,16 @@ test("bugs 7, 10, 13, 15: Allow three times gives the exact plan for all five sc
         id: "saline",
         headline: NO_PLAN,
         cost: null,
-        bar: "On hand, days 1 to 2 \u00b7 Not covered, days 3 to 21 \u00b7 Restock, days 22 to 23",
+        bar: "On hand, days 1 to 2 \u00b7 Not covered, days 3 to 23",
         rows: [],
       },
       {
         id: "masks",
-        headline: "Hold A-501 x 4 cases at Supplier A. This covers through day 16. Total cost $120.00.",
-        cost: "Costs the same as the usual price",
-        bar: "On hand, days 1 to 8 \u00b7 A-501, days 9 to 15",
-        rows: ["a 4"],
+        // The transfer does as well as A-501 x 4 at no purchase cost.
+        headline: "Transfer on Day 0: 4 cases from Sample North Campus storeroom. Lasts through day 16. No purchase cost.",
+        cost: null,
+        bar: "On hand, days 1 to 8 \u00b7 Transfer, days 9 to 15",
+        rows: [],
       },
       {
         id: "wound",
@@ -425,11 +427,11 @@ test("bug 5: editing the shortage numbers updates every screen that shows them",
     // The in-house screen no longer marks a transfer source that is not needed
     // the old way: it is drawn from the same numbers as the plan screen.
     const internal = await page.evaluate("document.querySelector('#screen-internal').innerText");
-    const planStep = await page.evaluate("document.querySelector('#plan-transfer').textContent");
+    const planStep = await page.evaluate("document.querySelector('#plan-pick').textContent");
     assert.ok(planStep.length > 0);
     assert.equal(internal.includes("covers through day 6"), false);
-    // Before quotes the timeline shows the sample plan. The in-house transfer
-    // is an option on its own line and is not counted.
+    // Before quotes the timeline shows the best plan alone. The transfer is
+    // not picked here, so it is not counted.
     assert.equal(await page.evaluate(barText), "On hand, days 1 to 12 \u00b7 A-101, days 13 to 15");
   } finally {
     await page.close();
@@ -479,7 +481,7 @@ test("dashboard: the first screen shows the exact glove figures and follows the 
     // 4,000 on hand, 1,000 a day, target 15. The plan reaches day 15.
     assert.equal(await page.evaluate(dash("#dash-stats")), "Critical On hand 4,000 gloves OK Plan reach Day 15 of 15 target met");
     // $1,030.00 - 8 x $84.00 = $358.00 over. 2 of 4 listed items passed.
-    assert.equal(await page.evaluate(dash("#dash-small")), "Plan cost $1,030.00 $358.00 over usual Spec check 2/4 passed");
+    assert.equal(await page.evaluate(dash("#dash-small")), "Plan cost $1,030.00 Order today: $358.00 over usual Fits spec 2 of 4");
     // 4 / 15 = 27%, and 7 of 27 segments.
     assert.equal(await page.evaluate("document.querySelector('.gauge-number').textContent"), "27%");
     assert.equal(await page.evaluate("document.querySelectorAll('.gauge-on').length"), 7);
@@ -490,31 +492,34 @@ test("dashboard: the first screen shows the exact glove figures and follows the 
     const pins = "[...document.querySelectorAll('#room-pins .pin')].map((pin) => pin.textContent)";
     assert.deepEqual(await page.evaluate(pins), ["On hand, 4 cases", "Transfer, 2 cases", "A-101, 5 planned", "C-101, 3 planned", "2 blocked"]);
     assert.equal(await page.evaluate("document.querySelectorAll('#room-art .sc-hand-t').length"), 4);
-    assert.equal(await page.evaluate(dash("#day-stock")), "4,000 gloves in stock");
+    assert.equal(await page.evaluate(dash("#day-stock")), "4,000 gloves in stock. Order today, arrives Days 2 and 3.");
+    assert.equal(await page.evaluate(dash("#day-pick")), "Best plan: supplier order. The transfer alone runs out on Day 7.");
     // Two days on, before that day's order: 2,000 gloves, nothing received.
     for (let day = 0; day < 2; day += 1) await page.evaluate("document.querySelector('#day-later').click()");
     await page.waitFor("document.querySelector('#day-label').textContent === 'After day 2'");
-    assert.equal(await page.evaluate(dash("#day-stock")), "2,000 gloves in stock, order on Day 2");
+    assert.equal(await page.evaluate(dash("#day-stock")), "2,000 gloves in stock. Order Day 2, arrives Days 4 and 5.");
     assert.equal(await page.evaluate("document.querySelectorAll('#room-art .sc-hand-t').length"), 2);
     assert.deepEqual(await page.evaluate(pins), ["On hand, 2 cases", "Transfer, 2 cases", "A-101, 4 planned", "C-101, 3 planned", "2 blocked"]);
     await page.evaluate("document.querySelector('#day-today').click()");
     await page.waitFor("document.querySelector('#day-label').textContent === 'Today'");
     assert.equal(await page.evaluate(dash("#day-label")), "Today");
-    // The trend card: with the plan, no action, then the in-house transfer.
+    // The trend card, with the best plan and then with no action.
     const trend = "[document.querySelector('.trend-number').innerText.replace(/\\s+/g, ' '), [...document.querySelectorAll('.mark')].map((mark) => mark.innerText.replace(/\\s+/g, ' ')).join(', ')]";
-    const pick = (mode) => page.evaluate("(() => { const select = document.querySelector('#trend-mode'); select.value = '" + mode + "'; select.dispatchEvent(new Event('change')); })()");
-    assert.deepEqual(await page.evaluate(trend), ["15 +11 days", "Day 4 on hand ends, Day 12 restock, Day 15 target"]);
-    await pick("none");
-    assert.deepEqual(await page.evaluate(trend), ["4", "Day 4 runs out, Day 12 restock, Day 15 target"]);
-    await pick("transfer");
-    assert.deepEqual(await page.evaluate(trend), ["6 +2 days", "Day 6 runs out, Day 12 restock, Day 15 target"]);
-    await pick("plan");
+    const choose = (choice) => page.evaluate("document.querySelector('[data-choice=" + choice + "]').click()");
+    assert.deepEqual(await page.evaluate(trend), ["15 +11 days", "Days 0 and 2 order, arrives, Day 15 target"]);
+    await choose("none");
+    assert.deepEqual(await page.evaluate(trend), ["4", "Day 4 runs out, Day 15 target"]);
+    // Nothing is ordered: the cost, the cards and the room say so.
+    assert.equal(await page.evaluate(dash("#dash-small")), "Plan cost $0.00 No stock from Day 5 Fits spec 2 of 4");
+    assert.deepEqual(await page.evaluate("[...document.querySelectorAll('.request-day')].map((node) => node.textContent)"), ["No order", "No order"]);
+    assert.deepEqual(await page.evaluate(pins), ["On hand, 4 cases", "Transfer, 2 cases", "A-101, 5 available", "C-101, 3 available", "2 blocked"]);
+    await choose("best");
     await page.evaluate("document.querySelector('#trend-table-toggle').click()");
     assert.deepEqual(
       await page.evaluate("[...document.querySelectorAll('.trend-table tbody tr')].map((row) => row.cells[1].textContent)"),
-      // The restock of 14,000 comes in after day 13, and the axis runs to day 20.
+      // Nothing arrives that was not ordered, and the axis runs to day 18.
       ["4,000", "3,000", "2,000", "6,000", "11,000", "10,000", "9,000", "8,000", "7,000", "6,000", "5,000", "4,000", "3,000",
-        "16,000", "15,000", "14,000", "13,000", "12,000", "11,000", "10,000", "9,000"],
+        "2,000", "1,000", "0", "0", "0", "0"],
     );
   } finally {
     await page.close();
@@ -558,15 +563,15 @@ test("dashboard: the day bar drives every tile that follows the day, and saves n
     // The day 8 plan: 4 cases of A-101, usable after day 11, last through day 15.
     assert.deepEqual(eighth.reach, ["Critical", "Day 15of 15"]);
     assert.deepEqual(eighth.gauge, ["0%", "0 of 7 days to Day 15"]);
-    assert.deepEqual(eighth.trend, ["15", "7 days with no stock: Days 5 to 11.", "Lasts through Day 15, without restock."]);
+    assert.deepEqual(eighth.trend, ["15", "7 days with no stock: Days 5 to 11.", "Lasts through Day 15."]);
     assert.deepEqual(eighth.arrivals, ["Day 10", "Day 11"]);
     // $368.00 is $662.00 less than the $1,030.00 of ordering today.
-    assert.deepEqual(eighth.cost, ["$368.00$32.00 over usual", "2/4passed"]);
+    assert.deepEqual(eighth.cost, ["$368.00Order Day 8: $32.00 over usual", "2 of 4"]);
     assert.deepEqual(eighth.wait, ["Waiting to Day 8: 7 more days without stock, $662.00 less to buy for fewer days."]);
-    assert.deepEqual(eighth.alerts.slice(0, 3), ["Critical: 0 days left", "Out of stock until the day 12 restock", "Order on Day 8 leaves 7 days with no stock"]);
+    assert.deepEqual(eighth.alerts.slice(0, 3), ["Critical: 0 days left", "Out of stock before the Day 15 target", "Order on Day 8 leaves 7 days with no stock"]);
     assert.equal(eighth.room[0], "On hand, 0 cases");
     assert.equal(await page.evaluate("document.activeElement.id"), "day-range");
-    assert.match(await page.evaluate("document.activeElement.getAttribute('aria-valuetext')"), /^After day 8\. 0 gloves in stock, order on Day 8\. 7 days with no stock/);
+    assert.match(await page.evaluate("document.activeElement.getAttribute('aria-valuetext')"), /^After day 8\. 0 gloves in stock\. Order Day 8, arrives Day 10\. Best plan: supplier order\..*7 days with no stock/);
     await slide(0);
     assert.deepEqual(await read(), today);
     assert.equal(await saved(), scenario);
@@ -614,8 +619,8 @@ test("dashboard: the button asks suppliers, and alerts, search and item detail w
   try {
     assert.deepEqual(
       await page.evaluate("[...document.querySelectorAll('#alerts-list b')].map((row) => row.textContent)"),
-      // Restock day 12 - 4 days on hand = 8 days.
-      ["Critical: 4 days left", "Stock runs out 8 days before restock", "2 items blocked by the spec check", "5 discontinued items still in use"],
+      // Target day 15 - 4 days on hand = 11 days.
+      ["Critical: 4 days left", "Stock runs out 11 days before the target", "2 items blocked by the spec check", "5 discontinued items still in use"],
     );
     // The card's button opens that item's supplier detail.
     await page.evaluate("document.querySelector('#dash-requests [data-open-item=\"C-101\"]').click()");
@@ -633,7 +638,7 @@ test("dashboard: the button asks suppliers, and alerts, search and item detail w
     // C-101 alone: 4 + 6 = day 10, 5 short, 3 x $190.00 = $570.00, which is
     // $318.00 over 3 x $84.00 = $252.00.
     assert.match(await page.evaluate(dash("#dash-stats")), /Low Plan reach Day 10 of 15 5 days short$/);
-    assert.match(await page.evaluate(dash("#dash-small")), /\$570\.00 \$318\.00 over usual/);
+    assert.match(await page.evaluate(dash("#dash-small")), /\$570\.00 Order today: \$318\.00 over usual/);
     const states = await page.evaluate("[...document.querySelectorAll('.request-state')].map((row) => row.textContent)");
     assert.equal(states[0], "Skipped");
     assert.match(states[1], /^Quoted \d+:\d\d [AP]M CT$/);
@@ -809,17 +814,17 @@ test("phone: stock bar first, whole item codes, numbers in line, nothing cut off
   }
 });
 
-test("before anyone is asked, the Plan section shows the same sample plan as its tile, and in-house stock apart", { skip }, async (t) => {
+test("before anyone is asked, the Plan section shows the same sample plan as its tile, and which way was picked", { skip }, async (t) => {
   if (!browser) return t.skip(NOT_STARTED);
   const page = await openDesk({ folded: true });
   try {
     const both = "[document.querySelector('#group-plan .group-hint').textContent, document.querySelector('#plan-headline').textContent]";
     assert.deepEqual(await page.evaluate(both), Array(2).fill("Sample plan: day 15, $1,030.00."));
-    assert.equal(await page.evaluate("document.querySelector('#plan-in-house').textContent"), "In-house stock only: day 6 of 15, no plan reaches the target.");
+    assert.equal(await page.evaluate("document.querySelector('#plan-pick').textContent"), "Best plan: supplier order. The transfer alone runs out on Day 7.");
     assert.match(await page.evaluate("document.querySelector('#recommendation').textContent"), /Sample plan: day 15, \$1,030\.00[^]*A-101 x 5 cases, C-101 x 3 cases/);
     await askSuppliers(page, ["escape", "escape", "escape"]);
-    assert.equal(await page.evaluate(headline), NO_PLAN);
-    assert.equal(await page.evaluate("document.querySelector('#plan-in-house')"), null);
+    assert.equal(await page.evaluate(headline), "Transfer on Day 0: 2 cases from Sample Central Warehouse. Lasts through day 6. No purchase cost. 9 days without stock in all: Days 7 to 15.");
+    assert.match(await page.evaluate("document.querySelector('#plan-pick').textContent"), /^Best plan: /);
   } finally {
     await page.close();
   }
@@ -960,7 +965,7 @@ test("every item on every day: the badge, its reason, Why? and the fit", { skip 
           await toDay(page, day);
           const shown = await page.evaluate(`(() => {
             const tile = document.querySelector('#dash-stats .stat:nth-child(2)');
-            const planned = !document.querySelector('#dash-small .small-line').textContent.includes('No plan');
+            const planned = !document.querySelector('#dash-small .small-line').textContent.includes('no order helps');
             const reach = Number(tile.querySelector('.tile-number b').textContent.replace(/\\D/g, ''));
             // The empty days are the ones the sentence under the chart title lists.
             const said = document.querySelector('.trend-outcome span').textContent.split(': ')[1] || '';
@@ -1087,7 +1092,7 @@ const agreement = `(() => {
     planRows: [...document.querySelectorAll('#screen-plan [data-plan-line]')].map((row) => row.dataset.cases),
     itemRows: [...document.querySelectorAll('#screen-block [data-order]')].map((row) => row.dataset.order),
     evalRows: [...document.querySelectorAll('#screen-results .eval')].filter((row) => row.querySelector('.is-picked')).map((row) => row.dataset.eval),
-    pins: [...document.querySelectorAll('#room-pins .pin')].map((pin) => pin.textContent).filter((pin) => pin.endsWith('planned')).map((pin) => pin.split(',')[0]),
+    pins: [...document.querySelectorAll('#room-pins .pin')].map((pin) => pin.textContent).filter((pin) => pin.endsWith('planned') && !pin.startsWith('Transfer')).map((pin) => pin.split(',')[0]),
     target: Number(document.querySelector('#day-range').max),
   };
 })()`;
@@ -1095,7 +1100,9 @@ const agreement = `(() => {
 function checkAgreement(shown, where) {
   const money = shown.cost.startsWith("$");
   assert.equal(shown.planCost, money ? shown.cost : "$0.00", where);
-  assert.equal(shown.itemCost, money ? shown.cost : shown.itemCost.startsWith("$") ? "a price" : shown.itemCost, where);
+  // With no order that helps, the tile shows $0.00 and the item card says so in words.
+  if (/^No (plan|order)$/.test(shown.itemCost)) assert.equal(shown.cost, "$0.00", where);
+  else assert.equal(shown.itemCost, money ? shown.cost : shown.itemCost.startsWith("$") ? "a price" : shown.itemCost, where);
   assert.ok(shown.cover.startsWith(`Coverage through Day ${shown.reach},`), where + ": " + shown.cover);
   assert.equal(shown.lasts, shown.reach, where);
   const runs = [...shown.empty.matchAll(/(\d+)(?: to (\d+))?/g)].map((run) => [Number(run[1]), Number(run[2] || run[1])]);
@@ -1168,6 +1175,50 @@ test("Export schedule makes a sample CSV for the selected day in the browser", {
     assert.match(csv, /^"Sample data\. No patient data\./);
     assert.match(csv, /"Selected day","After day 5"/);
     assert.match(csv, /"Supplier A","A-101","5","5000","92\.00","460\.00","5","7"/);
+  } finally {
+    await page.close();
+  }
+});
+
+test("No action on a critical day: red cards, a short pulse, one announcement, nothing moves", { skip }, async (t) => {
+  if (!browser) return t.skip(NOT_STARTED);
+  const page = await openDesk({ folded: true });
+  const send = (method, params) => page.connection.send(method, params, page.sessionId);
+  const boxes = "['#supply', '#dash-small', '#dash-trend', '#dash-ask', '.dial', '.room'].map((id) => { const r = document.querySelector(id).getBoundingClientRect(); return [id, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); })";
+  const state = `(() => ({
+    red: [...document.querySelectorAll('.is-alert:not(.pin)')].map((card) => card.id),
+    pulse: [...new Set([...document.querySelectorAll('.is-alert:not(.pin)')].map((card) => { const s = getComputedStyle(card); return [s.animationName, s.animationDuration, s.animationIterationCount].join(' '); }))],
+    button: document.querySelector('#dash-ask .cta-words').textContent,
+    said: document.querySelector('#alert-live').textContent,
+    pressed: [...document.querySelectorAll('[data-choice]')].map((button) => button.dataset.choice + ' ' + button.getAttribute('aria-pressed')),
+  }))()`;
+  try {
+    await setViewport(page, 1440, 900);
+    await page.evaluate("new Promise((done) => setTimeout(done, 800))");
+    const calm = await page.evaluate(state);
+    assert.deepEqual([calm.red, calm.button, calm.said, calm.pressed], [[], "Ask suppliers", "", ["none false", "best true"]]);
+    const before = await page.evaluate(boxes);
+    // The keyboard works the switch.
+    await page.evaluate("document.querySelector('[data-choice=none]').focus()");
+    await page.press("Enter");
+    const alarm = await page.evaluate(state);
+    assert.deepEqual(alarm.pressed, ["none true", "best false"]);
+    assert.deepEqual(alarm.red.sort(), ["dash-small", "dash-trend", "supply"]);
+    // Once a second, five times, then solid.
+    assert.deepEqual(alarm.pulse, ["alarm 1s 5"]);
+    assert.equal(alarm.button, "Ask suppliers immediately");
+    assert.equal(alarm.said, "Critical: nothing is ordered. No stock from Day 5. Ask suppliers immediately.");
+    assert.deepEqual(await page.evaluate(boxes), before);
+    // Reduced motion: solid red, no pulse.
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    const still = await page.evaluate(state);
+    assert.deepEqual([still.red.length, still.pulse], [3, ["none 0s 1"]]);
+    // The urgent button asks the suppliers, the same as before.
+    await page.evaluate("document.querySelector('#dash-ask').click()");
+    await page.waitFor(dialogOpen);
+    await page.press("Escape");
+    await page.evaluate("document.querySelector('[data-choice=best]').click()");
+    assert.deepEqual((await page.evaluate(state)).red, []);
   } finally {
     await page.close();
   }

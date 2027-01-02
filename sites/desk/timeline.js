@@ -3,7 +3,7 @@
 // works out no numbers of its own.
 
 import { COPY } from "./shared/copy.mjs";
-import { copyText, count, counted, escapeHtml, fill, supplierName } from "./view-util.js";
+import { caseWords, copyText, count, counted, escapeHtml, fill, siteName, supplierName } from "./view-util.js";
 
 const words = () => COPY["desk.layout"];
 
@@ -49,8 +49,8 @@ export function timelineHtml({ lastDay, target, selected, rows, spoken }) {
 
 /**
  * The rows both drawings share, from the day picture: stock on hand, one row
- * for each order in the plan, the made-up restock when it is on the axis, and
- * the days with no stock.
+ * for each order in the plan or the in-house transfer when that is the pick,
+ * and the days with no stock.
  *
  * :param pic: The day picture.
  * :param scenario: Today's scenario.
@@ -75,13 +75,14 @@ export function supplyRows(pic, scenario) {
       attrs: `data-plan-line="${escapeHtml(line.supplierId)}" data-cases="${line.cases}"`,
     });
   }
-  if (scenario.restockEaches > 0 && scenario.restockDay < lastDay) {
+  const { move } = pic;
+  if (move) {
     rows.push({
-      name: copyText(words().restockRow),
-      note: fill(copyText(words().restockNote), { day: scenario.restockDay }),
-      tone: "faint",
-      pieces: pieces("restock"),
-      mark: { day: scenario.restockDay, text: fill(copyText(words().arrivesDay), { day: scenario.restockDay }) },
+      name: copyText(words().transferRow),
+      note: fill(copyText(words().transferNote), { site: siteName(move), cases: caseWords(move.cases) }),
+      pieces: pieces("inhouse"),
+      mark: move.arrivalDay <= lastDay ? { day: move.arrivalDay, text: fill(copyText(words().arrivesDay), { day: move.arrivalDay }) } : null,
+      attrs: `data-plan-move="${escapeHtml(move.siteId)}" data-cases="${move.cases}"`,
     });
   }
   if (plan.out.length) {

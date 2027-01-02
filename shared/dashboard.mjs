@@ -193,20 +193,8 @@ export function watchGroups(items, most = 2, rows = 0) {
 
 // ---------- The selected day ----------
 // The day picked on the bar is also the day the order is placed. Nothing
-// counts as ordered before it, so each arrival is counted from that day. The
-// regular restock happens on its own day whatever is ordered.
-
-/**
- * The regular restock as a delivery. It is made-up sample data.
- *
- * :param scenario: { restockDay, restockEaches }.
- * :param label: Name shown when it comes in.
- * :return: One delivery, or none when the scenario has no restock size.
- */
-export function restockDeliveries({ restockDay, restockEaches }, label = "Restock") {
-  if (!(restockEaches > 0) || !Number.isInteger(restockDay) || restockDay < 0) return [];
-  return [{ label, arrivalDays: restockDay, eaches: restockEaches }];
-}
+// counts as ordered before it, so each arrival is counted from that day.
+// Nothing arrives that was not ordered.
 
 /** The same order placed on a later day: every arrival moves with it. */
 export function orderOn(deliveries, day) {
@@ -221,24 +209,27 @@ export function orderOn(deliveries, day) {
  * Critical, then under 40% and under 70%), measured against the days still to
  * go to the same target. From the target day on, 1 day counts as still to go.
  *
- * :param scenario: { onHandEaches, dailyUseEaches, restockDay, restockEaches }.
+ * :param scenario: { onHandEaches, dailyUseEaches }.
  * :param targetDay: The item's target day.
  * :param day: The selected day.
  * :return: { eaches, daysLeft, goalDays, status }.
  */
 export function itemOnDay({ scenario, targetDay, day }) {
   const { onHandEaches, dailyUseEaches } = scenario;
-  const series = stockByDay({ onHandEaches, dailyUseEaches, deliveries: restockDeliveries(scenario), days: day });
+  const series = stockByDay({ onHandEaches, dailyUseEaches, deliveries: [], days: day });
   const eaches = series[day].eaches;
   const value = eaches / dailyUseEaches;
   const goalDays = Math.max(1, targetDay - day);
   return { eaches, daysLeft: Math.floor(value), goalDays, status: barStatus(value, goalDays, { daysLeft: true }) };
 }
 
-/** Last day on the trend: far enough to show an order placed on the target day come in. */
-export function trendDays(targetDay, ...orders) {
-  const slowest = Math.max(1, ...orders.flat().map((delivery) => delivery.arrivalDays));
-  return targetDay + slowest + 2;
+// AGENT CHOICE: the chart ends three days after the target day, far enough to
+// show stock after the target without a long empty tail.
+const AFTER_TARGET = 3;
+
+/** Last day on the trend. */
+export function trendDays(targetDay) {
+  return targetDay + AFTER_TARGET;
 }
 
 // Runs of whole days with no stock, from day 1 to lastDay.
@@ -251,27 +242,25 @@ function emptyDays(input, lastDay) {
 const dayCount = (runs) => runs.reduce((sum, [first, last]) => sum + last - first + 1, 0);
 
 // What one order, placed on the selected day, leads to.
-function outcome({ scenario, order, day, lastDay, restockLabel }) {
+function outcome({ scenario, order, day, lastDay }) {
   const { onHandEaches, dailyUseEaches, targetDay } = scenario;
   const placed = orderOn(order, day);
-  const all = [...placed, ...restockDeliveries(scenario, restockLabel)];
   const stock = { onHandEaches, dailyUseEaches };
-  // Reach counts the stock on the selected day and the order only, never a
-  // restock still to come. Stock already gone and nothing ordered: reach is
-  // the last day there was stock.
-  const series = stockByDay({ ...stock, deliveries: all, days: lastDay });
-  const before = stockByDay({ ...stock, deliveries: restockDeliveries(scenario), days: day });
+  // Reach counts the stock on the selected day and the order. Stock already
+  // gone and nothing ordered: reach is the last day there was stock.
+  const series = stockByDay({ ...stock, deliveries: placed, days: lastDay });
+  const before = stockByDay({ ...stock, deliveries: [], days: day });
   let last = day;
   if (!order.length) while (last > 0 && before[last].eaches === 0 && before[last - 1].eaches === 0) last -= 1;
   const here = before[day].eaches;
   const reachDay = !order.length && here === 0
     ? last
     : day + Math.floor(coverSupply({ onHandEaches: here, dailyUseEaches, deliveries: order }).reach);
-  const out = emptyDays({ ...stock, deliveries: all }, Math.max(targetDay, reachDay));
+  const out = emptyDays({ ...stock, deliveries: placed }, Math.max(targetDay, reachDay));
   // Days with no stock before the order runs out.
   const gapDays = out.reduce((sum, [first, last]) => sum + Math.max(0, Math.min(last, reachDay) - first + 1), 0);
   // Days with no stock still ahead of the selected day and before the order
-  // arrives, restock counted. Only these make the plan Critical: days already
+  // arrives. Only these make the plan Critical: days already
   // behind cannot be changed, and days after the order is used up are a
   // shortfall. With no order, every empty day ahead counts.
   const until = placed.length ? reachDay : lastDay;
@@ -294,20 +283,18 @@ function outcome({ scenario, order, day, lastDay, restockLabel }) {
  * Everything the dashboard draws for the selected day, from one place, so no
  * two tiles can disagree. It reads the scenario and changes nothing.
  *
- * :param scenario: { onHandEaches, dailyUseEaches, restockDay, restockEaches, targetDay }.
- * :param plan: Plan deliveries, arrival counted from the order day.
- * :param transfer: In-house transfer deliveries, counted the same way.
+ * :param scenario: { onHandEaches, dailyUseEaches, targetDay }.
+ * :param plan: The picked order's deliveries, arrival counted from the order day.
  * :param day: The selected day, from 0 to the target day.
- * :param restockLabel: Name of the restock.
  * :return: { day, targetDay, lastDay, eaches, daysLeft, goalDays, coveredDays,
- *   percent, status, outAfter, none, plan, transfer }. outAfter is the day
- *   after which stock had run out, or null while there is stock.
+ *   percent, status, outAfter, none, plan }. none is no action. outAfter is the
+ *   day after which stock had run out, or null while there is stock.
  */
-export function dayView({ scenario, plan = [], transfer = [], day, restockLabel, lastDay = trendDays(scenario.targetDay, plan, transfer) }) {
+export function dayView({ scenario, plan = [], day, lastDay = trendDays(scenario.targetDay) }) {
   const { targetDay, dailyUseEaches } = scenario;
   const here = itemOnDay({ scenario, targetDay, day });
-  const paths = Object.fromEntries(Object.entries({ none: [], plan, transfer })
-    .map(([name, order]) => [name, outcome({ scenario, order, day, lastDay, restockLabel })]));
+  const paths = Object.fromEntries(Object.entries({ none: [], plan })
+    .map(([name, order]) => [name, outcome({ scenario, order, day, lastDay })]));
   let outAfter = null;
   if (here.eaches === 0) {
     outAfter = day;
@@ -329,10 +316,10 @@ export function dayView({ scenario, plan = [], transfer = [], day, restockLabel,
  * The most stock on any day for any order day, so the trend keeps one scale.
  * orders gives each day its own order; order is the same one for every day.
  */
-export function trendTop({ scenario, order = [], orders = () => order, lastDay = trendDays(scenario.targetDay, order) }) {
+export function trendTop({ scenario, order = [], orders = () => order, lastDay = trendDays(scenario.targetDay) }) {
   let top = 1;
   for (let day = 0; day <= scenario.targetDay; day += 1) {
-    const deliveries = [...orderOn(orders(day), day), ...restockDeliveries(scenario)];
+    const deliveries = orderOn(orders(day), day);
     const series = stockByDay({ onHandEaches: scenario.onHandEaches, dailyUseEaches: scenario.dailyUseEaches, deliveries, days: lastDay });
     top = Math.max(top, peakStock(series).eaches);
   }

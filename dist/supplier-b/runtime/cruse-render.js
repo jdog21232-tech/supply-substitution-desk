@@ -1,7 +1,7 @@
 // Presentation renderers use DOM nodes and a small allowlist. Model output never
 // supplies executable code, SVG markup, network resources, or global CSS.
 // Changed by agentic-web. See README.md in this folder for what changed.
-import { trustedHtml } from "./trusted-types.js?v=3f3c0239c735";
+import { trustedHtml } from "./trusted-types.js?v=b68ae5242c58";
 
 export const PRESENTATION_CSS = `
 .ns-presentation{align-self:stretch;display:flex;flex-direction:column;gap:12px;min-width:0}

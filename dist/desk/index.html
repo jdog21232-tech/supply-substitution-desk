@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="desk-build" content="3f3c0239c735">
+    <meta name="desk-build" content="b68ae5242c58">
     <title>Hospital Supply Substitution Desk</title>
     <script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
     <style>
@@ -234,7 +234,13 @@ button:disabled { cursor: not-allowed; }
 .spark-base { stroke: var(--faint); stroke-width: 1; }
 .spark-dot { fill: var(--ink); stroke: var(--well); stroke-width: 2; }
 
-.requests { margin-top: 14px; padding: 8px; }
+.requests { margin-top: 8px; }
+.supply { padding: 10px 8px 8px; }
+.supply .pair { gap: 0; }
+.supply .stat { padding: 2px 10px 0; min-width: 0; }
+.supply .stat + .stat, #dash-small .small + .small { border-left: 1px solid var(--line); }
+.supply .stat .well { margin: 0; }
+#dash-small { padding: 0; gap: 0; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
 .request-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .request { background: var(--well); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; min-height: 184px; }
 .request-top { display: flex; justify-content: space-between; align-items: flex-start; }
@@ -265,17 +271,26 @@ button:disabled { cursor: not-allowed; }
 .pin-text::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--click-text); }
 .pin-text i { font-style: normal; } .pin-text b { font-weight: inherit; }
 .pin:hover .pin-text { color: var(--click-text); }
-.dial { position: relative; margin: -14px -6px 0; text-align: center; }
+.dial { position: relative; margin: 0 -6px; text-align: center; }
+.dial-arc { position: relative; }
+.dial-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 0 6px 12px; }
+.choice { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: var(--pill); background: var(--card); box-shadow: var(--lift); }
+.choice button, .choice button:hover:not(:disabled) { min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--pill); background: transparent; color: var(--ink); font: 600 13px/1.2 var(--head); letter-spacing: -0.02em; white-space: nowrap; }
+.choice button:hover:not([aria-pressed="true"]) { background: var(--well); }
+.choice button[aria-pressed="true"], .choice button[aria-pressed="true"]:hover:not(:disabled) { background: var(--strong); color: var(--on-strong); }
 .dial svg { display: block; width: 100%; height: auto; overflow: visible; }
 .dial input { position: absolute; left: calc(4% - 12px); top: 0; width: calc(92% + 24px); max-width: none; height: 104px; margin: 0; padding: 0; opacity: 0; cursor: grab; }
 .dial:has(input:focus-visible) .knob { stroke: var(--click-edge); stroke-width: 4; }
 .dial p { margin: 0; line-height: 1.4; }
 #day-label { font: 700 16px/1.4 var(--head); letter-spacing: -0.03em; }
 #day-stock { font-size: 13px; color: var(--muted); }
-#day-wait { font-size: 13px; color: var(--ink); min-height: 2.8em; text-wrap: balance; }
+#day-stock, #day-pick, #day-wait { min-height: 2.8em; text-wrap: balance; }
+#day-pick { font-size: 13px; font-weight: 650; color: var(--ink); }
+#day-wait { font-size: 13px; color: var(--ink); }
 .tick { stroke: var(--faint); stroke-width: 2.2; } .tick-on { stroke: var(--ink); stroke-width: 2.2; }
 .knob { fill: var(--strong); stroke: var(--bg); stroke-width: 3; } .knob-eye { fill: var(--on-strong); } .knob-stem { stroke: var(--strong); stroke-width: 3; stroke-linecap: round; }
-.dial-steps { position: absolute; left: 6px; bottom: 176px; display: grid; gap: 8px; z-index: 2; }
+.dial-steps { display: flex; flex-direction: row-reverse; gap: 6px; }
+.dial-steps .round { width: 40px; height: 40px; min-width: 40px; }
 .dial-steps .round:disabled { color: var(--faint); }
 
 .sc-slab-t { fill: var(--s-cap); } .sc-slab-l { fill: var(--s-slab-l); } .sc-slab-r { fill: var(--s-slab-r); }
@@ -336,7 +351,9 @@ button:disabled { cursor: not-allowed; }
 .small .tile-label { margin-top: 4px; }
 .small-line { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; }
 .small-line b { font: 700 22px/1.3 var(--head); letter-spacing: -0.06em; }
-.small-line span { font-size: 13px; color: var(--muted); }
+.small-line span { font-size: 13px; line-height: 1.35; color: var(--muted); }
+.small:first-child .small-line span { flex-basis: 100%; min-height: 2.7em; }
+.trend-mode { flex: none; padding: 7px 14px; border: 1px solid var(--field); border-radius: var(--pill); font: 600 13px/1.2 var(--head); letter-spacing: -0.02em; white-space: nowrap; }
 .gauge-card { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr); gap: 12px; }
 .gauge-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 36px; }
 .gauge { display: block; width: 100%; max-width: 270px; margin: 2px auto 0; overflow: visible; }
@@ -400,13 +417,13 @@ button:disabled { cursor: not-allowed; }
 @media (min-width: 1241px) { .trend-figure { height: 44px; } }
 @media (max-width: 1240px) { .trend-figure { flex-wrap: wrap; } .trend-figure .trend-outcome { order: 3; flex: 1 0 100%; min-height: 2.7em; padding: 4px 0 0; } .bars { --bars-top: 29px; } .trend-legend { top: 5px; } }
 @media (max-width: 360px) { .bars { --bars-top: 40px; } }
-@media (max-width: 520px) { .dash .dash-room .room { width: 87%; margin-inline: auto; } .gauge-card .gauge { max-width: 196px; } .sections .group:not([open]) > summary { padding-block: 7px; } .group-flags { gap: 2px; } .group-flags .flag { font-size: 11.5px; padding-block: 0; } .pair > .stat { min-width: 0; } .stat .tile-number span { flex-basis: 100%; } }
+@media (max-width: 520px) { .dash .dash-room .room { width: 72%; margin-inline: auto; } .supply .stat .spark { height: 40px; } .dash-room #day-stock { min-height: 1.4em; } .dash-room .dial-bar { margin-bottom: 6px; } .supply .requests { margin-top: 6px; } .gauge-card .gauge { max-width: 196px; } .sections .group:not([open]) > summary { padding-block: 7px; } .group-flags { gap: 2px; } .group-flags .flag { font-size: 11.5px; padding-block: 0; } .pair > .stat { min-width: 0; } .stat .tile-number span { flex-basis: 100%; } }
 .mark { position: absolute; top: calc(var(--bars, 104px) + var(--bars-top, 24px) + 2px); width: 0; }
 .mark i { position: absolute; left: -6px; top: 1px; box-sizing: border-box; width: 12px; height: 12px; border-radius: 50%; border: 4px solid var(--strong); background: var(--card); }
-.mark-restock i { border-color: var(--mid); }
+.mark-order i { border-color: var(--mid); }
 .mark b, .mark small { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; line-height: 1.3; }
 .mark b { top: 15px; font: 600 max(12px, calc(11px / var(--z, 1)))/1.3 var(--head); letter-spacing: -0.03em; } .mark small { top: 29px; font-size: max(11.5px, calc(11px / var(--z, 1))); color: var(--muted); }
-.mark-restock b, .mark-restock small { transform: translateX(-72%); } .mark-target b, .mark-target small { transform: translateX(-28%); }
+.mark.side-left b, .mark.side-left small { transform: translateX(calc(-100% + 5px)); } .mark.side-right b, .mark.side-right small { transform: translateX(-5px); } .mark.side-start b, .mark.side-start small { transform: translateX(-6px); }
 .bars-tip { position: absolute; top: -34px; z-index: 1; display: grid; padding: 7px 12px; border-radius: 12px; background: var(--strong); color: var(--on-strong); font-size: 12px; line-height: 1.4; white-space: nowrap; pointer-events: none; }
 .bars-tip[hidden] { display: none; }
 .bars-tip b { font-family: var(--head); }
@@ -606,7 +623,7 @@ dialog::backdrop { background: rgba(18, 20, 24, 0.5); }
 .assistant-review .assistant-decline { background: transparent; color: var(--click-text); }
 
 /* ---------- Narrower screens ---------- */
-@media (max-width: 520px), (min-width: 1241px) and (max-width: 1400px) {
+@media (max-width: 520px), (min-width: 821px) and (max-width: 1000px), (min-width: 1241px) and (max-width: 1400px) {
   .pin-text { padding-top: 5px; padding-bottom: 5px; line-height: 1.3; text-align: left; border-radius: 18px; } .pin-text i { display: none; } .pin-text b { display: block; font-weight: 500; color: var(--muted); }
 }
 /* POLISH-01: on narrow one-window screens, keeps the sample item names whole and "Why?" clear of the next heading. */
@@ -638,14 +655,16 @@ dialog::backdrop { background: rgba(18, 20, 24, 0.5); }
   .nav-pills a { flex: 1 1 auto; min-height: 46px; padding: 0 6px; font-size: 12.5px; letter-spacing: -0.04em; }
   .nav-pills a[aria-current] svg { display: none; }
   .dash { display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding-top: 0; }
-  .dash h1 { margin: 22px 0 12px; font-size: 46px; }
-  .sample-line { margin-bottom: 20px; }
-  .dash #assume-toggle { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 30px; margin: -14px 0 2px; padding: 0; border: 0; background: transparent; color: var(--click-text); font: 600 13px/1.3 var(--head); letter-spacing: -0.02em; position: relative; }
+  .dash-left { display: contents; }
+  .dash-room { order: 1; } #supply { order: 2; } .dash-right { order: 3; } #alert-live { order: 4; }
+  .dash h1 { margin: 22px 0 0; font-size: 46px; }
+  .dash .sample-line { margin-bottom: 0; }
+  .dash #assume-toggle { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 30px; margin: -6px 0 0; padding: 0; border: 0; background: transparent; color: var(--click-text); font: 600 13px/1.3 var(--head); letter-spacing: -0.02em; position: relative; }
   #assume-toggle::before { content: ""; position: absolute; inset: -7px 0; }
   #assume-toggle::after { content: "+"; font-size: 17px; } #assume-toggle[aria-expanded="true"]::after { content: "\2212"; }
   #assume-toggle[aria-expanded="false"] + #day-assume { display: none; }
   .dash-right { display: block; } .dash-right > * + * { margin-top: 14px; }
-  .room, .dial { margin-left: 0; margin-right: 0; }
+  .room, .dial { margin-left: 0; margin-right: 0; } #day-assume { margin-bottom: 0; }
   .alerts { inset: 76px 16px auto 16px; width: auto; }
   .screen, .panel { padding: 22px 18px; border-radius: 26px; }
   #ns-anodes, .product-block { grid-template-columns: minmax(0, 1fr); }
@@ -764,19 +783,23 @@ button.flag { min-height: var(--tap); } button.flag:hover { background: var(--ca
 
 /* ---------- Dashboard in a shorter window ---------- */
 .dash.is-compact { padding-top: 0; margin-inline: auto; }
-.dash.is-compact .dash-right { padding-top: 0; } .dash.is-compact .gauge-card, .dash.is-compact .trend, .dash.is-compact .requests { margin-top: 10px; }
+.dash.is-compact .dash-right { padding-top: 0; } .dash.is-compact .gauge-card, .dash.is-compact .trend { margin-top: 10px; }
 .dash.is-compact h1 { margin: 8px 0 8px; font-size: clamp(34px, 3vw, 42px); } .dash.is-compact h1 span { display: inline; }
 .dash.is-compact .sample-line { margin-bottom: 12px; }
 .dash.is-compact .small { position: relative; padding: 10px 14px; } .dash.is-compact .small .tile-top { position: absolute; right: 10px; top: 10px; } .dash.is-compact .small .tile-top > .ico { display: none; } .dash.is-compact .small .tile-label { margin-top: 0; }
 .dash.is-compact .small-line { justify-content: flex-start; }
+.dash.is-compact .small .tile-top .round { width: 36px; height: 36px; }
 /* POLISH-01: the amount and the line under it stay clear of the round button. */
-.dash.is-compact .small .tile-top .round { width: 36px; height: 36px; } .dash.is-compact .small:first-child .small-line span { flex-basis: 100%; }
 @media (min-width: 1241px) and (max-width: 1400px) { .dash.is-compact .small-line b { font-size: 19px; } }
 .dash.is-compact .gauge-card { padding: 12px 16px; } .dash.is-compact .gauge-days { margin-bottom: 0; }
 .dash.is-compact .trend { padding: 12px 16px 14px; } .dash.is-compact .trend-figure { margin-top: 0; } .dash.is-compact .trend-number b { font-size: 34px; } 
 .dash.is-compact .dash-source { margin-top: 8px; }
-.dash.is-compact .room, .dash.is-compact .dial { width: var(--room, 86%); margin-inline: auto; }
-.dash.is-compact .dial-steps { left: -62px; bottom: 62px; gap: 6px; }
+.dash.is-compact .room { width: var(--room, 86%); margin-inline: auto; }
+.dash.is-compact .dial-bar { margin-bottom: 2px; }
+.dash.is-compact .choice button { min-height: 34px; } .dash.is-compact .dial-steps .round { width: 36px; height: 36px; min-width: 36px; }
+.dash.is-compact .dial-arc { width: 72%; margin-inline: auto; }
+.dash.is-tight #day-stock, .dash.is-tight #day-pick, .dash.is-tight #day-wait { line-height: 1.25; min-height: 2.5em; }
+.dash.is-tight #day-stock { min-height: 1.25em; } .dash.is-tight #day-label { line-height: 1.25; }
 .dash.is-tight { --bars: 64px; } .dash.is-tight .bars { --bars-top: 22px; } .dash.is-tight #day-assume { margin: -2px 0 8px; line-height: 1.35; }
 .dash.is-tight .sample-line { margin-bottom: 8px; line-height: 1.4; }
 .dash.is-tight .stat { padding: 10px 14px; } .dash.is-tight .stat .tile-top { min-height: 0; } .dash.is-tight .stat .well { padding-block: 2px; } .dash.is-tight .stat .spark { height: 52px; }
@@ -802,16 +825,27 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
 @keyframes settle { from { opacity: 0; translate: 0 10px; } }
 @keyframes appear { from { opacity: 0; } }
 @keyframes grow { from { transform: scaleX(0); } }
+/* No action on a Critical day. Red comes from the bad-status token. Nothing
+   moves or resizes: only the fill and the ring change, once a second for five
+   seconds, then it stays solid. */
+#supply.is-alert, #dash-small.is-alert, #dash-trend.is-alert { background: color-mix(in srgb, var(--st-bad) 10%, var(--card)); box-shadow: inset 0 0 0 2px var(--st-bad), var(--lift); }
+.pin.is-alert .pin-text { box-shadow: 0 0 0 2px var(--st-bad), var(--lift); }
+.cta.is-urgent, .cta.is-urgent:hover:not(:disabled) { background: var(--st-bad); border-color: var(--st-bad); color: var(--card); font-size: 14px; line-height: 1.2; padding-left: 12px; padding-right: 54px; }
+.cta.is-urgent .cta-end { background: var(--card); color: var(--st-bad); }
+@media (prefers-reduced-motion: no-preference) {
+  #supply.is-alert, #dash-small.is-alert, #dash-trend.is-alert { animation: alarm 1s ease-in-out 5; }
+}
+@keyframes alarm { 50% { background: color-mix(in srgb, var(--st-bad) 24%, var(--card)); box-shadow: inset 0 0 0 4px var(--st-bad), 0 0 0 4px color-mix(in srgb, var(--st-bad) 35%, transparent); } }
+.plan-note { grid-column: 1 / -1; margin: 0; font-size: 13px; font-weight: 650; color: var(--muted); }
+@media (max-width: 520px) { .sections .group.is-plan-view:not([open]) .group-today { display: block; } }
 /* 11 px or more as shown, also when the page is scaled down to fit (--z). */
 .dash { --floor: calc(11.05px / var(--z, 1)); }
 .dash.dash :is(.state, .watch .key, .trend-outcome) { font-size: max(12px, var(--floor)); }
 .dash.dash :is(.watch-item, .dash-source) { font-size: max(12.5px, var(--floor)); }
-.dash.dash :is(.sample-line, .request-sub, .request-item, .request-state, .request-deal, .pin-text, .small-line span, .tile-sub, .gauge-days, button.bar-why, .dash-room #day-stock, .dash-room #day-wait, .watch-item b) { font-size: max(13px, var(--floor)); }
+.dash.dash :is(.sample-line, .request-sub, .request-item, .request-state, .request-deal, .pin-text, .small-line span, .tile-sub, .gauge-days, button.bar-why, .dash-room #day-stock, .dash-room #day-pick, .dash-room #day-wait, .watch-item b, .choice button, .trend-mode) { font-size: max(13px, var(--floor)); }
 @media (min-width: 1241px) and (max-width: 1340px) { .dash.dash .gauge-head h2, .dash.dash .watch > h2 { font-size: max(13.5px, var(--floor)); } }
-.dash.dash :is(.tile-label, .tile-number span, .request-name, .text-button, .trend-number span) { font-size: max(14px, var(--floor)); }
+.dash.dash :is(.tile-label, .tile-number span, .request-name, .text-button, .trend-number span, .cta.is-urgent) { font-size: max(14px, var(--floor)); }
 @media (min-width: 1241px) { .dash.dash .trend-figure { height: max(44px, calc(3.6 * var(--floor))); } }
-@media (max-width: 520px) { .dash-room .dial-steps { bottom: 146px; } }
-@media (max-width: 380px) { .dash-room .dial-steps { bottom: 122px; } }
 /* Keeps the closed phone page under its height limit with three flags on every tile. */
 @media (max-width: 520px) { .dash.dash { gap: 10px; } .dash.dash h1 { margin-top: 14px; } body { padding-bottom: 20px; } }
 /* On a phone the day is on the bar above, so the closed tiles keep their room for flags. */
@@ -821,15 +855,15 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
 /* Three flags stay on one line, so a later day does not make a tile taller. */
 @media (min-width: 1241px) { .sections .group:not([open]) > summary { padding-right: 30px; padding-left: 12px; } .sections .group:not([open]) .group-flags { gap: 3px; } .sections .group:not([open]) .group-flags .flag { gap: 4px; padding-inline: 6px; font-size: 12px; } .sections .group:not([open]) .group-flags .flag::before { width: 6px; height: 6px; } }
 </style>
-    <link rel="stylesheet" href="layouts.css?v=3f3c0239c735">
-    <link rel="modulepreload" href="site.js?v=3f3c0239c735">
-    <link rel="modulepreload" href="screens.js?v=3f3c0239c735">
-    <link rel="modulepreload" href="dashboard.js?v=3f3c0239c735">
-    <link rel="modulepreload" href="sections.js?v=3f3c0239c735">
-    <link rel="modulepreload" href="shared/copy.mjs?v=3f3c0239c735">
-    <link rel="stylesheet" href="styles.css?v=3f3c0239c735" media="print" onload="this.media='all'">
-    <script src="shared/theme.js?v=3f3c0239c735" defer></script>
-    <script type="module" src="site.js?v=3f3c0239c735"></script>
+    <link rel="stylesheet" href="layouts.css?v=b68ae5242c58">
+    <link rel="modulepreload" href="site.js?v=b68ae5242c58">
+    <link rel="modulepreload" href="screens.js?v=b68ae5242c58">
+    <link rel="modulepreload" href="dashboard.js?v=b68ae5242c58">
+    <link rel="modulepreload" href="sections.js?v=b68ae5242c58">
+    <link rel="modulepreload" href="shared/copy.mjs?v=b68ae5242c58">
+    <link rel="stylesheet" href="styles.css?v=b68ae5242c58" media="print" onload="this.media='all'">
+    <script src="shared/theme.js?v=b68ae5242c58" defer></script>
+    <script type="module" src="site.js?v=b68ae5242c58"></script>
   </head>
   <body>
     <a class="skip" href="#main" id="skip-link">Skip to main content</a>
@@ -870,34 +904,46 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
           <p class="sample-line" id="sample-line">Sample data. No patient data. This tool compares listed specifications. It does not decide clinical equivalence.</p>
           <button type="button" id="assume-toggle" aria-expanded="false" aria-controls="day-assume"></button>
           <p id="day-assume"></p>
-          <div class="pair" id="dash-stats"></div>
-          <section class="tile requests" aria-labelledby="requests-heading">
-            <h2 class="sr-only" id="requests-heading">Substitution requests</h2>
-            <div class="request-row" id="dash-requests"></div>
-            <div class="request-actions">
-              <button type="button" class="round" id="dash-chat" aria-label="Ask the assistant"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14v10H11l-4 3.5v-3.5H5z"/></svg></button>
-              <button type="button" class="round" id="dash-walk" aria-label="Walk through it (no key)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12l10-6z"/></svg></button>
-              <button type="button" class="cta" id="dash-ask">Ask suppliers<span class="cta-end" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9.5 8H16v6.5"/></svg></span></button>
+          <section class="tile supply" id="supply" aria-labelledby="requests-heading">
+            <div class="pair" id="dash-stats"></div>
+            <div class="requests">
+              <h2 class="sr-only" id="requests-heading">Substitution requests</h2>
+              <div class="request-row" id="dash-requests"></div>
+              <div class="request-actions">
+                <button type="button" class="round" id="dash-chat" aria-label="Ask the assistant"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14v10H11l-4 3.5v-3.5H5z"/></svg></button>
+                <button type="button" class="round" id="dash-walk" aria-label="Walk through it (no key)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12l10-6z"/></svg></button>
+                <button type="button" class="cta" id="dash-ask"><span class="cta-words">Ask suppliers</span><span class="cta-end" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9.5 8H16v6.5"/></svg></span></button>
+              </div>
             </div>
           </section>
+          <p class="sr-only" id="alert-live" role="alert"></p>
         </div>
         <section class="dash-room" aria-label="Supply room">
-          <div class="room"><div id="room-art"></div><div id="room-pins"></div></div>
           <div class="dial">
+            <div class="dial-bar">
+            <div class="choice" role="group" aria-label="What to show">
+              <button type="button" data-choice="none" aria-pressed="false">No action</button>
+              <button type="button" data-choice="best" aria-pressed="true">Best plan</button>
+            </div>
             <div class="dial-steps">
               <button type="button" class="round" id="day-later" aria-label="One day later"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
               <button type="button" class="round" id="day-today" aria-label="Back to today"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg></button>
               <button type="button" class="round" id="day-earlier" aria-label="One day earlier"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
             </div>
+            </div>
+            <div class="dial-arc">
             <svg viewBox="0 0 520 104" id="dial-art" aria-hidden="true"></svg>
             <input type="range" id="day-range" min="0" max="15" step="1" value="0" aria-label="Day to show">
+            </div>
             <p id="day-label">Today</p>
             <p id="day-stock"></p>
+            <p id="day-pick"></p>
             <p id="day-wait"></p>
           </div>
+          <div class="room"><div id="room-art"></div><div id="room-pins"></div></div>
         </section>
         <div class="dash-right">
-          <div class="pair" id="dash-small"></div>
+          <div class="tile pair" id="dash-small"></div>
           <section class="tile gauge-card" id="dash-gauge" aria-label="Target covered"></section>
           <section class="tile trend" id="dash-trend" aria-label="Stock by day"></section>
           <p class="dash-source" id="dash-source"></p>
@@ -989,7 +1035,7 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
         <a id="link-b" href="https://sample-supplier-b.onrender.com/">Sample Supplier B</a>
         <a id="link-c" href="https://sample-supplier-c.onrender.com/">Sample Supplier C</a>
       </p>
-      <p class="footer">JustGreen Technology <span class="build" id="build-label">Version 3f3c02</span></p>
+      <p class="footer">JustGreen Technology <span class="build" id="build-label">Version b68ae5</span></p>
       </div>
     </main>
     <div class="alerts" id="alerts-panel" popover aria-labelledby="alerts-heading">
@@ -1040,7 +1086,7 @@ button:active:not(:disabled), .nav-pills a:active { box-shadow: inset 0 0 0 99px
       // Plain script in the page itself, so it still runs when the files it
       // checks are old. Each of this page's modules records its version.
       (function () {
-        var version = "3f3c0239c735";
+        var version = "b68ae5242c58";
         var files = "build-check.js chat.js consent.js dashboard.js export.js item-view.js plan-view.js quotes.js registry.js scene.js screens.js sections.js shared/bars.mjs shared/briefs.mjs shared/contracts.mjs shared/copy.mjs shared/coverage.mjs shared/dashboard.mjs shared/dates.mjs shared/day.mjs shared/gate.mjs shared/inhouse.mjs shared/plan-cost.mjs shared/plan.mjs shared/quote.mjs shared/red-words.mjs shared/request.mjs shared/spec-fields.mjs shared/supply-detail.mjs shared/units.mjs shared/why-dialog.mjs site-actions.js site.js timeline.js view-util.js".split(" ");
         addEventListener("load", function () {
           var seen = window.deskBuilds;

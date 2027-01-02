@@ -1,26 +1,26 @@
-;(globalThis.deskBuilds ??= new Map()).set("screens.js", "3f3c0239c735");
+;(globalThis.deskBuilds ??= new Map()).set("screens.js", "b68ae5242c58");
 // Desk screens 1 to 5. Decisions come from shared gate, units, coverage and plan.
 
-import { COPY, countEntry } from "./shared/copy.mjs?v=3f3c0239c735";
-import { quoteBySpec } from "./shared/quote.mjs?v=3f3c0239c735";
-import { buildRequestText } from "./shared/request.mjs?v=3f3c0239c735";
-import { quoteCardModel, showConsentCard } from "./consent.js?v=3f3c0239c735";
-import { askSupplier } from "./registry.js?v=3f3c0239c735";
-import { ActionBridgeClient } from "./runtime/action-transport.js?v=3f3c0239c735";
-import { SiteActions, buildPlanSummary, planLineText } from "./site-actions.js?v=3f3c0239c735";
-import { QuoteStore } from "./quotes.js?v=3f3c0239c735";
-import { CONTRACTS, changeRows, contractFirst } from "./shared/contracts.mjs?v=3f3c0239c735";
-import { reveal } from "./sections.js?v=3f3c0239c735";
-import { barRule, barStatus, statusWord, whyButton } from "./shared/bars.mjs?v=3f3c0239c735";
-import { bindWhyDialog } from "./shared/why-dialog.mjs?v=3f3c0239c735";
-import { productDetail, supplierRows } from "./shared/supply-detail.mjs?v=3f3c0239c735";
-import { Dashboard, dayRuns } from "./dashboard.js?v=3f3c0239c735";
-import { deskDay } from "./shared/day.mjs?v=3f3c0239c735";
-import { itemOnDay } from "./shared/dashboard.mjs?v=3f3c0239c735";
-import { contractChip, copyText, count as formatCount, daysLeftValue, escapeHtml, fill, moneyFromCents } from "./view-util.js?v=3f3c0239c735";
-import { evaluationHtml, planHtml } from "./plan-view.js?v=3f3c0239c735";
-import { itemHtml } from "./item-view.js?v=3f3c0239c735";
-import { downloadSchedule } from "./export.js?v=3f3c0239c735";
+import { COPY, countEntry } from "./shared/copy.mjs?v=b68ae5242c58";
+import { quoteBySpec } from "./shared/quote.mjs?v=b68ae5242c58";
+import { buildRequestText } from "./shared/request.mjs?v=b68ae5242c58";
+import { quoteCardModel, showConsentCard } from "./consent.js?v=b68ae5242c58";
+import { askSupplier } from "./registry.js?v=b68ae5242c58";
+import { ActionBridgeClient } from "./runtime/action-transport.js?v=b68ae5242c58";
+import { SiteActions, buildPlanSummary, planLineText } from "./site-actions.js?v=b68ae5242c58";
+import { QuoteStore } from "./quotes.js?v=b68ae5242c58";
+import { CONTRACTS, changeRows, contractFirst } from "./shared/contracts.mjs?v=b68ae5242c58";
+import { reveal } from "./sections.js?v=b68ae5242c58";
+import { barRule, barStatus, statusWord, whyButton } from "./shared/bars.mjs?v=b68ae5242c58";
+import { bindWhyDialog } from "./shared/why-dialog.mjs?v=b68ae5242c58";
+import { productDetail, supplierRows } from "./shared/supply-detail.mjs?v=b68ae5242c58";
+import { Dashboard, dayRuns } from "./dashboard.js?v=b68ae5242c58";
+import { deskDay } from "./shared/day.mjs?v=b68ae5242c58";
+import { itemOnDay } from "./shared/dashboard.mjs?v=b68ae5242c58";
+import { caseWords, contractChip, copyText, count as formatCount, daysLeftValue, escapeHtml, fill, moneyFromCents, pickText, siteName } from "./view-util.js?v=b68ae5242c58";
+import { evaluationHtml, planHtml } from "./plan-view.js?v=b68ae5242c58";
+import { itemHtml } from "./item-view.js?v=b68ae5242c58";
+import { downloadSchedule } from "./export.js?v=b68ae5242c58";
 
 const PRESETS = {
   M: {
@@ -40,7 +40,6 @@ const PRESETS = {
     boxesPerCase: 10,
     onHandEaches: 4000,
     dailyUseEaches: 1000,
-    restockEaches: 14000,
     daysLeft: 4,
     restockDay: 12,
     safetyMarginDays: 3,
@@ -64,7 +63,6 @@ const PRESETS = {
     boxesPerCase: 10,
     onHandEaches: 2000,
     dailyUseEaches: 500,
-    restockEaches: 7000,
     daysLeft: 4,
     restockDay: 10,
     safetyMarginDays: 3,
@@ -182,7 +180,9 @@ export class DeskScreens {
   }
 
   static computedPlanSummary() {
-    if (Dashboard.day > 0) return DeskScreens.daySummary(DeskScreens.picture());
+    const now = DeskScreens.picture();
+    if (now.move) return DeskScreens.moveSummary(now);
+    if (Dashboard.day > 0) return DeskScreens.daySummary(now);
     const current = DeskScreens.currentPlan();
     if (!current) return "";
     if (current.fromAnswers) return SiteActions.readComparison().planSummary;
@@ -254,7 +254,6 @@ export class DeskScreens {
       listed: DeskScreens.listedRows(),
       source: source?.fromAnswers ? "answers" : "saved",
       contacts: Object.fromEntries(["a", "b", "c"].map((id) => [id, session.store.supplierState(id).status])),
-      restockLabel: copyText(COPY["desk.dash"].restockName),
       transferLabel: copyText(COPY["desk.v5"].sourceInHouse),
     };
     const key = JSON.stringify(input);
@@ -264,6 +263,13 @@ export class DeskScreens {
     }
     if (!DeskScreens.pictures.has(day)) DeskScreens.pictures.set(day, deskDay({ ...input, day }));
     return DeskScreens.pictures.get(day);
+  }
+
+  /** The best plan in words when it is an in-house transfer. */
+  static moveSummary(pic) {
+    const { move } = pic;
+    const head = fill(copyText(COPY["desk.plan"].movePlan), { day: pic.day, cases: caseWords(move.cases), site: siteName(move), reach: pic.reachDay });
+    return pic.emptyDays ? head + " " + DeskScreens.emptyLine(pic) : head;
   }
 
   /** The plan of a later day in words, from the day picture alone. */
@@ -329,7 +335,7 @@ export class DeskScreens {
   /**
    * Each sample item with its days left and status on a day. The current item
    * uses the edited numbers. No order is counted for any of them: by a day,
-   * each one has only used its stock and taken its own regular restock.
+   * each one has only used its stock.
    */
   static watchItems(day = 0) {
     return (DeskScreens.examples || []).map((example) => {
@@ -395,7 +401,6 @@ export class DeskScreens {
     session.scenario = {
       onHandEaches: example.onHandEaches,
       dailyUseEaches: example.dailyUseEaches,
-      restockEaches: example.restockEaches,
       restockDay: example.restockDay,
       safetyMarginDays: example.safetyMarginDays,
       targetDay: example.restockDay + example.safetyMarginDays,
@@ -453,7 +458,6 @@ export class DeskScreens {
     session.scenario = {
       onHandEaches: preset.onHandEaches,
       dailyUseEaches: preset.dailyUseEaches,
-      restockEaches: preset.restockEaches,
       restockDay: preset.restockDay,
       safetyMarginDays: preset.safetyMarginDays,
       targetDay: preset.restockDay + preset.safetyMarginDays,
@@ -735,7 +739,7 @@ export class DeskScreens {
   }
 
   static async savedQuote(supplierId, args) {
-    const response = await fetch(new URL("./saved/" + supplierId + ".json?v=3f3c0239c735", import.meta.url));
+    const response = await fetch(new URL("./saved/" + supplierId + ".json?v=b68ae5242c58", import.meta.url));
     if (!response.ok) {
       throw new Error("saved");
     }
@@ -881,25 +885,22 @@ export class DeskScreens {
     SiteActions.scenario = session.scenario;
     const answered = pic.source === "answers" && !pic.noAnswers;
     // Before any supplier is asked, this section shows the same sample plan as
-    // the dashboard and its tile, and says what in-house stock does alone.
+    // the dashboard and its tile.
     const sample = pic.source === "saved" && pic.lines.length > 0;
-    const headline = day > 0 ? DeskScreens.daySummary(pic, sample)
-      : sample
-        ? fill(copyText(COPY["desk.briefs"].planSaved), { day: Math.min(pic.reachDay, pic.targetDay), cost: moneyFromCents(pic.totalCents) })
-        : SiteActions.readComparison().planSummary;
+    const headline = pic.move ? DeskScreens.moveSummary(pic)
+      : day > 0 ? DeskScreens.daySummary(pic, sample)
+        : sample
+          ? fill(copyText(COPY["desk.briefs"].planSaved), { day: Math.min(pic.reachDay, pic.targetDay), cost: moneyFromCents(pic.totalCents) })
+          : SiteActions.readComparison().planSummary;
     root.innerHTML = planHtml({
       pic,
       scenario: session.scenario,
       headline,
       sample,
       critical: Boolean((answered && pic.message) || pic.noHelp),
-      inHouse: DeskScreens.inHouseSentence(),
-      inHouseOnly: sample && day === 0 ? DeskScreens.inHouseOnlyLine() : "",
       unit: DeskScreens.unitWord(),
       runs: dayRuns(pic.view.plan.out),
       cost: pic.cost,
-      // Said where the day figures count days that the plan does not.
-      restockNote: pic.planEmptyAhead !== pic.emptyAhead ? `<p class="quiet">${copyText(COPY["desk.plan"].noRestockCount)}</p>` : "",
       savedNote: Boolean(session.savedAnswers),
       message: answered && day === 0 && pic.message !== headline ? pic.message : "",
       asked: answered,
@@ -1144,31 +1145,6 @@ export class DeskScreens {
     }).join("");
   }
 
-  /** How far stock on hand plus the best in-house transfer goes with no supplier. */
-  static inHouseOnlyLine() {
-    const pic = DeskScreens.picture();
-    const { targetDay } = DeskScreens.session.scenario;
-    const cover = pic.transfer;
-    const day = Math.max(pic.view.none.reachDay, cover && cover.gap === 0 ? cover.reachDay : 0);
-    const copy = COPY["desk.briefs"];
-    return fill(copyText(day >= targetDay ? copy.inHouseOnlyFull : copy.inHouseOnly), { day, target: targetDay });
-  }
-
-  static inHouseSentence() {
-    const copy = COPY["desk.plan"];
-    const internal = COPY["desk.internal"];
-    const cover = DeskScreens.picture().transfer;
-    if (!cover) return "";
-    const site = copyText(internal[cover.nameKey]);
-    if (cover.coversTarget) return copyText(copy.inHouseFull);
-    if (cover.gap > 0) return fill(copyText(copy.inHouseGap), { site });
-    return fill(copyText(countEntry(copy.inHousePartial, copy.inHousePartialOne, cover.cases)), {
-      cases: cover.cases,
-      site,
-      day: cover.reachDay,
-    });
-  }
-
   static quoteTime(iso) {
     if (!iso) return "";
     const date = new Date(iso);
@@ -1335,5 +1311,18 @@ export class DeskScreens {
     dialog.querySelector("[data-transfer-close]")?.focus();
   }
 }
+
+SiteActions.bestPlan = () => {
+  if (!DeskScreens.session) return null;
+  const pic = DeskScreens.picture();
+  return {
+    day: pic.day,
+    onScreen: copyText(Dashboard.choice === "none" ? COPY["desk.dash"].trendNone : COPY["desk.dash"].choiceBest),
+    pick: pic.pick,
+    summary: pic.move ? DeskScreens.moveSummary(pic) + " " + pickText(pic) : pickText(pic),
+    purchaseCostCents: pic.totalCents,
+    noActionFirstDayWithoutStock: pic.noAction.outFrom,
+  };
+};
 
 export { quoteCardModel };

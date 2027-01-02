@@ -1,8 +1,8 @@
-;(globalThis.deskBuilds ??= new Map()).set("shared/coverage.mjs", "3f3c0239c735");
+;(globalThis.deskBuilds ??= new Map()).set("shared/coverage.mjs", "b68ae5242c58");
 // Coverage arithmetic. Pure module: no page or network access.
 // A delivery can be used from the morning after it arrives.
 
-import { requireWholeCount } from "./units.mjs?v=3f3c0239c735";
+import { requireWholeCount } from "./units.mjs?v=b68ae5242c58";
 
 /**
  * Compute reach and gap for on-hand stock plus deliveries.

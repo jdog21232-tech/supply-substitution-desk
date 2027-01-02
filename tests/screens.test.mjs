@@ -54,14 +54,10 @@ test("desk screens 1 to 5 keep the sample line and approved copy", async () => {
   }
 });
 
-test("size L shows Restock on day 10 and size M shows Restock on day 12", async () => {
-  const screens = await readFile(path.join(ROOT, "dist", "desk", "screens.js"), "utf8");
-  assert.equal(COPY["desk.block"].daysLeft.text, "4 days left. Restock on day 12.");
-  assert.equal(COPY["desk.block"].daysLeftL.text, "4 days left. Restock on day 10.");
-  assert.ok(COPY["desk.block"].daysLeft.text.includes("Restock on day 12"));
-  assert.ok(COPY["desk.block"].daysLeftL.text.includes("Restock on day 10"));
-  assert.ok(screens.includes("daysLeftValue"));
-  assert.ok(Object.isFrozen(COPY["desk.block"].daysLeftL));
+test("no copy names a restock: nothing arrives that was not ordered", () => {
+  for (const [screen, entries] of Object.entries(COPY)) {
+    for (const [key, entry] of Object.entries(entries)) assert.doesNotMatch(entry.text || "", /restock/i, screen + "." + key);
+  }
 });
 
 const SIZE_M = {

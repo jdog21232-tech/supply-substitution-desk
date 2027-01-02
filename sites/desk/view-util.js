@@ -60,3 +60,48 @@ export function contractChip(itemId) {
     ? `<span class="chip chip-contract">${escapeHtml(fill(copyText(copy.on), { number: CONTRACTS[itemId].number }))}</span>`
     : `<span class="chip chip-off">${copyText(copy.off)}</span>`;
 }
+
+/** "Day 7" or "Days 7 and 8": when the picked order arrives. */
+export function arrivalWords(pic) {
+  const copy = COPY["desk.dash"];
+  const days = [...new Set(pic.deliveries.map((row) => pic.day + row.arrivalDays))].sort((a, b) => a - b);
+  if (!days.length) return "";
+  return days.length === 1 ? fill(copyText(copy.arrivesOne), { day: days[0] }) : fill(copyText(copy.arrivesTwo), { first: days[0], last: days[days.length - 1] });
+}
+
+// Why the other order lost, from the same figures that ranked them.
+function pickReason(pic) {
+  const copy = COPY["desk.dash"];
+  const { transfer, supplierOrder: supplier, saves } = pic;
+  const more = (many, one, n) => fill(copyText(countEntry(many, one, n)), { n });
+  if (pic.pick === "transfer") {
+    if (!saves.supplier) return copyText(copy.whySupplierNone);
+    if (supplier.empty > transfer.empty) return more(copy.whySupplierMore, copy.whySupplierMoreOne, supplier.empty - transfer.empty);
+    return copyText(copy.whyTie);
+  }
+  if (!transfer) return copyText(copy.whyNoSite);
+  if (!saves.transfer) return copyText(copy.whyTransferNoDay);
+  if (transfer.empty > supplier.empty) {
+    return transfer.firstEmptyDay > transfer.arrivalDay ? fill(copyText(copy.whyTransferRunsOut), { day: transfer.firstEmptyDay })
+      : more(copy.whyTransferMore, copy.whyTransferMoreOne, transfer.empty - supplier.empty);
+  }
+  return fill(copyText(copy.whyTransferShort), { target: pic.targetDay });
+}
+
+/** The short label with the best plan's pick and why. */
+export function pickText(pic) {
+  const copy = COPY["desk.dash"];
+  if (pic.pick === "not-needed") return fill(copyText(copy.pickNotNeeded), { day: pic.targetDay });
+  if (pic.pick === "none") return fill(copyText(pic.noAnswers ? copy.pickNoAnswer : copy.pickNone), { day: pic.day });
+  return copyText(pic.pick === "transfer" ? copy.pickTransfer : copy.pickSupplier) + " " + pickReason(pic);
+}
+
+/** "1 case" or "4 cases". */
+export function caseWords(n) {
+  return counted(COPY["desk.v5"].caseCount, COPY["desk.v5"].caseCountOne, n);
+}
+
+/** The name of the internal site a transfer comes from. */
+export function siteName(move) {
+  return copyText(COPY["desk.internal"][move.nameKey]);
+}

@@ -183,64 +183,60 @@ test("the status list shows at most two items each, keeps its order, and always 
 
 // ---------- The selected day ----------
 // The same order, placed on the selected day: A-101 arrives 2 days later and
-// C-101 3 days later. The restock of 14,000 comes on day 12 (usable day 13).
+// C-101 3 days later. Nothing arrives that was not ordered.
 
 const ORDER = [A101, C101];
-const BEFORE_RESTOCK = { onHandEaches: 4000, dailyUseEaches: 1000, restockDay: 12, targetDay: 15 };
-const RESTOCKED = { ...BEFORE_RESTOCK, restockEaches: 14000 };
-const at = (scenario, day) => dayView({ scenario, plan: ORDER, transfer: [], day });
+const SCENARIO = { onHandEaches: 4000, dailyUseEaches: 1000, targetDay: 15 };
+const at = (scenario, day) => dayView({ scenario, plan: ORDER, day });
 const summary = (view) => [view.plan.outDays, view.plan.out, view.plan.reachDay, view.plan.reachStatus];
 
 test("selected day: order today or tomorrow leaves no empty day", () => {
-  for (const scenario of [BEFORE_RESTOCK, RESTOCKED]) {
+  for (const scenario of [SCENARIO]) {
     assert.deepEqual(summary(at(scenario, 0)), [0, [], 15, "ok"]);
     assert.deepEqual(summary(at(scenario, 1)), [0, [], 15, "ok"]);
   }
 });
 
 test("selected day: ordering on day 2 or day 8, by hand", () => {
-  for (const scenario of [BEFORE_RESTOCK, RESTOCKED]) {
+  for (const scenario of [SCENARIO]) {
     // Day 2: A-101 is usable after day 5, so day 5 is empty. 5 + 5 + 6 = 16.
     assert.deepEqual(summary(at(scenario, 2)), [1, [[5, 5]], 16, "critical"]);
     // Day 8: usable after day 11, so days 5 to 11 are empty. 11 + 5 + 6 = 22.
     assert.deepEqual(summary(at(scenario, 8)), [7, [[5, 11]], 22, "critical"]);
   }
   assert.deepEqual(
-    eaches(at(BEFORE_RESTOCK, 8).plan.series).slice(0, 16),
+    eaches(at(SCENARIO, 8).plan.series).slice(0, 16),
     [4000, 3000, 2000, 1000, 0, 0, 0, 0, 0, 0, 0, 5000, 10000, 9000, 8000, 7000],
   );
-  // With the restock: 10,000 - 1,000 + 14,000 = 23,000 after day 13.
-  assert.deepEqual(eaches(at(RESTOCKED, 8).plan.series).slice(12, 16), [10000, 23000, 22000, 21000]);
 });
 
 test("selected day: stock, days left, gauge and status come from one view", () => {
-  const today = at(RESTOCKED, 0);
+  const today = at(SCENARIO, 0);
   assert.deepEqual([today.eaches, today.daysLeft, today.goalDays, today.percent, today.status], [4000, 4, 15, 27, "critical"]);
-  const eighth = at(RESTOCKED, 8);
+  const eighth = at(SCENARIO, 8);
   assert.deepEqual([eighth.eaches, eighth.daysLeft, eighth.goalDays, eighth.percent, eighth.status, eighth.outAfter], [0, 0, 7, 0, "critical", 4]);
-  // Target day: the restock is usable after day 13, so 14,000 then, and
-  // 12,000 after day 15. 1 day is counted as still to go.
-  const last = at(RESTOCKED, 15);
-  assert.deepEqual([last.eaches, last.daysLeft, last.goalDays, last.percent, last.status], [12000, 12, 1, 100, "ok"]);
-  // With no order at all: days 5 to 13 are empty until the restock is usable.
-  assert.deepEqual([today.none.outDays, today.none.out, today.none.reachDay], [9, [[5, 13]], 4]);
-  // Axis: target 15 + slowest arrival 3 + 2.
-  assert.equal(today.lastDay, 20);
+  // Target day: nothing was ordered, so nothing is left. 1 day counts as still to go.
+  const last = at(SCENARIO, 15);
+  assert.deepEqual([last.eaches, last.daysLeft, last.goalDays, last.percent, last.status], [0, 0, 1, 0, "critical"]);
+  // With no order at all: days 5 to 15 are empty and stay empty.
+  assert.deepEqual([today.none.outDays, today.none.out, today.none.reachDay], [11, [[5, 15]], 4]);
+  assert.deepEqual(eaches(today.none.series).slice(4), Array(15).fill(0));
+  // Axis: three days past target 15.
+  assert.equal(today.lastDay, 18);
 });
 
 test("selected day: reading a day changes nothing it was given", () => {
-  const scenario = Object.freeze({ ...RESTOCKED });
+  const scenario = Object.freeze({ ...SCENARIO });
   const order = Object.freeze(ORDER.map((row) => Object.freeze({ ...row })));
-  for (let day = 0; day <= 15; day += 1) dayView({ scenario, plan: order, transfer: order, day });
+  for (let day = 0; day <= 15; day += 1) dayView({ scenario, plan: order, day });
   assert.deepEqual(order.map((row) => row.arrivalDays), [2, 3]);
 });
 
-test("selected day: another item only uses stock and takes its restock", () => {
+test("selected day: another item only uses stock", () => {
   // Masks: 4,000 at 500 a day, target 15. Day 5: 1,500 = 3 days, Critical.
-  // Restock 7,000 on day 12: after day 13, 0 + 7,000 = 14 days, 2 to go, OK.
-  const scenario = { onHandEaches: 4000, dailyUseEaches: 500, restockDay: 12, restockEaches: 7000 };
+  const scenario = { onHandEaches: 4000, dailyUseEaches: 500 };
   assert.deepEqual(itemOnDay({ scenario, targetDay: 15, day: 5 }), { eaches: 1500, daysLeft: 3, goalDays: 10, status: "critical" });
-  assert.deepEqual(itemOnDay({ scenario, targetDay: 15, day: 13 }), { eaches: 7000, daysLeft: 14, goalDays: 2, status: "ok" });
+  assert.deepEqual(itemOnDay({ scenario, targetDay: 15, day: 13 }), { eaches: 0, daysLeft: 0, goalDays: 2, status: "critical" });
 });
 
 test("selected day: the sample list never shows more than two items for a status, or four in all", () => {
@@ -252,7 +248,7 @@ test("selected day: the sample list never shows more than two items for a status
 });
 
 test("plan reach is Critical only while empty days are still ahead of the selected day", () => {
-  for (const scenario of [BEFORE_RESTOCK, RESTOCKED]) {
+  for (const scenario of [SCENARIO]) {
     for (let day = 0; day <= scenario.targetDay; day += 1) {
       const { plan } = at(scenario, day);
       // The empty days are the ones the sentence lists, counted one by one.
@@ -262,7 +258,7 @@ test("plan reach is Critical only while empty days are still ahead of the select
       assert.equal(plan.reachStatus, ahead > 0 ? "critical" : plan.reachDay >= scenario.targetDay ? "ok" : "low", `day ${day}`);
     }
   }
-  // Gloves: days 9 to 11 are still empty on day 8. By day 15 all are behind.
-  assert.deepEqual([at(RESTOCKED, 8).plan.reachStatus, at(RESTOCKED, 8).plan.aheadDays], ["critical", 3]);
-  assert.deepEqual([at(RESTOCKED, 15).plan.reachStatus, at(RESTOCKED, 15).plan.aheadDays], ["ok", 0]);
+  // Gloves: days 9 to 11 are still empty on day 8, and 15 to 17 on day 14.
+  assert.deepEqual([at(SCENARIO, 8).plan.reachStatus, at(SCENARIO, 8).plan.aheadDays], ["critical", 3]);
+  assert.deepEqual([at(SCENARIO, 14).plan.reachStatus, at(SCENARIO, 14).plan.aheadDays], ["critical", 3]);
 });

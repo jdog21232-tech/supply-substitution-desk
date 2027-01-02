@@ -43,8 +43,7 @@
 @container (max-width: 66px) { .tl-block > span { display: none; } }
 @container (max-width: 88px) { .tl-long > span { display: none; } }
 .tl-onhand { background: var(--strong); color: var(--on-strong); }
-.tl-supplier, .tl-covered { background: var(--click); color: #fff; }
-.tl-restock { background: var(--well); color: var(--muted); border: 1px dashed var(--field); }
+.tl-supplier, .tl-inhouse, .tl-covered { background: var(--click); color: #fff; }
 .tl-gap { color: var(--ink); border-color: var(--st-bad); background: repeating-linear-gradient(135deg, var(--hatch) 0 2px, transparent 2px 7px) var(--card); }
 .tl-gap > span { padding: 0 4px; border-radius: 4px; background: var(--card); }
 .tl-arrive { position: absolute; z-index: 2; top: 50%; width: 8px; height: 8px; margin: -5px 0 0 -9px; rotate: 45deg; background: var(--card); border: 2px solid var(--ink); }
